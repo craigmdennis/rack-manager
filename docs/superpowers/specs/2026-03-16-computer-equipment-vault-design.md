@@ -73,7 +73,7 @@ Markdown with YAML frontmatter. Parts are simple key-value pairs in frontmatter.
 | `tags` | yes | Always includes `system` |
 
 **Field conventions:**
-- Required fields use `TBD` when the value is not yet known
+- Required fields use `TBD` when the value is not yet known (on `planning` systems: not yet decided; on `active` systems: exists but not yet recorded)
 - Optional fields are omitted entirely when not applicable (don't use `TBD` for optional fields)
 - When a decision is executed (e.g., a CPU swap completes), update the frontmatter to reflect current reality and note the change in the Decisions section of the body
 
