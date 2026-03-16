@@ -205,10 +205,10 @@ Markdown with YAML frontmatter containing hardware requirements. Body holds qual
 name: Hogwarts Legacy
 user: Wife
 status: target
-min_gpu: GTX 1080
-rec_gpu: RTX 2080
-min_cpu: Intel i7-8700
-rec_cpu: Intel i7-10700
+min_gpu: GTX 960
+rec_gpu: GTX 1080 Ti
+min_cpu: Intel i5-6600
+rec_cpu: Intel i7-8700
 min_ram: 16
 rec_ram: 32
 storage_gb: 85
