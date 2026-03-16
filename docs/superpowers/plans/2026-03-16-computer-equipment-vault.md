@@ -510,9 +510,13 @@ git commit -m "Add game files: Cyberpunk 2077, Mass Effect, Warzone"
 
 ### Task 9: Set up Claude Code memory
 
-This task creates the initial Claude Code project memories so future conversations have context.
+This task creates the initial Claude Code project memories so future conversations have context. These files live outside the git repo in the Claude Code config directory — they are not committed.
 
-- [ ] **Step 1: Save user memory**
+- [ ] **Step 1: Create memory directory and save user memory**
+
+```bash
+mkdir -p ~/.claude/projects/-Users-craigmdennis-Documents-Computers/memory
+```
 
 Write file to `~/.claude/projects/-Users-craigmdennis-Documents-Computers/memory/user_craig-profile.md`:
 
@@ -544,7 +548,7 @@ Computer equipment tracking project using an Obsidian vault. Three systems: Gami
 **How to apply:** Active project is sourcing parts for the wife's build from the Swedish used market. Key decision pending: CPU swap of i7-11700K from server to gaming PC. Always read Systems/ and Games/ files at conversation start.
 ```
 
-- [ ] **Step 3: Update MEMORY.md index**
+- [ ] **Step 3: Create MEMORY.md index**
 
 Write file to `~/.claude/projects/-Users-craigmdennis-Documents-Computers/memory/MEMORY.md`:
 
@@ -553,9 +557,9 @@ Write file to `~/.claude/projects/-Users-craigmdennis-Documents-Computers/memory
 - [equipment-vault-overview](project_equipment-vault.md) — Obsidian vault tracking three computer systems and wife's build project
 ```
 
-- [ ] **Step 3: Final commit with all remaining files**
+- [ ] **Step 4: Verify vault is complete**
 
-Verify all files are committed:
+Memory files are outside the git repo — no commit needed for them. Verify the vault itself:
 
 ```bash
 git status
