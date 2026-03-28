@@ -1,0 +1,278 @@
+.rack-panel {
+  width: 50%;
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-primary);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  align-items: center;
+}
+
+.rack-panel::before,
+.rack-panel::after {
+  content: '';
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  .rack-panel {
+    width: 100%;
+    border-right: none;
+    padding: 12px 12px 72px;
+  }
+}
+
+/* Rack body: U numbers column + rack frame, centered */
+.rack-body {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+
+/* U numbers column — outside the rack, flex-matched to slot heights */
+.u-numbers-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex-shrink: 0;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.u-label-group {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.u-number {
+  color: var(--text-faint);
+  font-size: 9px;
+  text-align: right;
+  width: 18px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Rack frame: rails + slots, fills available width */
+.rack-frame {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border-rack);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-rack);
+}
+
+.rack-rail {
+  flex-shrink: 0;
+  width: 18px;
+  display: block;
+  height: auto;
+}
+
+.rack-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rack-slots svg {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+/* Device slot — SVG drives the height via aspect ratio */
+.rack-device {
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rack-device svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.rack-device.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-radius: 2px;
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+/* Empty slot — aspect ratio matches 1U SVG (400:44) */
+.empty-slot {
+  border: 1px dashed var(--border-dashed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 400 / 44;
+  opacity: 0.5;
+}
+
+.empty-label {
+  color: var(--text-faint);
+  font-size: 9px;
+}
+
+/* Add device button */
+.rack-add-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 8px;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  border-radius: 4px;
+  color: var(--button-text);
+  font-size: 11px;
+}
+
+@media (hover: hover) {
+  .rack-add-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+/* Drag overlay — tight around the SVG */
+.drag-overlay-item {
+  border-radius: 3px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  opacity: 0.95;
+  overflow: hidden;
+  pointer-events: none;
+  line-height: 0;
+}
+
+.drag-overlay-item svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Add Device Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  padding: 24px;
+  min-width: 360px;
+  max-width: calc(100vw - 32px);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 768px) {
+  .modal {
+    min-width: 0;
+    width: calc(100vw - 32px);
+  }
+}
+
+.modal h3 {
+  margin-bottom: 16px;
+  font-size: 16px;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-primary);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.btn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border-primary);
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-danger {
+  color: var(--status-red-text);
+  border-color: var(--status-red-text);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    border-color: var(--text-muted);
+  }
+
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .btn-danger:hover {
+    background: var(--status-red-bg);
+  }
+}

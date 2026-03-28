@@ -1,0 +1,226 @@
+{
+  "rack": {
+    "totalU": 25,
+    "slots": [
+      { "startU": 1, "deviceId": "patch-panel-1" },
+      { "startU": 2, "deviceId": "udm-pro" },
+      { "startU": 3, "deviceId": "patch-panel-2" },
+      { "startU": 4, "deviceId": "poe-switch" },
+      { "startU": 5, "deviceId": "shelf" },
+      { "startU": 6, "deviceId": "gaming-pc" },
+      { "startU": 10, "deviceId": "fan-unit" },
+      { "startU": 12, "deviceId": "unraid-server" },
+      { "startU": 14, "deviceId": "apc-battery" }
+    ]
+  },
+  "devices": {
+    "patch-panel-1": {
+      "id": "patch-panel-1",
+      "name": "Patch Panel",
+      "productName": "Patch Panel",
+      "type": "utility",
+      "uSize": 1,
+      "system": null
+    },
+    "udm-pro": {
+      "id": "udm-pro",
+      "name": "UDM Pro",
+      "productName": "Ubiquiti UDM Pro",
+      "type": "network",
+      "uSize": 1,
+      "system": null
+    },
+    "patch-panel-2": {
+      "id": "patch-panel-2",
+      "name": "Patch Panel",
+      "productName": "Patch Panel",
+      "type": "utility",
+      "uSize": 1,
+      "system": null
+    },
+    "poe-switch": {
+      "id": "poe-switch",
+      "name": "POE Pro 24",
+      "productName": "Ubiquiti POE Pro 24 Switch",
+      "type": "network",
+      "uSize": 1,
+      "system": null
+    },
+    "shelf": {
+      "id": "shelf",
+      "name": "Shelf",
+      "productName": "Shelf",
+      "type": "utility",
+      "uSize": 1,
+      "system": null
+    },
+    "gaming-pc": {
+      "id": "gaming-pc",
+      "name": "Gaming PC",
+      "productName": "Silverstone RM44 4U",
+      "type": "system",
+      "uSize": 4,
+      "system": {
+        "user": "Craig",
+        "status": "active",
+        "components": {
+          "cpu": "Intel i5-10500",
+          "gpu": "ASUS TUF RTX 3070",
+          "motherboard": null,
+          "ram": null,
+          "psu": "Corsair RM850x (2024)",
+          "cooler": "Noctua NH-D15",
+          "storage": "NVMe 1TB"
+        },
+        "peripherals": ["8BitDo Ultimate Wireless 2.4G"],
+        "budget": null,
+        "spent": null,
+        "budgetItems": []
+      }
+    },
+    "fan-unit": {
+      "id": "fan-unit",
+      "name": "Fan Unit",
+      "productName": "Fan Unit 2U",
+      "type": "cooling",
+      "uSize": 2,
+      "system": null
+    },
+    "unraid-server": {
+      "id": "unraid-server",
+      "name": "Unraid Server",
+      "productName": "Silverstone RM210 2U",
+      "type": "system",
+      "uSize": 2,
+      "system": {
+        "user": "Craig",
+        "status": "active",
+        "components": {
+          "cpu": "Intel i7-11700K",
+          "gpu": null,
+          "motherboard": null,
+          "ram": "32GB DDR4",
+          "psu": null,
+          "cooler": null,
+          "storage": "40TB HDD"
+        },
+        "peripherals": [],
+        "budget": null,
+        "spent": null,
+        "budgetItems": []
+      }
+    },
+    "apc-battery": {
+      "id": "apc-battery",
+      "name": "APC Battery",
+      "productName": "APC Smart-UPS",
+      "type": "power",
+      "uSize": 2,
+      "system": null
+    }
+  },
+  "games": {
+    "cyberpunk-2077": {
+      "id": "cyberpunk-2077",
+      "name": "Cyberpunk 2077",
+      "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/library_600x900.jpg",
+      "status": "target",
+      "resolution": "1440p",
+      "storageGb": 70,
+      "requirements": {
+        "minGpu": "GTX 1060",
+        "recGpu": "RTX 2060 Super",
+        "minCpu": "Intel i7-6700",
+        "recCpu": "Intel i7-12700",
+        "minRam": 12,
+        "recRam": 16
+      },
+      "systemIds": ["gaming-pc"]
+    },
+    "warzone": {
+      "id": "warzone",
+      "name": "Call of Duty Warzone",
+      "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1962663/library_600x900.jpg",
+      "status": "target",
+      "resolution": "1440p",
+      "storageGb": 125,
+      "requirements": {
+        "minGpu": "GTX 970",
+        "recGpu": "GTX 1060",
+        "minCpu": "Intel i5-2500K",
+        "recCpu": "Intel i7-4770",
+        "minRam": 8,
+        "recRam": 12
+      },
+      "systemIds": ["gaming-pc"]
+    },
+    "hogwarts-legacy": {
+      "id": "hogwarts-legacy",
+      "name": "Hogwarts Legacy",
+      "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/990080/library_600x900.jpg",
+      "status": "target",
+      "resolution": "1440p",
+      "storageGb": 85,
+      "requirements": {
+        "minGpu": "GTX 960",
+        "recGpu": "GTX 1080 Ti",
+        "minCpu": "Intel i5-6600",
+        "recCpu": "Intel i7-8700",
+        "minRam": 16,
+        "recRam": 32
+      },
+      "systemIds": []
+    },
+    "fable": {
+      "id": "fable",
+      "name": "Fable",
+      "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/2769570/library_600x900.jpg",
+      "status": "target",
+      "resolution": "1440p",
+      "storageGb": 75,
+      "requirements": {
+        "minGpu": "",
+        "recGpu": "",
+        "minCpu": "",
+        "recCpu": "",
+        "minRam": 0,
+        "recRam": 0
+      },
+      "systemIds": []
+    },
+    "indiana-jones": {
+      "id": "indiana-jones",
+      "name": "Indiana Jones and the Great Circle",
+      "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/2677660/library_600x900.jpg",
+      "status": "target",
+      "resolution": "1440p",
+      "storageGb": 120,
+      "requirements": {
+        "minGpu": "RTX 2060 Super",
+        "recGpu": "RTX 3080 Ti",
+        "minCpu": "Intel i7-10700K",
+        "recCpu": "Intel i7-12700K",
+        "minRam": 16,
+        "recRam": 32
+      },
+      "systemIds": ["gaming-pc"]
+    },
+    "mass-effect": {
+      "id": "mass-effect",
+      "name": "Mass Effect Legendary Edition",
+      "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1328670/library_600x900.jpg",
+      "status": "target",
+      "resolution": "1440p",
+      "storageGb": 120,
+      "requirements": {
+        "minGpu": "GTX 760",
+        "recGpu": "GTX 1070",
+        "minCpu": "Intel i5-3570",
+        "recCpu": "Intel i7-7700",
+        "minRam": 8,
+        "recRam": 16
+      },
+      "systemIds": ["gaming-pc"]
+    }
+  }
+}
