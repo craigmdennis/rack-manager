@@ -52,6 +52,7 @@ export function computeAggregatedRequirements(games: Game[], components: Compone
 }
 
 const STATUS_DOT: Record<string, string> = { green: 'bg-green-500', amber: 'bg-amber-500', red: 'bg-red-500', grey: 'bg-gray-400' };
+const STATUS_LABEL: Record<string, string> = { green: 'Meets requirements', amber: 'Below recommended', red: 'Below minimum', grey: 'Unknown' };
 
 interface Props { deviceId: string; }
 
@@ -64,15 +65,15 @@ export function AggregatedRequirements({ deviceId }: Props) {
   if (requirements.length === 0) return null;
 
   return (
-    <div className="mb-4 p-3 bg-bg-card border border-border-secondary rounded-md">
-      <div className="text-[10px] uppercase tracking-widest text-text-muted mb-1.5">Minimum Requirements (1440p 60fps)</div>
-      <div className="flex flex-col gap-1">
+    <div className="mb-5 p-3.5 bg-bg-secondary rounded-lg">
+      <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">Minimum Requirements (1440p 60fps)</div>
+      <div className="flex flex-col gap-1.5">
         {requirements.map((req) => (
-          <div key={req.label} className="grid grid-cols-[60px_1fr_1fr_8px] gap-2 items-center py-1 text-[11px]">
+          <div key={req.label} className="grid grid-cols-[60px_1fr_1fr_8px] gap-2 items-center py-1.5 text-[11px]">
             <span className="text-text-muted font-semibold uppercase text-[9px]">{req.label}</span>
             <span className="text-text-secondary">{req.target}</span>
             <span className="text-text-primary">{req.actual}</span>
-            <span className={`w-2 h-2 rounded-full ${STATUS_DOT[req.status]}`} />
+            <span className={`w-2 h-2 rounded-full ${STATUS_DOT[req.status]}`} aria-label={STATUS_LABEL[req.status]} title={STATUS_LABEL[req.status]} />
           </div>
         ))}
       </div>
