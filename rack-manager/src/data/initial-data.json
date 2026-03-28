@@ -124,7 +124,7 @@
       "id": "cyberpunk-2077",
       "name": "Cyberpunk 2077",
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/library_600x900.jpg",
-      "status": "target",
+
       "resolution": "1440p",
       "storageGb": 70,
       "requirements": {
@@ -141,7 +141,7 @@
       "id": "warzone",
       "name": "Call of Duty Warzone",
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1962663/library_600x900.jpg",
-      "status": "target",
+
       "resolution": "1440p",
       "storageGb": 125,
       "requirements": {
@@ -158,7 +158,7 @@
       "id": "hogwarts-legacy",
       "name": "Hogwarts Legacy",
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/990080/library_600x900.jpg",
-      "status": "target",
+
       "resolution": "1440p",
       "storageGb": 85,
       "requirements": {
@@ -175,7 +175,7 @@
       "id": "fable",
       "name": "Fable",
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/2769570/library_600x900.jpg",
-      "status": "target",
+
       "resolution": "1440p",
       "storageGb": 75,
       "requirements": {
@@ -192,7 +192,7 @@
       "id": "indiana-jones",
       "name": "Indiana Jones and the Great Circle",
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/2677660/library_600x900.jpg",
-      "status": "target",
+
       "resolution": "1440p",
       "storageGb": 120,
       "requirements": {
@@ -209,7 +209,7 @@
       "id": "mass-effect",
       "name": "Mass Effect Legendary Edition",
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1328670/library_600x900.jpg",
-      "status": "target",
+
       "resolution": "1440p",
       "storageGb": 120,
       "requirements": {

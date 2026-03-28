@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Dialog, ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
-import type { GameStatus } from '../../types';
 
 export function GameDetailSheet() {
   const selectedGameId = useStore((s) => s.selectedGameId);
@@ -15,7 +14,6 @@ export function GameDetailSheet() {
 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
-  const [status, setStatus] = useState<GameStatus>('target');
   const [resolution, setResolution] = useState('');
   const [storageGb, setStorageGb] = useState('');
   const [coverArt, setCoverArt] = useState('');
@@ -29,7 +27,6 @@ export function GameDetailSheet() {
   useEffect(() => {
     if (game) {
       setName(game.name);
-      setStatus(game.status);
       setResolution(game.resolution);
       setStorageGb(game.storageGb?.toString() || '');
       setCoverArt(game.coverArt || '');
@@ -48,7 +45,6 @@ export function GameDetailSheet() {
     updateGame(game.id, {
       name: name.trim(),
       coverArt: coverArt.trim() || null,
-      status,
       resolution,
       storageGb: storageGb ? parseInt(storageGb, 10) : null,
       requirements: {
@@ -73,12 +69,6 @@ export function GameDetailSheet() {
 
   const inputCls = "w-full px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent";
   const labelCls = "block text-[10px] uppercase tracking-wide text-text-muted mb-0.5";
-  const statusColors: Record<GameStatus, string> = {
-    playable: 'bg-status-green-bg text-status-green-text',
-    playing: 'bg-status-amber-bg text-status-amber-text',
-    completed: 'bg-status-green-bg text-status-green-text',
-    target: 'bg-status-grey-bg text-status-grey-text',
-  };
 
   return (
     <Dialog.Root open={isOpen} modal={false} onOpenChange={(open) => { if (!open) selectGame(null); }}>
@@ -104,14 +94,7 @@ export function GameDetailSheet() {
 
           {/* Desktop header */}
           <div className="hidden md:flex items-center justify-between px-5 h-14 shrink-0 border-b border-border-secondary">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-text-primary">{game?.name || ''}</span>
-              {game && (
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${statusColors[game.status]}`}>
-                  {game.status}
-                </span>
-              )}
-            </div>
+            <span className="text-sm font-semibold text-text-primary">{game?.name || ''}</span>
             <Dialog.Close aria-label="Close game details" className="w-8 h-8 text-text-muted text-lg flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors">×</Dialog.Close>
           </div>
 
@@ -134,14 +117,6 @@ export function GameDetailSheet() {
                     /* Edit mode */
                     <div className="space-y-3">
                       <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} /></div>
-                      <div><label className={labelCls}>Status</label>
-                        <select value={status} onChange={(e) => setStatus(e.target.value as GameStatus)} className={inputCls}>
-                          <option value="target">Target</option>
-                          <option value="playable">Playable</option>
-                          <option value="playing">Playing</option>
-                          <option value="completed">Completed</option>
-                        </select>
-                      </div>
                       <div><label className={labelCls}>Cover Art URL</label><input value={coverArt} onChange={(e) => setCoverArt(e.target.value)} placeholder="https://..." className={inputCls} /></div>
                       <div className="flex gap-2">
                         <div className="flex-1"><label className={labelCls}>Resolution</label><input value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>

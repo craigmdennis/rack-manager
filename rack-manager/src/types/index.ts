@@ -1,6 +1,5 @@
 export type DeviceType = 'system' | 'network' | 'power' | 'cooling' | 'storage' | 'utility';
 export type SystemStatus = 'active' | 'planning' | 'retired';
-export type GameStatus = 'target' | 'playable' | 'playing' | 'completed';
 export type ShoppingStatus = 'looking' | 'found' | 'purchased';
 
 export interface Components {
@@ -53,7 +52,6 @@ export interface Game {
   id: string;
   name: string;
   coverArt: string | null;
-  status: GameStatus;
   resolution: string;
   storageGb: number | null;
   requirements: GameRequirements;

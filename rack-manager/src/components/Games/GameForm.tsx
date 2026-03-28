@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../../store/store';
-import type { Game, GameStatus } from '../../types';
+import type { Game } from '../../types';
 import '../Rack/RackPanel.css';
 
 interface Props {
@@ -13,7 +13,6 @@ export function GameForm({ game, onClose }: Props) {
   const isEditing = !!game;
 
   const [name, setName] = useState(game?.name || '');
-  const [status, setStatus] = useState<GameStatus>(game?.status || 'target');
   const [resolution, setResolution] = useState(game?.resolution || '1440p');
   const [storageGb, setStorageGb] = useState(game?.storageGb?.toString() || '');
   const [coverArt, setCoverArt] = useState(game?.coverArt || '');
@@ -31,7 +30,6 @@ export function GameForm({ game, onClose }: Props) {
     const gameData = {
       name: name.trim(),
       coverArt: coverArt.trim() || null,
-      status,
       resolution,
       storageGb: storageGb ? parseInt(storageGb, 10) : null,
       requirements: {
@@ -72,15 +70,6 @@ export function GameForm({ game, onClose }: Props) {
           <div className="form-group">
             <label>Name</label>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Cyberpunk 2077" autoFocus />
-          </div>
-          <div className="form-group">
-            <label>Status</label>
-            <select value={status} onChange={(e) => setStatus(e.target.value as GameStatus)}>
-              <option value="target">Target</option>
-              <option value="playable">Playable</option>
-              <option value="playing">Playing</option>
-              <option value="completed">Completed</option>
-            </select>
           </div>
           <div className="form-group">
             <label>Cover Art URL</label>
