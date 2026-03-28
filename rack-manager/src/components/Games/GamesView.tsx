@@ -17,7 +17,7 @@ export function GamesView() {
         <div className="p-5 pb-20">
           <div className="flex justify-between items-center mb-4">
             <span className="text-[10px] uppercase tracking-widest text-text-muted">{gameList.length} Games</span>
-            <button className="px-3 py-1.5 bg-accent border-none rounded text-white text-[11px] font-semibold hover:opacity-90" onClick={() => setShowForm(true)}>+ Add Game</button>
+            <button className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity" onClick={() => setShowForm(true)}>+ Add Game</button>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
             {gameList.map((game) => (
