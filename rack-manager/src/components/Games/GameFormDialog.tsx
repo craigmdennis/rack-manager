@@ -39,7 +39,7 @@ export function GameFormDialog({ game, open, onOpenChange }: Props) {
     }
   }, [game, open]);
 
-  const inputCls = "w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded text-text-primary text-[13px] focus:outline-none focus:border-accent";
+  const inputCls = "w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent";
   const labelCls = "block text-[11px] uppercase tracking-wide text-text-muted mb-1";
 
   function handleSubmit(e: React.FormEvent) {
@@ -70,37 +70,37 @@ export function GameFormDialog({ game, open, onOpenChange }: Props) {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-[100]" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg-card border border-border-primary rounded-lg p-6 w-[420px] max-w-[calc(100vw-32px)] shadow-md z-[101] max-h-[85vh] overflow-y-auto">
+        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg-card border border-border-primary rounded-2xl p-6 w-[420px] max-w-[calc(100vw-32px)] shadow-md z-[101] max-h-[85vh] overflow-y-auto">
           <Dialog.Title className="mb-4 text-base font-semibold">{isEditing ? 'Edit Game' : 'Add Game'}</Dialog.Title>
           <form onSubmit={handleSubmit}>
-            <div className="mb-3"><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Cyberpunk 2077" autoFocus className={inputCls} /></div>
-            <div className="mb-3"><label className={labelCls}>Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value as GameStatus)} className={inputCls}>
+            <div className="mb-3"><label htmlFor="game-name" className={labelCls}>Name</label><input id="game-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Cyberpunk 2077" autoFocus className={inputCls} /></div>
+            <div className="mb-3"><label htmlFor="game-status" className={labelCls}>Status</label>
+              <select id="game-status" value={status} onChange={(e) => setStatus(e.target.value as GameStatus)} className={inputCls}>
                 <option value="target">Target</option><option value="playable">Playable</option><option value="playing">Playing</option><option value="completed">Completed</option>
               </select>
             </div>
-            <div className="mb-3"><label className={labelCls}>Cover Art URL</label><input value={coverArt} onChange={(e) => setCoverArt(e.target.value)} placeholder="https://..." className={inputCls} /></div>
+            <div className="mb-3"><label htmlFor="game-cover-art" className={labelCls}>Cover Art URL</label><input id="game-cover-art" value={coverArt} onChange={(e) => setCoverArt(e.target.value)} placeholder="https://..." className={inputCls} /></div>
             <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label className={labelCls}>Resolution</label><input value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label className={labelCls}>Storage (GB)</label><input type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-resolution" className={labelCls}>Resolution</label><input id="game-resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-storage" className={labelCls}>Storage (GB)</label><input id="game-storage" type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>
             </div>
             <div className="text-[10px] uppercase tracking-widest text-text-muted mt-2 mb-2">Requirements</div>
             <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label className={labelCls}>Min GPU</label><input value={minGpu} onChange={(e) => setMinGpu(e.target.value)} placeholder="GTX 1060" className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label className={labelCls}>Rec GPU</label><input value={recGpu} onChange={(e) => setRecGpu(e.target.value)} placeholder="RTX 2060 Super" className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-min-gpu" className={labelCls}>Min GPU</label><input id="game-min-gpu" value={minGpu} onChange={(e) => setMinGpu(e.target.value)} placeholder="GTX 1060" className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-rec-gpu" className={labelCls}>Rec GPU</label><input id="game-rec-gpu" value={recGpu} onChange={(e) => setRecGpu(e.target.value)} placeholder="RTX 2060 Super" className={inputCls} /></div>
             </div>
             <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label className={labelCls}>Min CPU</label><input value={minCpu} onChange={(e) => setMinCpu(e.target.value)} placeholder="Intel i5-6600" className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label className={labelCls}>Rec CPU</label><input value={recCpu} onChange={(e) => setRecCpu(e.target.value)} placeholder="Intel i7-12700" className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-min-cpu" className={labelCls}>Min CPU</label><input id="game-min-cpu" value={minCpu} onChange={(e) => setMinCpu(e.target.value)} placeholder="Intel i5-6600" className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-rec-cpu" className={labelCls}>Rec CPU</label><input id="game-rec-cpu" value={recCpu} onChange={(e) => setRecCpu(e.target.value)} placeholder="Intel i7-12700" className={inputCls} /></div>
             </div>
             <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label className={labelCls}>Min RAM (GB)</label><input type="number" value={minRam} onChange={(e) => setMinRam(e.target.value)} className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label className={labelCls}>Rec RAM (GB)</label><input type="number" value={recRam} onChange={(e) => setRecRam(e.target.value)} className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-min-ram" className={labelCls}>Min RAM (GB)</label><input id="game-min-ram" type="number" value={minRam} onChange={(e) => setMinRam(e.target.value)} className={inputCls} /></div>
+              <div className="mb-3 flex-1"><label htmlFor="game-rec-ram" className={labelCls}>Rec RAM (GB)</label><input id="game-rec-ram" type="number" value={recRam} onChange={(e) => setRecRam(e.target.value)} className={inputCls} /></div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              {isEditing && <button type="button" className="px-4 py-2 rounded text-xs font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg mr-auto" onClick={handleDelete}>Delete</button>}
-              <Dialog.Close asChild><button type="button" className="px-4 py-2 rounded text-xs font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted">Cancel</button></Dialog.Close>
-              <button type="submit" className="px-4 py-2 rounded text-xs font-medium bg-accent border-accent text-white hover:opacity-90">{isEditing ? 'Save' : 'Add'}</button>
+              {isEditing && <button type="button" className="px-4 py-2 rounded-full text-xs font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg mr-auto transition-colors" onClick={handleDelete}>Delete</button>}
+              <Dialog.Close asChild><button type="button" className="px-4 py-2 rounded-full text-xs font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors">Cancel</button></Dialog.Close>
+              <button type="submit" className="px-4 py-2 rounded-full text-xs font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity">{isEditing ? 'Save' : 'Add'}</button>
             </div>
           </form>
         </Dialog.Content>

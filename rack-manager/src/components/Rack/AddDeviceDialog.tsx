@@ -63,20 +63,20 @@ export function AddDeviceDialog({ open, onOpenChange }: Props) {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-[100]" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg-card border border-border-primary rounded-lg p-6 min-w-[360px] max-w-[calc(100vw-32px)] shadow-md z-[101] max-sm:min-w-0 max-sm:w-[calc(100vw-32px)]">
+        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-bg-card border border-border-primary rounded-2xl p-6 min-w-[360px] max-w-[calc(100vw-32px)] shadow-md z-[101] max-sm:min-w-0 max-sm:w-[calc(100vw-32px)]">
           <Dialog.Title className="mb-4 text-base font-semibold">Add Device</Dialog.Title>
           <form onSubmit={handleSubmit}>
             <div className="mb-3">
-              <label className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Gaming PC" autoFocus className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded text-text-primary text-[13px] focus:outline-none focus:border-accent" />
+              <label htmlFor="device-name" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Name</label>
+              <input id="device-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Gaming PC" autoFocus className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent" />
             </div>
             <div className="mb-3">
-              <label className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Product Name</label>
-              <input value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g. Silverstone RM44 4U" className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded text-text-primary text-[13px] focus:outline-none focus:border-accent" />
+              <label htmlFor="device-product" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Product Name</label>
+              <input id="device-product" value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g. Silverstone RM44 4U" className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent" />
             </div>
             <div className="mb-3">
-              <label className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">U Size</label>
-              <input type="number" min="1" max="25" value={uSize} onChange={(e) => setUSize(Number(e.target.value))} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded text-text-primary text-[13px] focus:outline-none focus:border-accent" />
+              <label htmlFor="device-usize" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">U Size</label>
+              <input id="device-usize" type="number" min="1" max="25" value={uSize} onChange={(e) => setUSize(Number(e.target.value))} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent" />
             </div>
             <div className="mb-3">
               <label className="flex items-center gap-1.5 text-[13px] text-text-primary">
@@ -86,13 +86,13 @@ export function AddDeviceDialog({ open, onOpenChange }: Props) {
             </div>
             {isSystem ? (
               <div className="mb-3">
-                <label className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">User</label>
-                <input value={user} onChange={(e) => setUser(e.target.value)} placeholder="e.g. Craig" className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded text-text-primary text-[13px] focus:outline-none focus:border-accent" />
+                <label htmlFor="device-user" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">User</label>
+                <input id="device-user" value={user} onChange={(e) => setUser(e.target.value)} placeholder="e.g. Craig" className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent" />
               </div>
             ) : (
               <div className="mb-3">
-                <label className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Type</label>
-                <select value={type} onChange={(e) => setType(e.target.value as DeviceType)} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded text-text-primary text-[13px] focus:outline-none focus:border-accent">
+                <label htmlFor="device-type" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Type</label>
+                <select id="device-type" value={type} onChange={(e) => setType(e.target.value as DeviceType)} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent">
                   <option value="utility">Utility</option>
                   <option value="network">Network</option>
                   <option value="power">Power</option>
@@ -103,9 +103,9 @@ export function AddDeviceDialog({ open, onOpenChange }: Props) {
             )}
             <div className="flex gap-2 justify-end mt-4">
               <Dialog.Close asChild>
-                <button type="button" className="px-4 py-2 rounded text-xs font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted">Cancel</button>
+                <button type="button" className="px-4 py-2 rounded-full text-xs font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors">Cancel</button>
               </Dialog.Close>
-              <button type="submit" className="px-4 py-2 rounded text-xs font-medium bg-accent border-accent text-white hover:opacity-90">Add</button>
+              <button type="submit" className="px-4 py-2 rounded-full text-xs font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity">Add</button>
             </div>
           </form>
         </Dialog.Content>
