@@ -32,11 +32,10 @@ export function Sidebar() {
           value="games"
           className="group flex flex-col items-center gap-0.5 p-2 rounded-[10px] w-12 text-sidebar-icon-inactive data-[state=active]:bg-sidebar-active-bg data-[state=active]:text-sidebar-icon-active hover:text-sidebar-icon-active transition-colors"
         >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 10h2M7 9v2" />
-            <circle cx="12" cy="9.5" r="0.7" fill="currentColor" />
-            <circle cx="13.5" cy="11" r="0.7" fill="currentColor" />
-            <path d="M3.5 7.5a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v2a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7.5 4.5C5.5 5 4 6.5 3 9c-1 2.5-1.5 5.5-1 7.5.4 1.5 1.5 2.5 3 2 1.2-.4 2-1.5 3-3.5l1.5-3h5l1.5 3c1 2 1.8 3.1 3 3.5 1.5.5 2.6-.5 3-2 .5-2 0-5-1-7.5-1-2.5-2.5-4-4.5-4.5C14.5 4 13 4 12 4s-2.5 0-4.5.5Z" />
+            <circle cx="8.5" cy="10" r="1.5" />
+            <circle cx="15.5" cy="10" r="1.5" />
           </svg>
           <span className="text-[9px] font-medium leading-none">Games</span>
         </Tabs.Trigger>

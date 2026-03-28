@@ -166,45 +166,47 @@ export function RackView() {
         ref={viewportRef}
         className="h-full w-full"
       >
+        <div className="p-5 pb-0">
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-[10px] uppercase tracking-widest text-text-muted">
+              {editingU ? (
+                <form className="inline-flex items-center gap-0.5" onSubmit={(e) => { e.preventDefault(); handleUSubmit(); }}>
+                  <input
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={uInput}
+                    onChange={(e) => setUInput(e.target.value)}
+                    onBlur={handleUSubmit}
+                    onKeyDown={(e) => { if (e.key === 'Escape') { setUInput(String(rack.totalU)); setEditingU(false); } }}
+                    autoFocus
+                    aria-label="Rack U size"
+                    className="w-7 bg-bg-secondary rounded text-[10px] uppercase tracking-widest text-text-muted font-medium text-center focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                  />
+                  <span>U Rack</span>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="text-[10px] uppercase tracking-widest text-text-muted font-medium cursor-pointer hover:underline bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
+                  onClick={() => { setUInput(String(rack.totalU)); setEditingU(true); }}
+                  aria-label={`Rack size: ${rack.totalU}U. Click to edit`}
+                >
+                  {rack.totalU}U Rack
+                </button>
+              )}
+            </span>
+            <button
+              type="button"
+              className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity"
+              onClick={() => setShowAddDialog(true)}
+            >
+              + Add Device
+            </button>
+          </div>
+        </div>
         <div className="flex flex-col items-center px-4 py-8 md:px-6 md:py-12 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
           <div className="w-full max-w-125">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] uppercase tracking-widest text-text-muted">
-                {editingU ? (
-                  <form className="inline-flex items-center gap-0.5" onSubmit={(e) => { e.preventDefault(); handleUSubmit(); }}>
-                    <input
-                      type="number"
-                      min="1"
-                      max="50"
-                      value={uInput}
-                      onChange={(e) => setUInput(e.target.value)}
-                      onBlur={handleUSubmit}
-                      onKeyDown={(e) => { if (e.key === 'Escape') { setUInput(String(rack.totalU)); setEditingU(false); } }}
-                      autoFocus
-                      aria-label="Rack U size"
-                      className="w-7 bg-bg-secondary rounded text-[10px] uppercase tracking-widest text-text-muted font-medium text-center focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
-                    />
-                    <span>U Rack</span>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="text-[10px] uppercase tracking-widest text-text-muted font-medium cursor-pointer hover:underline bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
-                    onClick={() => { setUInput(String(rack.totalU)); setEditingU(true); }}
-                    aria-label={`Rack size: ${rack.totalU}U. Click to edit`}
-                  >
-                    {rack.totalU}U Rack
-                  </button>
-                )}
-              </span>
-              <button
-                type="button"
-                className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity"
-                onClick={() => setShowAddDialog(true)}
-              >
-                + Add Device
-              </button>
-            </div>
             <div
               className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden"
               style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}

@@ -3,12 +3,11 @@ import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { GameCard } from './GameCard';
 import { GameFormDialog } from './GameFormDialog';
-import type { Game } from '../../types';
 
 export function GamesView() {
   const { games } = useStore();
+  const selectGame = useStore((s) => s.selectGame);
   const [showForm, setShowForm] = useState(false);
-  const [editingGame, setEditingGame] = useState<Game | null>(null);
   const gameList = Object.values(games);
 
   return (
@@ -21,7 +20,7 @@ export function GamesView() {
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
             {gameList.map((game) => (
-              <GameCard key={game.id} game={game} onClick={() => setEditingGame(game)} />
+              <GameCard key={game.id} game={game} onClick={() => selectGame(game.id)} />
             ))}
           </div>
         </div>
@@ -31,7 +30,6 @@ export function GamesView() {
       </ScrollArea.Scrollbar>
 
       <GameFormDialog game={null} open={showForm} onOpenChange={setShowForm} />
-      {editingGame && <GameFormDialog game={editingGame} open={true} onOpenChange={(open) => { if (!open) setEditingGame(null); }} />}
     </ScrollArea.Root>
   );
 }

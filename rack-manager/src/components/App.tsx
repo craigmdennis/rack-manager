@@ -5,6 +5,7 @@ import { Sidebar } from './Sidebar';
 import { RackView } from './Rack/RackView';
 import { GamesView } from './Games/GamesView';
 import { DetailSheet } from './Detail/DetailSheet';
+import { GameDetailSheet } from './Games/GameDetailSheet';
 
 export function App() {
   const theme = useStore((s) => s.theme);
@@ -25,6 +26,7 @@ export function App() {
         </Tabs.Content>
       </div>
       <DetailSheet />
+      <GameDetailSheet />
     </Tabs.Root>
   );
 }

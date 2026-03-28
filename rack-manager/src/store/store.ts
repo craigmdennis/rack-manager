@@ -45,10 +45,12 @@ async function loadFromServer(): Promise<AppData | null> {
 
 interface AppStore extends AppData {
   selectedDeviceId: string | null;
+  selectedGameId: string | null;
   activeTab: 'system' | 'games' | 'budget';
   theme: 'light' | 'dark';
 
   selectDevice: (id: string | null) => void;
+  selectGame: (id: string | null) => void;
   setActiveTab: (tab: 'system' | 'games' | 'budget') => void;
   toggleTheme: () => void;
 
@@ -86,10 +88,12 @@ export const useStore = create<AppStore>((set, get) => {
   return {
     ...initial,
     selectedDeviceId: null,
+    selectedGameId: null,
     activeTab: 'system',
     theme: (localStorage.getItem('rack-manager-theme') as 'light' | 'dark') || 'light',
 
     selectDevice: (id) => set({ selectedDeviceId: id, activeTab: 'system' }),
+    selectGame: (id) => set({ selectedGameId: id }),
 
     setActiveTab: (tab) => set({ activeTab: tab }),
 
