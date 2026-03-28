@@ -8,10 +8,8 @@ export function Sidebar() {
     <div className="w-[60px] shrink-0 bg-sidebar-bg border-r border-sidebar-border flex flex-col items-center py-4 gap-1">
       {/* Logo */}
       <div className="w-8 h-8 bg-accent rounded-[10px] flex items-center justify-center mb-4">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
-          <rect x="3" y="1" width="10" height="14" rx="1.5" />
-          <line x1="3" y1="5" x2="13" y2="5" />
-          <line x1="3" y1="9" x2="13" y2="9" />
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="white">
+          <path d="M4 14V2h5a3.5 3.5 0 0 1 .5 6.96L13 14h-2.8l-3.1-4.8H6.5V14H4Zm2.5-7h2.3a1.5 1.5 0 0 0 0-3H6.5v3Z" />
         </svg>
       </div>
 
@@ -22,13 +20,10 @@ export function Sidebar() {
           className="group flex flex-col items-center gap-0.5 p-2 rounded-[10px] w-12 text-sidebar-icon-inactive data-[state=active]:bg-sidebar-active-bg data-[state=active]:text-sidebar-icon-active hover:text-sidebar-icon-active transition-colors"
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-            <rect x="4" y="2" width="12" height="16" rx="1.5" />
-            <line x1="4" y1="6" x2="16" y2="6" />
-            <line x1="4" y1="10" x2="16" y2="10" />
-            <line x1="4" y1="14" x2="16" y2="14" />
-            <circle cx="7" cy="4" r="0.7" fill="currentColor" />
-            <circle cx="7" cy="8" r="0.7" fill="currentColor" />
-            <circle cx="7" cy="12" r="0.7" fill="currentColor" />
+            <rect x="4" y="2" width="12" height="16" rx="2" />
+            <line x1="7" y1="6" x2="13" y2="6" />
+            <line x1="7" y1="10" x2="13" y2="10" />
+            <line x1="7" y1="14" x2="13" y2="14" />
           </svg>
           <span className="text-[9px] font-semibold leading-none">Rack</span>
         </Tabs.Trigger>
