@@ -28,6 +28,19 @@ function DroppableEmpty({ id, onClick }: { id: string; onClick: () => void }) {
 
 export function RackView() {
   const { rack, devices, selectedDeviceId, selectDevice, reorderSlots } = useStore();
+  const setTotalU = useStore((s) => s.setTotalU);
+  const [editingU, setEditingU] = useState(false);
+  const [uInput, setUInput] = useState(String(rack.totalU));
+
+  function handleUSubmit() {
+    const val = parseInt(uInput, 10);
+    if (!isNaN(val) && val >= 1 && val <= 50) {
+      setTotalU(val);
+    } else {
+      setUInput(String(rack.totalU));
+    }
+    setEditingU(false);
+  }
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -156,6 +169,35 @@ export function RackView() {
       >
         <div className="flex flex-col items-center px-3 py-12 md:px-4 md:py-16 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
           <div className="w-full max-w-125">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[13px] font-semibold text-text-primary">
+                {editingU ? (
+                  <form className="inline-flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); handleUSubmit(); }}>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      value={uInput}
+                      onChange={(e) => setUInput(e.target.value)}
+                      onBlur={handleUSubmit}
+                      autoFocus
+                      aria-label="Rack U size"
+                      className="w-10 px-1 py-0.5 bg-bg-input border border-accent rounded-md text-text-primary text-xs font-medium text-center focus:outline-2 focus:outline-accent focus:outline-offset-2 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                    />
+                    <span className="text-xs text-text-muted font-medium">U Rack</span>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="text-[13px] font-semibold text-text-primary cursor-pointer border-b border-dashed border-text-faint hover:text-accent hover:border-accent bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
+                    onClick={() => { setUInput(String(rack.totalU)); setEditingU(true); }}
+                    aria-label={`Rack size: ${rack.totalU}U. Click to edit`}
+                  >
+                    {rack.totalU}U Rack
+                  </button>
+                )}
+              </span>
+            </div>
             <div
               className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden"
               style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
