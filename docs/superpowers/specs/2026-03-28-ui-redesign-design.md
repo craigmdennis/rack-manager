@@ -2,7 +2,7 @@
 
 ## Overview
 
-Restyle the Rack Manager app shell to match the UniFi Design Center aesthetic — a polished, product-grade interface with a vertical sidebar, floating content cards, pill tabs, and a blue accent palette. The rack visualization itself (SVG faceplates, rails, U markers, slot rendering) is **out of scope** and stays as-is.
+Restyle the Rack Manager app shell to match the UniFi Design Center aesthetic — a polished, product-grade interface with a vertical sidebar, floating content cards, pill tabs, and a blue accent palette. Additionally, unify the tab-level layout so every view shares the same header pattern, improve the rack visualization background, and update sidebar icons.
 
 ## Goals
 
@@ -12,10 +12,14 @@ Restyle the Rack Manager app shell to match the UniFi Design Center aesthetic �
 4. Use pill-style tabs for the detail panel (System/Games/Budget)
 5. Redesign both light and dark theme tokens to use cool blue-grey tones
 6. Maintain the existing rack core rendering unchanged
+7. Unify tab header layout — every tab has `{count label}` left and `[+ CTA]` top-right
+8. Remove the white card wrapper from the rack background
+9. Make rack mounting holes transparent (show page background)
+10. Update sidebar icons: "R" logo, controller for Games, simpler rack icon
 
 ## Non-Goals
 
-- Changing SVG device templates, rack rails, or slot styling
+- Changing SVG device templates or slot styling
 - Adding new features or changing data models
 - Responsive/mobile layout (can be revisited later)
 - Changing the rack view's split layout (rack + detail side by side)
@@ -38,7 +42,7 @@ The UniFi Design Center (screenshots in `inspiration/`) — specifically:
 
 | Position | Element |
 |---|---|
-| Top | App logo (blue rounded square with rack icon) |
+| Top | App logo (blue rounded square with "R" lettermark) |
 | Middle | Icon+label nav items: Rack, Games |
 | Bottom | Theme toggle (sun/moon) |
 
@@ -101,12 +105,65 @@ Added for the sidebar specifically:
 
 ### Card Styling
 
-All content panels (rack container, detail panel, game cards) become floating cards:
+Content panels (detail panel, game cards) use floating cards:
 
 - **Border radius:** 14px
 - **Light mode:** `background: var(--bg-card)` + `box-shadow: 0 2px 8px rgba(0,0,0,0.06)`
 - **Dark mode:** `background: var(--bg-card)` + `border: 1px solid var(--border-primary)` (no shadow)
 - **Padding:** 16px inner padding
+
+**Exception:** The rack visualization does NOT get a card wrapper. It sits directly on `bg-bg-primary` so the rails and devices feel integrated with the page.
+
+### Consistent Tab Header Layout
+
+Every tab view follows an identical header pattern:
+
+```
+┌─────────────────────────────────┐
+│  {count label}        [+ CTA]  │
+│                                 │
+│  (content)                      │
+└─────────────────────────────────┘
+```
+
+- **Left:** Count label — `text-[10px] uppercase tracking-widest text-text-muted`
+- **Right:** Primary CTA pill button — `bg-accent rounded-full text-white text-[11px] font-semibold px-4 py-1.5`
+- **Container:** `flex justify-between items-center mb-4`
+
+| Tab | Count Label | CTA |
+|-----|-------------|-----|
+| Games | `"{count} Games"` | `"+ Add Game"` |
+| Rack | `"{totalU}U Rack"` | `"+ Add Device"` |
+
+The rack's `"+ Add Device"` button moves from inside the empty slot area to the tab header. Empty slots remain but show only a dashed placeholder without a button label.
+
+### Inline U-Count Editor
+
+The `"{totalU}U Rack"` label in the rack tab header is editable inline:
+
+- **View mode:** Plain text matching the count label style (`text-[10px] uppercase tracking-widest text-text-muted`). `cursor-pointer`, subtle underline on hover.
+- **Edit mode:** An `<input>` with identical font size, weight, letter-spacing, line-height, and padding. Fixed width (`w-16`) so the layout does not shift. No border — just `bg-bg-secondary rounded` to indicate editability.
+- **Behavior:** Click to enter edit mode. Commits on Enter or blur. Reverts on Escape. Only the numeric portion is editable; the "U Rack" suffix stays as static text beside the input.
+
+### Rack Hole Transparency
+
+Rack mounting holes in `RackRail.tsx` use `var(--rack-hole-fill)` (currently dark black tones). Change to `var(--bg-primary)` — the main page background color — so holes appear to show the wall behind the rack.
+
+- Light: holes render as `#f0f2f7`
+- Dark: holes render as `#12141a`
+
+Update the `--rack-hole-fill` token in both themes to equal `--bg-primary`.
+
+### Sidebar Icons
+
+**App Logo — "R" lettermark:**
+Replace the current rack SVG with a custom geometric "R" path. White fill on the existing `bg-accent` (#006fff) rounded square. The R has a straight vertical stem, geometric bowl, and an angled leg — a technical/monospace feel, not a serif font render. 16×16 SVG viewBox.
+
+**Games tab — Controller icon:**
+The existing controller SVG is already a gamepad shape. Confirmed as correct — no change needed.
+
+**Rack tab — Simplified rack icon:**
+Replace the current detailed rack SVG (rectangle with lines and circles) with a simpler icon: a rounded rectangle with 2–3 horizontal lines inside. No mounting hole circles. Cleaner at 20×20 size.
 
 ### Tab Styling (Detail Panel)
 
@@ -157,11 +214,10 @@ Keep the existing green/amber/red/grey status system but shift to match the cool
 ### New: `Sidebar.tsx`
 
 Replaces `NavBar.tsx`. Contains:
-- App logo (SVG icon in a blue rounded square)
-- Rack nav item (icon + "Rack" label)
-- Games nav item (icon + "Games" label)
+- App logo ("R" lettermark SVG in a blue rounded square)
+- Rack nav item (simplified rack icon + "Rack" label)
+- Games nav item (controller icon + "Games" label)
 - Theme toggle at bottom
-- U-size display/editor moves to the rack panel header (inside `RackView`, not the sidebar)
 
 The `Tabs.Root` wrapper moves from `App.tsx` into the sidebar component, with `Tabs.Trigger` elements styled as icon+label items.
 
@@ -178,6 +234,22 @@ Layout changes from vertical (navbar on top) to horizontal (sidebar on left):
 └──────┴─────────────────────────────┘
 ```
 
+### Modified: `RackView.tsx`
+
+- Remove the `bg-bg-card rounded-[14px] p-4 shadow-sm` card wrapper around the rack
+- Add a consistent header: `"{totalU}U Rack"` label (left) + `"+ Add Device"` pill button (right)
+- The U-count label becomes an inline editor (click to edit, no layout shift)
+- Remove the `"+ Add Device"` text/button from empty slots (keep the dashed placeholder outline only)
+
+### Modified: `RackRail.tsx`
+
+- Change rack hole fill from `var(--rack-hole-fill)` to `var(--bg-primary)` so holes appear transparent
+
+### Modified: `GamesView.tsx`
+
+- Already has the correct header pattern — no structural changes needed
+- Confirm CTA button position matches rack tab (top-right, same styling)
+
 ### Modified: `DetailSheet.tsx`
 
 - Tab triggers become pill-styled
@@ -188,19 +260,21 @@ Layout changes from vertical (navbar on top) to horizontal (sidebar on left):
 
 - All theme token values updated per the tables above
 - New sidebar tokens added
+- Update `--rack-hole-fill` to equal `--bg-primary` in both themes
 - Remove the `.bg-accent.text-white` override (blue on white is fine)
 
 ### Unchanged
 
 - All SVG template files (`templates/*.tsx`)
-- `RackRail.tsx`, `RackSlot.tsx`, `RackView.tsx` (rack core)
+- `RackSlot.tsx` (slot rendering stays as-is, only the empty slot label changes)
 - `generator.tsx` (SVG generation)
 - Store, types, data files
-- Game components (only card border-radius and shadow treatment changes via CSS)
+- Game card components (styling via CSS only)
 
 ## Constraints
 
-- Rack SVG templates and rail rendering are not modified
+- Rack SVG templates and device rendering are not modified
 - The sidebar must not interfere with the rack's existing proportional layout
 - Both themes must pass basic contrast checks (4.5:1 for body text)
-- No new dependencies — this is purely CSS tokens + one new component + layout restructure
+- Inline U-count editor must not cause layout shift when entering/exiting edit mode
+- No new dependencies — this is CSS tokens + component updates + layout restructure
