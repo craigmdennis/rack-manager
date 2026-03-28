@@ -167,8 +167,8 @@ export function RackView() {
         ref={viewportRef}
         className="h-full w-full"
       >
-        <div className="flex flex-col items-center px-3 py-12 md:px-4 md:py-16 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
-          <div className="w-full max-w-125">
+        <div className="flex flex-col items-center px-4 py-8 md:px-6 md:py-12 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
+          <div className="w-full max-w-125 bg-bg-card rounded-[14px] p-4 md:p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[13px] font-semibold text-text-primary">
                 {editingU ? (
