@@ -7,9 +7,7 @@ import { FanUnitSVG } from './templates/fan-unit';
 import { ShelfSVG } from './templates/shelf';
 import { NetworkSwitchSVG } from './templates/network-switch';
 import { FallbackSVG } from './templates/fallback';
-
-const SVG_WIDTH = 400;
-const U_HEIGHT = 44;
+import { SVG_W, contentHeight } from '../Rack/rack-constants';
 
 interface DeviceSVGProps {
   name: string;
@@ -18,8 +16,8 @@ interface DeviceSVGProps {
 }
 
 export function DeviceSVG({ name, productName, uSize }: DeviceSVGProps) {
-  const width = SVG_WIDTH;
-  const height = uSize * U_HEIGHT;
+  const width = SVG_W;
+  const height = contentHeight(uSize);
   const template = matchTemplate(productName);
 
   switch (template) {
@@ -33,7 +31,7 @@ export function DeviceSVG({ name, productName, uSize }: DeviceSVGProps) {
     case 'ups':
       return <UpsSVG width={width} height={height} name={name} />;
     case 'fan-unit':
-      return <FanUnitSVG width={width} height={height} />;
+      return <FanUnitSVG width={width} height={height} name={name} />;
     case 'shelf':
       return <ShelfSVG width={width} height={height} name={name} />;
     case 'network-switch':

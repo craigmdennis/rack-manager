@@ -1,15 +1,30 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { ScrollArea } from 'radix-ui';
-import { DndContext, DragOverlay, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragStartEvent, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, DragOverlay, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, useDroppable, type DragStartEvent, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { useStore } from '../../store/store';
 import { RackSlotComponent, RackSlotOverlay } from './RackSlot';
 import { RackRail } from './RackRail';
 import { AddDeviceDialog } from './AddDeviceDialog';
+import { RAIL_W, SVG_W, U_H, TRAILING_GAP_PCT } from './rack-constants';
 
-const SVG_U_HEIGHT = 44;
 const EDGE_THRESHOLD = 80;
 const MAX_SCROLL_SPEED = 15;
+
+function DroppableEmpty({ id, onClick }: { id: string; onClick: () => void }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div ref={setNodeRef} style={{ paddingBottom: TRAILING_GAP_PCT }}>
+      <button
+        style={{ aspectRatio: `${SVG_W} / ${U_H}` }}
+        className={`rounded-sm flex items-center justify-center transition-opacity cursor-pointer bg-transparent w-full outline-1 outline-dashed -outline-offset-1 ${isOver ? 'opacity-80 outline-text-muted' : 'opacity-50 outline-border-dashed hover:opacity-80 hover:outline-text-muted'}`}
+        onClick={onClick}
+      >
+        <span className="text-text-faint text-[9px]">+ Add Device</span>
+      </button>
+    </div>
+  );
+}
 
 export function RackView() {
   const { rack, devices, selectedDeviceId, selectDevice, reorderSlots } = useStore();
@@ -65,35 +80,19 @@ export function RackView() {
     };
   }, [activeId]);
 
-  interface RackItem { type: 'device' | 'empty'; deviceId?: string; startU: number; uSize: number; }
-  const rackItems: RackItem[] = [];
+  // Build device list (sortable) and count empty slots separately
   const sortableIds: string[] = [];
-  let u = 1;
-  while (u <= rack.totalU) {
-    const slot = rack.slots.find((s) => s.startU === u);
-    if (slot) {
-      const device = devices[slot.deviceId];
-      if (device) {
-        sortableIds.push(device.id);
-        rackItems.push({ type: 'device', deviceId: device.id, startU: u, uSize: device.uSize });
-        u += device.uSize;
-        continue;
-      }
+  const deviceItems: { deviceId: string; uSize: number }[] = [];
+  let usedU = 0;
+  for (const slot of rack.slots) {
+    const device = devices[slot.deviceId];
+    if (device) {
+      sortableIds.push(device.id);
+      deviceItems.push({ deviceId: device.id, uSize: device.uSize });
+      usedU += device.uSize;
     }
-    rackItems.push({ type: 'empty', startU: u, uSize: 1 });
-    u++;
   }
-
-  const uLabels = rackItems.map((item, idx) => {
-    const nums = Array.from({ length: item.uSize }, (_, i) => item.startU + i);
-    return (
-      <div key={idx} className="flex flex-col min-h-0" style={{ flex: item.uSize }}>
-        {nums.map((n) => (
-          <span key={n} className="text-text-faint text-[9px] text-right w-[18px] flex-1 flex items-center justify-end">{n}</span>
-        ))}
-      </div>
-    );
-  });
+  const emptyCount = Math.max(0, rack.totalU - usedU);
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(String(event.active.id));
@@ -106,10 +105,31 @@ export function RackView() {
     setActiveId(null);
     const { active, over } = event;
     if (!over || active.id === over.id) return;
+
     const oldOrder = rack.slots.map((s) => s.deviceId);
     const activeIdx = oldOrder.indexOf(String(active.id));
-    const overIdx = oldOrder.indexOf(String(over.id));
-    if (activeIdx === -1 || overIdx === -1) return;
+    if (activeIdx === -1) return;
+
+    // Dropped onto an empty slot — move device to end
+    const overIdStr = String(over.id);
+    if (overIdStr.startsWith('empty-')) {
+      const newOrder = [...oldOrder];
+      newOrder.splice(activeIdx, 1);
+      newOrder.push(String(active.id));
+      let nextU = 1;
+      const newSlots = newOrder.map((deviceId) => {
+        const dev = devices[deviceId];
+        const startU = nextU;
+        nextU += dev ? dev.uSize : 1;
+        return { startU, deviceId };
+      });
+      reorderSlots(newSlots);
+      return;
+    }
+
+    // Dropped onto another device — reorder
+    const overIdx = oldOrder.indexOf(overIdStr);
+    if (overIdx === -1) return;
     const newOrder = arrayMove(oldOrder, activeIdx, overIdx);
     let nextU = 1;
     const newSlots = newOrder.map((deviceId) => {
@@ -134,14 +154,15 @@ export function RackView() {
         ref={viewportRef}
         className="h-full w-full"
       >
-        <div className="flex flex-col items-center px-3 py-4 md:px-4 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
-          <div className="flex flex-row items-stretch gap-1.5 w-full">
-            <div className="flex flex-col gap-px shrink-0 pt-1 pb-1">
-              {uLabels}
-            </div>
-            <div className="flex flex-row items-stretch flex-1 min-w-0 border border-border-rack rounded overflow-hidden bg-bg-rack">
-              <RackRail totalU={rack.totalU} uHeight={SVG_U_HEIGHT} side="left" />
-              <div className="flex flex-col gap-px flex-1 min-w-0 p-1 select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]">
+        <div className="flex flex-col items-center px-3 py-12 md:px-4 md:py-16 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
+          <div className="w-full max-w-125">
+            <div
+              className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden"
+              style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
+            >
+              <RackRail totalU={rack.totalU} side="left" />
+              <div className="flex flex-col min-w-0 select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]">
+                <span className="sr-only">Use arrow keys to reorder devices</span>
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
@@ -150,41 +171,30 @@ export function RackView() {
                   onDragCancel={handleDragCancel}
                 >
                   <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-                    {rackItems.map((item) => {
-                      if (item.type === 'device' && item.deviceId) {
-                        const device = devices[item.deviceId];
-                        if (!device) return null;
-                        return (
-                          <RackSlotComponent
-                            key={device.id}
-                            device={device}
-                            isSelected={selectedDeviceId === device.id}
-                            onClick={() => selectDevice(device.id)}
-                          />
-                        );
-                      }
+                    {deviceItems.map((item) => {
+                      const device = devices[item.deviceId];
+                      if (!device) return null;
                       return (
-                        <div key={`empty-${item.startU}`} className="border border-dashed border-border-dashed flex items-center justify-center aspect-[400/44] opacity-50">
-                          <span className="text-text-faint text-[9px]">empty</span>
-                        </div>
+                        <RackSlotComponent
+                          key={device.id}
+                          device={device}
+                          isSelected={selectedDeviceId === device.id}
+                          onClick={() => selectDevice(device.id)}
+                        />
                       );
                     })}
                   </SortableContext>
+                  {Array.from({ length: emptyCount }, (_, i) => (
+                    <DroppableEmpty key={`empty-${i}`} id={`empty-${i}`} onClick={() => setShowAddDialog(true)} />
+                  ))}
                   <DragOverlay dropAnimation={null}>
                     {activeDevice ? <RackSlotOverlay device={activeDevice} /> : null}
                   </DragOverlay>
                 </DndContext>
               </div>
-              <RackRail totalU={rack.totalU} uHeight={SVG_U_HEIGHT} side="right" />
+              <RackRail totalU={rack.totalU} side="right" />
             </div>
           </div>
-
-          <button
-            className="mt-2 w-full py-2 bg-button-bg border border-button-border rounded text-button-text text-[11px] hover:border-accent hover:text-accent transition-colors"
-            onClick={() => setShowAddDialog(true)}
-          >
-            + Add Device
-          </button>
         </div>
       </ScrollArea.Viewport>
       <ScrollArea.Scrollbar orientation="vertical" className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary">
