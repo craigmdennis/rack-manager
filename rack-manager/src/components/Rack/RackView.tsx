@@ -198,6 +198,7 @@ export function RackView() {
                 )}
               </span>
               <button
+                type="button"
                 className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity"
                 onClick={() => setShowAddDialog(true)}
               >
