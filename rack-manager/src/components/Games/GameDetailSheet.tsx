@@ -193,14 +193,14 @@ export function GameDetailSheet() {
                           <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">Assigned Systems</div>
                           <div className="space-y-1.5">
                             {assignedSystems.map((device) => (
-                              <div key={device.id} className="flex items-center gap-3 px-3 py-2 bg-bg-secondary rounded-lg">
-                                <div className="w-20 shrink-0 [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
-                                  <DeviceSVG name={device.name} productName={device.productName} uSize={1} />
+                              <div key={device.id} className="bg-bg-secondary rounded-lg overflow-hidden">
+                                <div className="w-full [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
+                                  <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} />
                                 </div>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-medium text-text-primary truncate">{device.name}</div>
+                                <div className="px-3 py-2 flex items-center justify-between">
+                                  <span className="text-xs font-medium text-text-primary">{device.name}</span>
                                   {device.system && (
-                                    <span className={`inline-block mt-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-medium ${
+                                    <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium ${
                                       device.system.status === 'active' ? 'bg-status-green-bg text-status-green-text' :
                                       device.system.status === 'planning' ? 'bg-status-amber-bg text-status-amber-text' :
                                       'bg-status-grey-bg text-status-grey-text'
