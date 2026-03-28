@@ -19,9 +19,8 @@ function DroppableEmpty({ id, onClick }: { id: string; onClick: () => void }) {
         style={{ aspectRatio: `${SVG_W} / ${U_H}` }}
         className={`rounded-sm flex items-center justify-center transition-opacity cursor-pointer bg-transparent w-full outline-1 outline-dashed -outline-offset-1 ${isOver ? 'opacity-80 outline-text-muted' : 'opacity-50 outline-border-dashed hover:opacity-80 hover:outline-text-muted'}`}
         onClick={onClick}
-      >
-        <span className="text-text-faint text-[9px]">+ Add Device</span>
-      </button>
+        aria-label="Empty slot - click to add device"
+      />
     </div>
   );
 }
@@ -168,11 +167,11 @@ export function RackView() {
         className="h-full w-full"
       >
         <div className="flex flex-col items-center px-4 py-8 md:px-6 md:py-12 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-['']">
-          <div className="w-full max-w-125 bg-bg-card rounded-[14px] p-4 md:p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[13px] font-semibold text-text-primary">
+          <div className="w-full max-w-125">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-text-muted">
                 {editingU ? (
-                  <form className="inline-flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); handleUSubmit(); }}>
+                  <form className="inline-flex items-center gap-0.5" onSubmit={(e) => { e.preventDefault(); handleUSubmit(); }}>
                     <input
                       type="number"
                       min="1"
@@ -180,16 +179,17 @@ export function RackView() {
                       value={uInput}
                       onChange={(e) => setUInput(e.target.value)}
                       onBlur={handleUSubmit}
+                      onKeyDown={(e) => { if (e.key === 'Escape') { setUInput(String(rack.totalU)); setEditingU(false); } }}
                       autoFocus
                       aria-label="Rack U size"
-                      className="w-10 px-1 py-0.5 bg-bg-input border border-accent rounded-md text-text-primary text-xs font-medium text-center focus:outline-2 focus:outline-accent focus:outline-offset-2 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                      className="w-7 bg-bg-secondary rounded text-[10px] uppercase tracking-widest text-text-muted font-medium text-center focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
                     />
-                    <span className="text-xs text-text-muted font-medium">U Rack</span>
+                    <span>U Rack</span>
                   </form>
                 ) : (
                   <button
                     type="button"
-                    className="text-[13px] font-semibold text-text-primary cursor-pointer border-b border-dashed border-text-faint hover:text-accent hover:border-accent bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
+                    className="text-[10px] uppercase tracking-widest text-text-muted font-medium cursor-pointer hover:underline bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
                     onClick={() => { setUInput(String(rack.totalU)); setEditingU(true); }}
                     aria-label={`Rack size: ${rack.totalU}U. Click to edit`}
                   >
@@ -197,6 +197,12 @@ export function RackView() {
                   </button>
                 )}
               </span>
+              <button
+                className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity"
+                onClick={() => setShowAddDialog(true)}
+              >
+                + Add Device
+              </button>
             </div>
             <div
               className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden"
