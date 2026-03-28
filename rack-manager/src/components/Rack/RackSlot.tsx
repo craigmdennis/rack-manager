@@ -1,10 +1,7 @@
 import { useSortable, type AnimateLayoutChanges } from '@dnd-kit/sortable';
 import type { Device } from '../../types';
 import { DeviceSVG } from '../SVG/generator';
-import './RackPanel.css';
 
-// Disable layout animations entirely — prevents non-dragged items from
-// doing a jarring transition when a multi-U device moves past them
 const noLayoutAnimation: AnimateLayoutChanges = () => false;
 
 interface Props {
@@ -19,7 +16,6 @@ export function RackSlotComponent({ device, isSelected, onClick }: Props) {
     animateLayoutChanges: noLayoutAnimation,
   });
 
-  // Only use translate, never scale — prevents stretching during drag
   const style: React.CSSProperties = {
     transform: transform
       ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)`
@@ -34,7 +30,7 @@ export function RackSlotComponent({ device, isSelected, onClick }: Props) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`rack-device ${isSelected ? 'selected' : ''}`}
+      className={`cursor-pointer overflow-hidden select-none [-webkit-touch-callout:none] [&_svg]:block [&_svg]:w-full [&_svg]:h-auto ${isSelected ? 'outline-2 outline-accent -outline-offset-1 rounded-sm shadow-[0_0_12px_var(--accent-glow)]' : ''}`}
       onClick={onClick}
       {...attributes}
       {...listeners}
@@ -44,10 +40,9 @@ export function RackSlotComponent({ device, isSelected, onClick }: Props) {
   );
 }
 
-// Standalone component for the drag overlay — only the SVG
 export function RackSlotOverlay({ device }: { device: Device }) {
   return (
-    <div className="drag-overlay-item">
+    <div className="rounded shadow-[0_4px_16px_rgba(0,0,0,0.25)] opacity-95 overflow-hidden pointer-events-none leading-none [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
       <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} />
     </div>
   );
