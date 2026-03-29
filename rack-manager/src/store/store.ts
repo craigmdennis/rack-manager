@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppData, Device, Game, RackSlot } from '../types';
+import type { AppData, Device, Game } from '../types';
 import initialData from '../data/initial-data.json';
 
 const STORAGE_KEY = 'rack-manager-data';
@@ -59,7 +59,6 @@ interface AppStore extends AppData {
 
   // Rack
   setTotalU: (totalU: number) => void;
-  reorderSlots: (slots: RackSlot[]) => void;
   addDevice: (device: Device, startU: number) => void;
   removeDevice: (id: string) => void;
   updateDevice: (id: string, updates: Partial<Device>) => void;
@@ -120,14 +119,6 @@ export const useStore = create<AppStore>((set, get) => {
     setTotalU: (totalU) => {
       set((state) => {
         const next = { ...state, rack: { ...state.rack, totalU } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
-        return next;
-      });
-    },
-
-    reorderSlots: (slots) => {
-      set((state) => {
-        const next = { ...state, rack: { ...state.rack, slots } };
         saveData({ rack: next.rack, devices: next.devices, games: next.games });
         return next;
       });
