@@ -11,6 +11,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
   const selectDevice = useStore((s) => s.selectDevice);
   const creatingDevice = useStore((s) => s.creatingDevice);
+  const creatingAtU = useStore((s) => s.creatingAtU);
   const stopCreating = useStore((s) => s.stopCreating);
   const devices = useStore((s) => s.devices);
   const rack = useStore((s) => s.rack);
@@ -85,7 +86,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
 
     if (creatingDevice) {
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
-      const startU = findFirstAvailableU();
+      const startU = creatingAtU ?? findFirstAvailableU();
       if (startU === -1) return;
       const newId = `${id}-${Date.now()}`;
       addDevice(
