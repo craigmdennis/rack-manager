@@ -25,7 +25,7 @@
 export const RAIL_W = 28;        // rail width (SVG units)
 export const SVG_W = 400;       // device SVG coordinate width
 export const U_H = 44;          // device content height per U (SVG units)
-export const U_GAP = 8;         // gap per U (SVG units)  — 2% of width ≈ 7px on mobile
+export const U_GAP = 4;         // gap per U (SVG units)  — 1% of width
 export const CELL_H = U_H + U_GAP;
 
 /** Device content height including internal gaps between U positions */
@@ -33,8 +33,11 @@ export function contentHeight(uSize: number): number {
   return uSize * CELL_H - U_GAP;
 }
 
+/** Uniform spacing (px) used for gap between items and inset padding around the device column */
+export const RACK_SPACING_PX = 3;
+
 /** Trailing gap as CSS padding-bottom percentage (always 1 × U_GAP, between devices) */
 export const TRAILING_GAP_PCT = `${(U_GAP / SVG_W) * 100}%`;
 
-/** Fixed pixel spacing used as padding around rack device rows (Bug 5: must be fixed, not percentage) */
-export const RACK_SPACING_PX = 3;
+/** Equal inset padding for the device column (top, bottom, left, right) */
+export const RACK_INSET_PCT = TRAILING_GAP_PCT;
