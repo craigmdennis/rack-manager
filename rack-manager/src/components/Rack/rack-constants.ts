@@ -35,3 +35,6 @@ export function contentHeight(uSize: number): number {
 
 /** Trailing gap as CSS padding-bottom percentage (always 1 × U_GAP, between devices) */
 export const TRAILING_GAP_PCT = `${(U_GAP / SVG_W) * 100}%`;
+
+/** Fixed pixel spacing used as padding around rack device rows (Bug 5: must be fixed, not percentage) */
+export const RACK_SPACING_PX = 3;
