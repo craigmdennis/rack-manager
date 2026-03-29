@@ -15,7 +15,6 @@ export function AddDeviceDialog({ open, onOpenChange }: Props) {
   const [type, setType] = useState<DeviceType>('utility');
   const [uSize, setUSize] = useState(1);
   const [isSystem, setIsSystem] = useState(false);
-  const [user, setUser] = useState('Craig');
 
   function findFirstAvailableU(): number {
     const occupied = new Set<number>();
@@ -50,7 +49,7 @@ export function AddDeviceDialog({ open, onOpenChange }: Props) {
         type: isSystem ? 'system' : type,
         uSize,
         system: isSystem
-          ? { user, status: 'planning', components: { cpu: null, gpu: null, motherboard: null, ram: null, psu: null, cooler: null, storage: null }, peripherals: [], budget: null, spent: null, budgetItems: [] }
+          ? { user: '', status: 'planning', components: { cpu: null, gpu: null, motherboard: null, ram: null, psu: null, cooler: null, storage: null }, peripherals: [], budget: null, spent: null, budgetItems: [] }
           : null,
       },
       startU
@@ -79,28 +78,17 @@ export function AddDeviceDialog({ open, onOpenChange }: Props) {
               <input id="device-usize" type="number" min="1" max="25" value={uSize} onChange={(e) => setUSize(Number(e.target.value))} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent" />
             </div>
             <div className="mb-3">
-              <label className="flex items-center gap-1.5 text-[13px] text-text-primary">
-                <input type="checkbox" checked={isSystem} onChange={(e) => setIsSystem(e.target.checked)} />
-                This is a computer system
-              </label>
+              <label htmlFor="device-type" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Type</label>
+              <select id="device-type" value={isSystem ? 'system' : type} onChange={(e) => { const v = e.target.value as DeviceType; if (v === 'system') { setIsSystem(true); } else { setIsSystem(false); setType(v); } }} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent">
+                <option value="system">Computer</option>
+                <option value="utility">Utility</option>
+                <option value="network">Network</option>
+                <option value="power">Power</option>
+                <option value="cooling">Cooling</option>
+                <option value="storage">Storage</option>
+                <option value="shelf">Shelf</option>
+              </select>
             </div>
-            {isSystem ? (
-              <div className="mb-3">
-                <label htmlFor="device-user" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">User</label>
-                <input id="device-user" value={user} onChange={(e) => setUser(e.target.value)} placeholder="e.g. Craig" className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent" />
-              </div>
-            ) : (
-              <div className="mb-3">
-                <label htmlFor="device-type" className="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Type</label>
-                <select id="device-type" value={type} onChange={(e) => setType(e.target.value as DeviceType)} className="w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent">
-                  <option value="utility">Utility</option>
-                  <option value="network">Network</option>
-                  <option value="power">Power</option>
-                  <option value="cooling">Cooling</option>
-                  <option value="storage">Storage</option>
-                </select>
-              </div>
-            )}
             <div className="flex gap-2 justify-end mt-4">
               <Dialog.Close asChild>
                 <button type="button" className="px-4 py-2 rounded-full text-xs font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors">Cancel</button>

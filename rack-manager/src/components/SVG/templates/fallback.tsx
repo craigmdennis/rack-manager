@@ -9,8 +9,9 @@ export function FallbackSVG({ width, height, name, productName }: Props) {
   const ventLines = Math.min(10, Math.floor((height - 10) / 4));
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
-      <rect x="0" y="0" width={width} height={height} rx="2" fill="#2a2a2a" stroke="#555" strokeWidth="1" />
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+      <title>{name}</title>
+      <rect x="0" y="0" width={width} height={height} fill="#2a2a2a" />
       {/* Subtle ventilation pattern */}
       <g transform={`translate(${width - 40}, ${(height - ventLines * 4) / 2})`}>
         {Array.from({ length: ventLines }, (_, i) => (

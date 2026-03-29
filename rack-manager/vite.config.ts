@@ -53,6 +53,9 @@ export default defineConfig({
   plugins: [tailwindcss(), react(), apiPlugin()],
   server: {
     host: true,
+    watch: {
+      ignored: ['**/data/rack-data.json'],
+    },
   },
   preview: {
     host: true,

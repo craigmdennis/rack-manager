@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
-    "bencium-controlled-ux-designer@bencium-marketplace": true
+    "bencium-controlled-ux-designer@bencium-marketplace": true,
+    "accesslint@accesslint": true
   }
 }

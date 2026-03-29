@@ -37,8 +37,8 @@ export function GameCard({ game, onClick }: Props) {
         className="absolute inset-0 bg-cover bg-center after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[60%] after:bg-gradient-to-t after:from-black/85 after:via-black/40 after:via-50% after:to-transparent after:pointer-events-none"
         style={{ background: game.coverArt ? `url(${game.coverArt}) center/cover` : gameGradient(game.name) }}
       />
-      <div className="absolute bottom-0 left-0 right-0 p-2 z-[2]">
-        <span className="text-white text-[11px] font-bold leading-[1.15] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">{game.name}</span>
+      <div className="absolute bottom-0 left-0 right-0 p-2 z-2 leading-none">
+        <span className="text-white text-[11px] font-bold drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">{game.name}</span>
       </div>
     </div>
   );

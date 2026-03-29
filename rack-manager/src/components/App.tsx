@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Tabs } from 'radix-ui';
 import { useStore } from '../store/store';
 import { Sidebar } from './Sidebar';
@@ -9,13 +9,44 @@ import { GameDetailSheet } from './Games/GameDetailSheet';
 
 export function App() {
   const theme = useStore((s) => s.theme);
+  const selectDevice = useStore((s) => s.selectDevice);
+  const selectGame = useStore((s) => s.selectGame);
+  const [view, setView] = useState('rack');
+  const prevViewRef = useRef(view);
+  const [suppressAnimation, setSuppressAnimation] = useState(false);
+
+  const stopCreating = useStore((s) => s.stopCreating);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        selectDevice(null);
+        selectGame(null);
+        stopCreating();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectDevice, selectGame, stopCreating]);
+
+  function handleViewChange(value: string) {
+    if (value === prevViewRef.current) return;
+    prevViewRef.current = value;
+    // Suppress panel animation and instantly hide
+    setSuppressAnimation(true);
+    selectDevice(null);
+    selectGame(null);
+    setView(value);
+    // Re-enable animation after panels have closed
+    requestAnimationFrame(() => setSuppressAnimation(false));
+  }
+
   return (
-    <Tabs.Root defaultValue="rack" className="flex h-dvh overflow-hidden bg-bg-primary">
+    <Tabs.Root value={view} onValueChange={handleViewChange} className="flex h-dvh overflow-hidden bg-bg-primary">
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col">
         <Tabs.Content value="rack" className="flex-1 min-h-0 flex">
@@ -25,8 +56,8 @@ export function App() {
           <GamesView />
         </Tabs.Content>
       </div>
-      <DetailSheet />
-      <GameDetailSheet />
+      <DetailSheet suppressAnimation={suppressAnimation} />
+      <GameDetailSheet suppressAnimation={suppressAnimation} />
     </Tabs.Root>
   );
 }

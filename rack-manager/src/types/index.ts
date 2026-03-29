@@ -1,4 +1,4 @@
-export type DeviceType = 'system' | 'network' | 'power' | 'cooling' | 'storage' | 'utility';
+export type DeviceType = 'system' | 'network' | 'power' | 'cooling' | 'storage' | 'utility' | 'shelf';
 export type SystemStatus = 'active' | 'planning' | 'retired';
 export type ShoppingStatus = 'looking' | 'found' | 'purchased';
 

@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Dialog, ScrollArea } from 'radix-ui';
+import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { DeviceSVG } from '../SVG/generator';
 
-export function GameDetailSheet() {
+export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedGameId = useStore((s) => s.selectedGameId);
   const selectGame = useStore((s) => s.selectGame);
+  const creatingGame = useStore((s) => s.creatingGame);
+  const stopCreating = useStore((s) => s.stopCreating);
   const games = useStore((s) => s.games);
   const devices = useStore((s) => s.devices);
-  const { updateGame, removeGame } = useStore();
+  const { addGame, updateGame, removeGame } = useStore();
 
   const game = selectedGameId ? games[selectedGameId] : null;
-  const isOpen = !!selectedGameId;
+  const isOpen = !!selectedGameId || creatingGame;
 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -26,24 +28,46 @@ export function GameDetailSheet() {
   const [recRam, setRecRam] = useState('');
 
   useEffect(() => {
-    if (game) {
-      setName(game.name);
-      setResolution(game.resolution);
-      setStorageGb(game.storageGb?.toString() || '');
-      setCoverArt(game.coverArt || '');
-      setMinGpu(game.requirements.minGpu);
-      setRecGpu(game.requirements.recGpu);
-      setMinCpu(game.requirements.minCpu);
-      setRecCpu(game.requirements.recCpu);
-      setMinRam(game.requirements.minRam?.toString() || '');
-      setRecRam(game.requirements.recRam?.toString() || '');
-      setEditing(false);
+    if (selectedGameId) {
+      const g = games[selectedGameId];
+      if (g) {
+        setName(g.name);
+        setResolution(g.resolution);
+        setStorageGb(g.storageGb?.toString() || '');
+        setCoverArt(g.coverArt || '');
+        setMinGpu(g.requirements.minGpu);
+        setRecGpu(g.requirements.recGpu);
+        setMinCpu(g.requirements.minCpu);
+        setRecCpu(g.requirements.recCpu);
+        setMinRam(g.requirements.minRam?.toString() || '');
+        setRecRam(g.requirements.recRam?.toString() || '');
+        setEditing(false);
+      }
     }
-  }, [game]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGameId]);
+
+  // Reset form for creating mode
+  useEffect(() => {
+    if (creatingGame) {
+      setName('');
+      setResolution('1440p');
+      setStorageGb('');
+      setCoverArt('');
+      setMinGpu('');
+      setRecGpu('');
+      setMinCpu('');
+      setRecCpu('');
+      setMinRam('');
+      setRecRam('');
+      setEditing(true);
+    }
+  }, [creatingGame]);
 
   function handleSave() {
-    if (!game || !name.trim()) return;
-    updateGame(game.id, {
+    if (!name.trim()) return;
+
+    const gameData = {
       name: name.trim(),
       coverArt: coverArt.trim() || null,
       resolution,
@@ -53,13 +77,33 @@ export function GameDetailSheet() {
         minRam: minRam ? parseInt(minRam, 10) : 0,
         recRam: recRam ? parseInt(recRam, 10) : 0,
       },
-    });
+    };
+
+    if (creatingGame) {
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
+      const newId = `${id}-${Date.now()}`;
+      addGame({ id: newId, systemIds: [], ...gameData });
+      stopCreating();
+      selectGame(newId);
+      return;
+    }
+
+    if (!game) return;
+    updateGame(game.id, gameData);
     setEditing(false);
   }
 
   function handleDelete() {
     if (game && confirm(`Remove "${game.name}" from the library?`)) {
       removeGame(game.id);
+      selectGame(null);
+    }
+  }
+
+  function handleClose() {
+    if (creatingGame) {
+      stopCreating();
+    } else {
       selectGame(null);
     }
   }
@@ -71,51 +115,57 @@ export function GameDetailSheet() {
   const inputCls = "w-full px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent";
   const labelCls = "block text-[10px] uppercase tracking-wide text-text-muted mb-0.5";
 
+  const panelTitle = creatingGame ? 'Add Game' : (game?.name || 'Game Details');
+
   return (
-    <Dialog.Root open={isOpen} modal={false} onOpenChange={(open) => { if (!open) selectGame(null); }}>
-      <Dialog.Portal>
+    <>
+      {/* Mobile overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 z-50 md:hidden animate-fade-in"
+          onClick={handleClose}
+        />
+      )}
+      <div
+        className={`fixed z-50 inset-x-0 bottom-0 h-[85vh] rounded-t-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-auto md:w-110 md:h-full md:rounded-none bg-bg-card md:shadow-[-4px_0_24px_rgba(0,0,0,0.15)] md:border-l md:border-border-primary flex flex-col ${
+          suppressAnimation
+            ? isOpen ? '' : 'hidden'
+            : isOpen
+              ? 'animate-slide-up md:animate-slide-in-right'
+              : 'translate-y-full md:translate-y-0 md:translate-x-full'
+        } ${!isOpen && !suppressAnimation ? 'pointer-events-none' : ''}`}
+        role="complementary"
+        aria-label={panelTitle}
+      >
         {isOpen && (
-          <div
-            className="fixed inset-0 bg-black/40 z-50 md:hidden animate-fade-in"
-            onClick={() => selectGame(null)}
-          />
-        )}
-        <Dialog.Content
-          className="fixed z-50 inset-x-0 bottom-0 h-[85vh] rounded-t-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-auto md:w-[400px] md:h-full md:rounded-none bg-bg-card md:shadow-[-4px_0_24px_rgba(0,0,0,0.15)] md:border-l md:border-border-primary flex flex-col animate-slide-up md:animate-slide-in-right"
-          onInteractOutside={(e) => {
-            if (window.innerWidth >= 768) e.preventDefault();
-          }}
-        >
-          <Dialog.Title className="sr-only">{game?.name || 'Game Details'}</Dialog.Title>
+          <>
+            {/* Mobile handle */}
+            <div className="flex items-center justify-center px-4 pt-3 pb-2 shrink-0 relative md:hidden">
+              <div className="w-9 h-1 rounded-full bg-text-faint" />
+            </div>
 
-          {/* Mobile handle */}
-          <div className="flex items-center justify-center px-4 pt-3 pb-2 shrink-0 relative md:hidden">
-            <div className="w-9 h-1 rounded-full bg-text-faint" />
-          </div>
+            {/* Desktop header */}
+            <div className="hidden md:flex items-center justify-between px-5 h-14 shrink-0 border-b border-border-secondary">
+              <span className="text-sm font-semibold text-text-primary">{panelTitle}</span>
+              <button type="button" aria-label="Close game details" className="w-8 h-8 text-text-muted text-lg flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors" onClick={handleClose}>×</button>
+            </div>
 
-          {/* Desktop header */}
-          <div className="hidden md:flex items-center justify-between px-5 h-14 shrink-0 border-b border-border-secondary">
-            <span className="text-sm font-semibold text-text-primary">{game?.name || ''}</span>
-            <Dialog.Close aria-label="Close game details" className="w-8 h-8 text-text-muted text-lg flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors">×</Dialog.Close>
-          </div>
+            {/* Mobile close */}
+            <button type="button" aria-label="Close game details" className="md:hidden absolute top-1.5 right-3 w-9 h-9 text-text-muted text-xl flex items-center justify-center z-10 hover:text-text-primary transition-colors" onClick={handleClose}>×</button>
 
-          {/* Mobile close */}
-          <Dialog.Close aria-label="Close game details" className="md:hidden absolute top-1.5 right-3 w-9 h-9 text-text-muted text-xl flex items-center justify-center z-10 hover:text-text-primary transition-colors">×</Dialog.Close>
-
-          {/* Scrollable content */}
-          <ScrollArea.Root className="flex-1 min-h-0">
-            <ScrollArea.Viewport className="h-full w-full">
-              {game && (
+            {/* Scrollable content */}
+            <ScrollArea.Root className="flex-1 min-h-0">
+              <ScrollArea.Viewport className="h-full w-full">
                 <div className="p-5">
-                  {/* Cover art */}
-                  {game.coverArt && (
+                  {/* Cover art (view mode only) */}
+                  {!creatingGame && game?.coverArt && !editing && (
                     <div className="mb-4 rounded-lg overflow-hidden">
                       <img src={game.coverArt} alt={game.name} className="w-full aspect-[2/1] object-cover" />
                     </div>
                   )}
 
                   {editing ? (
-                    /* Edit mode */
+                    /* Edit / Create mode */
                     <div className="space-y-3">
                       <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} /></div>
                       <div><label className={labelCls}>Cover Art URL</label><input value={coverArt} onChange={(e) => setCoverArt(e.target.value)} placeholder="https://..." className={inputCls} /></div>
@@ -137,11 +187,15 @@ export function GameDetailSheet() {
                         <div className="flex-1"><label className={labelCls}>Rec RAM (GB)</label><input type="number" value={recRam} onChange={(e) => setRecRam(e.target.value)} className={inputCls} /></div>
                       </div>
                       <div className="flex gap-2 justify-end pt-2">
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>Save</button>
+                        {creatingGame ? (
+                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
+                        ) : (
+                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
+                        )}
+                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingGame ? 'Add' : 'Save'}</button>
                       </div>
                     </div>
-                  ) : (
+                  ) : game ? (
                     /* View mode */
                     <div className="space-y-4">
                       {/* Info row */}
@@ -217,19 +271,19 @@ export function GameDetailSheet() {
                       <div className="flex gap-2 pt-2">
                         <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
                         <div className="flex-1" />
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={() => setEditing(true)}>Edit</button>
+                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(true)}>Edit</button>
                       </div>
                     </div>
-                  )}
+                  ) : null}
                 </div>
-              )}
-            </ScrollArea.Viewport>
-            <ScrollArea.Scrollbar orientation="vertical" className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary">
-              <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
-            </ScrollArea.Scrollbar>
-          </ScrollArea.Root>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+              </ScrollArea.Viewport>
+              <ScrollArea.Scrollbar orientation="vertical" className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary">
+                <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
+              </ScrollArea.Scrollbar>
+            </ScrollArea.Root>
+          </>
+        )}
+      </div>
+    </>
   );
 }

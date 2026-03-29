@@ -5,6 +5,7 @@
   --color-bg-secondary: var(--bg-secondary);
   --color-bg-card: var(--bg-card);
   --color-bg-rack: var(--bg-rack);
+  --color-rack-bg: var(--rack-bg);
   --color-bg-input: var(--bg-input);
 
   --color-text-primary: var(--text-primary);
@@ -100,6 +101,7 @@
     --status-grey-bg: #eceff1;
     --status-grey-text: #607d8b;
 
+    --rack-bg: var(--bg-primary);
     --rack-rail-bg: #2a2a2a;
     --rack-hole-fill: #f0f2f7;
 
@@ -150,6 +152,7 @@
     --status-grey-bg: rgba(96, 125, 139, 0.15);
     --status-grey-text: #90a4ae;
 
+    --rack-bg: var(--bg-primary);
     --rack-rail-bg: #1a1a1a;
     --rack-hole-fill: #12141a;
 

@@ -9,8 +9,9 @@ export function UpsSVG({ width, height, name }: Props) {
   const activeBars = 4;
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
-      <rect x="0" y="0" width={width} height={height} rx="2" fill="#1a1a1a" stroke="#555" strokeWidth="1" />
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+      <title>{name}</title>
+      <rect x="0" y="0" width={width} height={height} fill="#1a1a1a" />
 
       {/* APC logo area */}
       <rect x="10" y={height / 2 - 16} width="60" height="32" rx="2" fill="#222" stroke="#444" strokeWidth="0.5" />
