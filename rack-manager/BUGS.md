@@ -1,0 +1,152 @@
+## Rack Manager — Bugs & Fixes Log
+
+### Drag and drop positioning
+- **Problem:** dnd-kit `DragOverlay` used stale `rect.current.initial` measurements, causing the overlay to "jump" away from the cursor on drag start (especially after scrolling or parent transform changes).
+- **Fix:** Replaced `DragOverlay` with a manual fixed-position overlay that measures `getBoundingClientRect()` directly from the DOM at drag start, tracks the grab offset, and updates position via `pointermove` with direct DOM style mutation (no React re-renders per frame). Portaled via `createPortal`.
+- **Key files:** `RackView.tsx` (overlayRef, grabOffsetRef, overlayState, pointermove handler), `RackSlot.tsx` (RackSlotOverlay)
+
+### Drag past empty slots blocked
+- **Problem:** Empty rack slots were registered as `useDroppable` targets, causing `closestCenter` collision detection to intercept during sorting and prevent reordering past them.
+- **Fix:** Replaced `DroppableEmpty` with a plain `EmptySlot` component (no droppable behavior). Empty slots are clickable for adding devices but don't interfere with sorting.
+- **Key files:** `RackView.tsx` (EmptySlot component)
+
+### Drag shadow not following drop position
+- **Problem:** Without `DragOverlay`, the low-opacity "shadow" stayed at the original DOM position instead of moving to show the drop target.
+- **Fix:** With `DragOverlay` removed, the sortable item itself serves as the shadow (opacity 40% when `isDragging`). The sortable transform shifts it to the drop position. The manual overlay follows the cursor.
+- **Key files:** `RackSlot.tsx` (isDragging opacity)
+
+### Rack rail U labels misaligned with devices
+- **Problem:** Rail was a single stretched SVG (`preserveAspectRatio="none"`) that didn't account for CSS gap/padding between device items, causing U labels to drift out of alignment.
+- **Fix:** Restructured layout so each device row is a 3-column grid (`rail | device | rail`). Rail segments are per-row SVGs sized to match the device's `uSize`. All rows sit in a flex column with uniform `gap` and `padding` via `RACK_SPACING_PX`.
+- **Key files:** `RackRail.tsx` (RackRailSegment, RackRailEmpty), `RackView.tsx` (RackRow component, flex layout)
+
+### Padding/spacing mismatch between items
+- **Problem:** Percentage-based `gap` and `padding` resolved against different references (inner width vs containing block width), causing visible mismatch.
+- **Fix:** Replaced percentage spacing with a fixed pixel value `RACK_SPACING_PX = 3` used for both `gap` and `padding` on the device column, and `paddingTop`/`paddingBottom` on rails.
+- **Key files:** `rack-constants.ts` (RACK_SPACING_PX)
+
+### Selection outline and drag shadow extending beyond SVG bounds
+- **Problem:** `paddingBottom` (inter-item spacing) was on the same element as `outline` and `shadow`, making visual treatments extend into the gap area.
+- **Fix:** Moved `paddingBottom` to an outer wrapper div; outline/shadow/transform stay on the inner sortable ref element.
+- **Key files:** `RackSlot.tsx`
+
+### Grab cursor flickering during drag
+- **Problem:** Cursor reverted to `grab` when hovering other rack items during a drag operation.
+- **Fix:** Set `document.body.style.cursor = 'grabbing'` on drag start (in the `activeId` useEffect), cleared on cleanup.
+- **Key files:** `RackView.tsx` (useEffect for activeId)
+
+### Black border between rack units after background change
+- **Problem:** Flex `gap` on the rack container showed the dark `bg-rack-rail-bg` between rows after changing the rack background to match the content area.
+- **Fix:** Removed `gap` from container. Device cells use a `bg-rack-bg` wrapper with half vertical padding (`RACK_SPACING_PX / 2` top/bottom) so adjacent cells stack to full spacing. Container has half-spacing top/bottom padding. Left/right uses full `RACK_SPACING_PX`. Container background is `bg-rack-rail-bg` so rails are continuous.
+- **Key files:** `RackView.tsx` (RackRow wrapper, EmptySlot wrapper, container style)
+
+### Empty slots must participate in sortable drag
+- **Problem:** Empty rack slots were outside `SortableContext`, so dragging a device couldn't move it past empty slots or to the end of the rack.
+- **Fix:** Empty slot IDs added to `sortableIds`. `EmptySlot` uses `useSortable` hook so it shifts during drag. `handleDragEnd` handles drops on `empty-*` IDs by moving the device to the end.
+- **Key files:** `RackView.tsx` (EmptySlot component, sortableIds, handleDragEnd)
+
+### Rack U size could go below occupied units
+- **Problem:** User could set rack totalU below the number of U already occupied by devices.
+- **Fix:** `handleUSubmit` validates `val >= usedU`. Input `min` attribute set to `usedU || 1`.
+- **Key files:** `RackView.tsx` (handleUSubmit, usedU computation)
+
+### Page crash on drag start (infinite render loop)
+- **Problem:** `displaySlots` in RackView removed the dragged device from the segment list on drag start, unmounting its droppable/draggable mid-drag. This caused dnd-kit to recalculate collisions and fire `onDragOver`, which updated `targetU`, which recomputed `previewSlots`, which changed `displaySlots` again — an infinite render loop that crashed the page.
+- **Fix:** Always render from `rack.slots` to keep droppables stable. Removed `displaySlots` switching logic and ghost-in-segment rendering from RackView. The dragged device is made invisible by `RackDevice` (via `isBeingDragged` check). Ghost placeholders in gap zones are handled by `DropZoneGap` (via `isOver`). Also fixed duplicate properties in store.ts interface and implementation caused by merge.
+- **Key files:** `RackView.tsx` (removed displaySlots, removed previewSlots rendering), `store.ts` (deduplicated interface and implementation)
+
+### Last device disappears when dragged
+- **Problem:** Dragging a device made it `invisible` (CSS) at its origin immediately on drag start, but nothing replaced it visually until hovering over a specific drop zone. The device row just vanished, making the rack appear to shrink.
+- **Fix:** Changed from `invisible` to `opacity-40` so the device stays visible as a faded ghost at its origin while being dragged, matching the original pre-rebuild behavior.
+- **Key files:** `RackDevice.tsx` (isBeingDragged class)
+
+### Dragging oversized device into gap extends rack visually
+- **Problem:** Dragging a device larger than a gap (e.g., 4U into a 3U gap) caused the ghost placeholder to render at full device size, visually extending the rack past totalU. On drop, the toast correctly rejected it, but the visual overflow was confusing.
+- **Fix:** Two changes: (1) `resolveTargetU` in RackDndWrapper now clamps targetU so `targetU + deviceUSize - 1 <= totalU`, preventing the preview from ever computing an overflowing layout. (2) `DropZoneGap` only shows the ghost if `draggedDevice.uSize <= uCount` (device fits in the gap).
+- **Key files:** `RackDndWrapper.tsx` (resolveTargetU clamping), `DropZoneGap.tsx` (showGhost guard)
+
+### Gap shrinks when dragging device over it
+- **Problem:** When hovering over a gap, the entire gap content was replaced by just the ghost placeholder. A 3U gap with a 1U device hovering would show only the 1U ghost, losing 2U of visible space.
+- **Fix:** Changed DropZoneGap to render all U rows individually. The ghost replaces only the specific U positions it occupies; remaining empty rows in the gap render normally alongside it.
+- **Key files:** `DropZoneGap.tsx` (per-U rendering with ghost insertion)
+
+### Displaced devices not compacting into vacated gaps
+- **Problem:** When dragging a device to a new position, displaced neighbors were only pushed down, leaving gaps where the dragged device used to be. A 3U device moved down 1U would leave a 1U gap at the top that the displaced 1U device should fill.
+- **Fix:** Added compact step to `computePreview`: after pushing overlapping devices down, displaced devices are placed at the earliest available U positions (treating the dragged device and undisplaced devices as fixed obstacles). If any displaced device can't be placed, the move is rejected. Store's `moveDevice` now delegates to `computePreview` instead of duplicating the algorithm. Removed gap size restriction from `DropZoneGap` since the preview logic handles overflow.
+- **Key files:** `rack-preview.ts` (compact logic), `store.ts` (moveDevice uses computePreview), `DropZoneGap.tsx` (removed uSize <= uCount guard)
+
+### Devices don't move out of the way during drag; can't drag into adjacent 1U gap
+- **Problem:** The droppable-based approach required hovering over a specific gap zone to target it, and gaps smaller than the device were rejected. Items never visually rearranged during drag.
+- **Fix:** Replaced the entire drag approach. Removed all droppables, DragOverlay, and collision detection. Instead, pointer Y delta is converted to U offset during `onDragMove`, fed to `computePreview` (with compact), and the rack renders from `previewSlots` in real-time. The device stays in the rack layout and moves within it as you drag; other items rearrange live. Removed DropZoneGap.tsx and GhostPlaceholder.tsx (no longer needed). Empty rows rendered inline in RackView.
+- **Key files:** `RackDndWrapper.tsx` (delta-to-U calculation, no droppables), `RackView.tsx` (renders from previewSlots, inline empty rows), `RackDevice.tsx` (simplified, no drag opacity)
+
+### Dragged device flickers between U positions at boundaries
+- **Problem:** Device snapped between discrete U positions during drag. At the boundary between two positions the layout would re-render, shifting the element, which fed back into the delta calculation causing rapid oscillation.
+- **Fix:** Separated smooth visual tracking from discrete U snapping. The dragged device follows the pointer pixel-for-pixel via `translateY(dragSmoothOffsetY)` where `dragSmoothOffsetY = pointerDelta - layoutShift`. Pointer Y is tracked directly (not via dnd-kit delta) from `pointermove` events to avoid feedback. The layout shift from U snapping is subtracted so the transform only represents the sub-U residual. Other devices still snap to U positions via previewSlots.
+- **Key files:** `RackDndWrapper.tsx` (pointer tracking, layoutShiftY), `RackDevice.tsx` (translateY with dragSmoothOffsetY), `RackDndContext.tsx` (dragSmoothOffsetY field)
+
+### Displaced devices compact too aggressively (jump to U1 instead of staying near original position)
+- **Problem:** When a device was displaced by dragging, the compact logic placed it at the earliest available U in the rack (starting from U1). This caused devices to jump far from their original position even when closer spots were available.
+- **Fix:** Changed compact logic to search outward from the device's original position (alternating up/down) instead of scanning from U1. Displaced devices now move the minimum distance needed to avoid overlapping the dragged device.
+- **Key files:** `rack-preview.ts` (closest-fit search in compact step)
+
+### Dragged device jumps when crossing U threshold
+- **Problem:** `layoutShiftY` was calculated as `(targetU - originalStartU) * pixelsPerU`, but the actual DOM shift differed because `computePreview`'s compact logic moves other devices around, changing the layout height above the dragged device. The calculated shift didn't match the actual shift, causing a jump.
+- **Fix:** Replaced the calculated `layoutShiftY` with a measured DOM shift using `useLayoutEffect`. After each render, measure the dragged element's `getBoundingClientRect().top` and compare to its initial top. The smooth offset is `pointerDelta - actualDOMShift`, which stays accurate regardless of how other devices rearrange.
+- **Key files:** `RackDndWrapper.tsx` (useLayoutEffect measuring, layoutShiftRef)
+
+### Dragged device flashes on every U threshold crossing
+- **Problem:** `dragSmoothOffsetY` was computed via React state/context, but the layout shift measurement in `useLayoutEffect` ran after commit, before the offset could update. For one frame, the wrong offset was applied, causing a flash.
+- **Fix:** Removed `dragSmoothOffsetY` from React state entirely. The smooth transform is now applied via direct DOM mutation (`element.style.transform`) from the pointermove handler. After React re-renders with new previewSlots (layout shift), a `requestAnimationFrame` callback re-measures the DOM and reapplies the correct offset. React handles layout; DOM mutation handles smooth tracking.
+- **Key files:** `RackDndWrapper.tsx` (applySmoothTransform, pointerDeltaRef, rAF after preview), `RackDevice.tsx` (data-drag-handle attribute), `RackDndContext.tsx` (removed dragSmoothOffsetY)
+
+### Items displaced too early during drag
+- **Problem:** `Math.round` on the U delta meant items were displaced when the pointer crossed the midpoint of a U boundary. For dragging past large devices, this triggered displacement before the dragged device had visually cleared the other item.
+- **Fix:** Use `Math.floor` for downward drags and `Math.ceil` for upward drags. The device must fully cross a U boundary before the targetU changes, not just pass the midpoint.
+- **Key files:** `RackDndWrapper.tsx` (deltaU calculation)
+
+### Small device displaces large device too early
+- **Problem:** A 1U device dragging over a 4U device displaced it after moving just 1U of distance, regardless of the 4U device's size. Expected: displacement should happen when the dragged device passes the center of the blocking device.
+- **Fix:** After computing a candidate targetU, check if it overlaps a blocking device. Only accept the move if the dragged device's leading edge has passed the blocking device's center point (in U coordinates). Works for both up and down dragging directions.
+- **Key files:** `RackDndWrapper.tsx` (blocking device center-point check in updateFromPointer)
+
+### Blocking check used stale layout and wrong threshold
+- **Problem:** Three issues: (1) blocking device lookup used committed `rack.slots` instead of preview layout, so displaced devices weren't found at their current positions. (2) Bottom item couldn't be displaced because the stale lookup missed it. (3) Dragged device's vacated space wasn't treated as available for displacement.
+- **Fix:** Blocking check now uses `currentLayoutRef` built from the preview layout (with dragged device removed). For downward drag, displacement triggers when the dragged device's bottom edge passes the blocker's center. For upward drag, when the top edge passes the center. Free movement into empty space uses floor/ceil as before.
+- **Key files:** `RackDndWrapper.tsx` (currentLayoutRef from preview, center-point check against preview layout)
+
+### Can't drag device into empty space; no drop target indicator
+- **Problem:** (1) Any device below the current position was treated as a blocker, even with empty space between. Moving into gaps between the dragged device and a distant blocker was impossible. (2) No visual indication of where the device would land when dropped.
+- **Fix:** (1) Replaced two-branch (up/down) blocker search with overlap check against the candidate position. Free movement into empty space works naturally — only devices that actually overlap the candidate position are blockers. When blocked, the position clamps to just before/after the blocker until the center threshold is crossed. (2) Added drop target indicator in RackView: a dashed accent outline rendered in the gap at the snapped target position, matching the dragged device's U size.
+- **Key files:** `RackDndWrapper.tsx` (simplified blocker check with overlap), `RackView.tsx` (drop target indicator in gap rendering)
+
+### Drop target indicator not visible
+- **Problem:** `displaySlots` included the dragged device at its preview target position, so `buildRackSegments` saw it as an occupied device segment — no gap existed at the target for the indicator to render in.
+- **Fix:** During drag, `displaySlots` keeps the dragged device at its original `rack.slots` position (stable DOM for smooth transform) while other devices use preview positions. This creates a gap at the target position where the dashed drop indicator renders.
+- **Key files:** `RackView.tsx` (displaySlots composition, drop target in gap rendering)
+
+### Dragged device clipped by rack container
+- **Problem:** The rack container had `overflow-hidden` (paired with `rounded` for border-radius clipping), which clipped the dragged device when its `translateY` smooth transform moved it beyond the rack boundaries.
+- **Fix:** Conditionally toggle `overflow-hidden` to `overflow-visible` on the rack container when a drag is active (`draggedDeviceId` is non-null). Rounded corners may bleed slightly during drag, but this is acceptable since the user's focus is on the moving element.
+- **Key files:** `RackView.tsx` (rack container className conditional on draggedDeviceId)
+
+### Displacement only triggers after full U of movement instead of at midpoint
+- **Problem:** Two issues: (1) `Math.floor(rawDeltaU)` gated the candidate target, requiring a full U of pointer movement before the candidate advanced. For 1U-vs-1U devices, the center-point blocker check never ran because the candidate never reached the blocker's position. (2) `targetU` was captured in the `useEffect` closure but not in the dependency array, so the pointer handler always saw the initial value, making neighbor lookups based on current position impossible.
+- **Fix:** Restructured `updateFromPointer` into three independent phases: (1) ADVANCE -- center-point displacement of the immediate neighbor in the drag direction (uses `>=`/`<=` for exact midpoint trigger), (2) RETREAT -- un-displacement when the pointer moves back past a neighbor's center (uses strict `<`/`>` to prevent oscillation), (3) FREE MOVEMENT -- `Math.floor`/`Math.ceil` for empty-space traversal, clamped to not overlap neighbors. Added `targetURef` synced alongside `setTargetU` so the pointer handler always reads the current target value.
+- **Key files:** `RackDndWrapper.tsx` (targetURef, three-phase updateFromPointer)
+
+### Displaced device overlaps dragged device at original position
+- **Problem:** `displaySlots` kept the dragged device at its original position (for stable DOM transform) while using `previewSlots` for other devices. But `computePreview`'s compact logic placed displaced devices into the vacated original position. Two devices rendered at the same U, causing visual duplication and the drop target appearing in the wrong gap.
+- **Fix:** Added optional `reservedUs` parameter to `computePreview` -- a set of U positions treated as occupied during compaction. RackView computes a display-specific preview with the dragged device's original positions reserved, preventing any displaced device from being compacted into that space. The store's `moveDevice` (committed layout) still uses full compaction without reserved positions.
+- **Key files:** `rack-preview.ts` (reservedUs parameter), `RackView.tsx` (display-specific computePreview call with reserved positions)
+
+### SVG rails inside rows interfere with drag and drop
+
+- **Problem:** `RackRailSegment` SVGs were embedded in each row div. When DnD applies `transform: translateY()` to a row, the SVG rail segments move with the row, breaking visual rail continuity and creating SVG-specific pointer-event issues.
+- **Fix:** Replaced SVG `RackRailSegment` with CSS `RailCell`. Changed the outer rack container from `flex flex-col` of row wrappers to a `display: grid` with three columns (`RAIL_W fr`, `SVG_W fr`, `RAIL_W fr`). Each segment renders three sibling grid cells via `React.Fragment` — left rail, content, right rail. CSS grid enforces height alignment; rail cells are `pointer-events-none` and independent of any future draggable content cell.
+- **Key files:** `RackRail.tsx` (RailCell), `RackView.tsx` (grid container, React.Fragment segments)
+
+### Drag and drop removed — rack made static
+- **Problem:** Repeated bugs in drag interaction (displacement timing, display overlap, visual glitches) made the feature unstable.
+- **Fix:** Removed all drag and drop code. Rack is now static (display only). Deleted: `RackDndContext.tsx`, `RackDndWrapper.tsx`, `Toast.tsx`. Simplified: `RackDevice.tsx` (no useDraggable), `RackView.tsx` (no drag state/preview/drop target), `rack-preview.ts` (only buildRackSegments remains), `rack-preview.test.ts`, `store.ts` (removed moveDevice). Uninstalled `@dnd-kit/core`.
+- **Key files:** `RackView.tsx`, `RackDevice.tsx`, `rack-preview.ts`, `store.ts`
