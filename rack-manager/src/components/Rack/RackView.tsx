@@ -1,69 +1,10 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
-import { RackRailSegment } from './RackRail';
+import { RailCell } from './RackRail';
 import { RAIL_W, SVG_W, U_H, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments } from '../../lib/rack-preview';
-
-function RackRow({
-  uSize,
-  startU,
-  children,
-}: {
-  uSize: number;
-  startU: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="grid min-w-0"
-      style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
-    >
-      <RackRailSegment uSize={uSize} startU={startU} side="left" />
-      <div
-        className="bg-rack-bg"
-        style={{
-          paddingLeft: RACK_SPACING_PX,
-          paddingRight: RACK_SPACING_PX,
-          paddingTop: RACK_SPACING_PX / 2,
-          paddingBottom: RACK_SPACING_PX / 2,
-        }}
-      >
-        {children}
-      </div>
-      <RackRailSegment uSize={uSize} startU={startU} side="right" />
-    </div>
-  );
-}
-
-function EmptyRow({ u, onClick }: { u: number; onClick: () => void }) {
-  return (
-    <div
-      className="grid min-w-0"
-      style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
-    >
-      <RackRailSegment uSize={1} startU={u} side="left" />
-      <div
-        className="bg-rack-bg"
-        style={{
-          paddingLeft: RACK_SPACING_PX,
-          paddingRight: RACK_SPACING_PX,
-          paddingTop: RACK_SPACING_PX / 2,
-          paddingBottom: RACK_SPACING_PX / 2,
-        }}
-      >
-        <button
-          style={{ aspectRatio: `${SVG_W} / ${U_H}` }}
-          className="rounded-sm flex items-center justify-center cursor-pointer bg-transparent w-full border border-transparent hover:border-border-secondary transition-colors"
-          onClick={onClick}
-          aria-label={`Empty U${u} - click to add device`}
-        />
-      </div>
-      <RackRailSegment uSize={1} startU={u} side="right" />
-    </div>
-  );
-}
 
 export function RackView() {
   const rack = useStore((s) => s.rack);
@@ -161,10 +102,11 @@ export function RackView() {
         >
           <div className="w-full max-w-125">
             <div
-              className="flex flex-col border-y-2 border-rack-rail-bg rounded overflow-hidden bg-rack-rail-bg select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
+              className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden bg-rack-rail-bg select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
               style={{
                 paddingTop: RACK_SPACING_PX / 2,
                 paddingBottom: RACK_SPACING_PX / 2,
+                gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
               }}
             >
               {segments.map((segment) => {
@@ -172,25 +114,51 @@ export function RackView() {
                   return Array.from({ length: segment.uCount }, (_, i) => {
                     const u = segment.startU + i;
                     return (
-                      <EmptyRow
-                        key={`empty-${u}`}
-                        u={u}
-                        onClick={() => startCreatingDevice(u)}
-                      />
+                      <React.Fragment key={`empty-${u}`}>
+                        <RailCell uSize={1} startU={u} side="left" />
+                        <div
+                          className="bg-rack-bg"
+                          style={{
+                            paddingLeft: RACK_SPACING_PX,
+                            paddingRight: RACK_SPACING_PX,
+                            paddingTop: RACK_SPACING_PX / 2,
+                            paddingBottom: RACK_SPACING_PX / 2,
+                          }}
+                        >
+                          <button
+                            style={{ aspectRatio: `${SVG_W} / ${U_H}` }}
+                            className="rounded-sm flex items-center justify-center cursor-pointer bg-transparent w-full border border-transparent hover:border-border-secondary transition-colors"
+                            onClick={() => startCreatingDevice(u)}
+                            aria-label={`Empty U${u} - click to add device`}
+                          />
+                        </div>
+                        <RailCell uSize={1} startU={u} side="right" />
+                      </React.Fragment>
                     );
                   });
                 }
                 const { slot, device } = segment;
                 return (
-                  <div key={device.id} data-device-id={device.id}>
-                    <RackRow uSize={device.uSize} startU={slot.startU}>
+                  <React.Fragment key={device.id}>
+                    <RailCell uSize={device.uSize} startU={slot.startU} side="left" />
+                    <div
+                      className="bg-rack-bg"
+                      data-device-id={device.id}
+                      style={{
+                        paddingLeft: RACK_SPACING_PX,
+                        paddingRight: RACK_SPACING_PX,
+                        paddingTop: RACK_SPACING_PX / 2,
+                        paddingBottom: RACK_SPACING_PX / 2,
+                      }}
+                    >
                       <RackDevice
                         device={device}
                         isSelected={selectedDeviceId === device.id}
                         onClick={() => selectDevice(device.id)}
                       />
-                    </RackRow>
-                  </div>
+                    </div>
+                    <RailCell uSize={device.uSize} startU={slot.startU} side="right" />
+                  </React.Fragment>
                 );
               })}
             </div>
