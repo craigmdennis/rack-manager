@@ -22,14 +22,14 @@ export function RailCell({ uSize, startU, side }: Props) {
 
   return (
     <div
-      className="flex flex-col bg-rack-rail-bg"
+      className="flex flex-col bg-rack-rail-bg border-t border-white/20"
       style={{ paddingTop: RACK_SPACING_PX / 2, paddingBottom: RACK_SPACING_PX / 2 }}
       aria-hidden="true"
     >
       {Array.from({ length: uSize }, (_, i) => (
         <div
           key={i}
-          className={`flex-1 relative border-t border-white/20${i === uSize - 1 ? ' border-b' : ''}`}
+          className={`flex-1 relative${i > 0 ? ' border-t border-white/20' : ''}`}
         >
           {/* U number */}
           <span
