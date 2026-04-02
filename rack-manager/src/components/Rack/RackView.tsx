@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
-import { RailCell } from './RackRail';
+import { Rail } from './RackRail';
 import { RAIL_W, SVG_W, U_H, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments } from '../../lib/rack-preview';
 
@@ -103,20 +103,17 @@ export function RackView() {
           <div className="w-full max-w-125">
             <div
               className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden bg-rack-rail-bg select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
-              style={{
-                paddingTop: RACK_SPACING_PX / 2,
-                paddingBottom: RACK_SPACING_PX / 2,
-                gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
-              }}
+              style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
             >
-              {segments.map((segment) => {
-                if (segment.type === 'gap') {
-                  return Array.from({ length: segment.uCount }, (_, i) => {
-                    const u = segment.startU + i;
-                    return (
-                      <React.Fragment key={`empty-${u}`}>
-                        <RailCell uSize={1} startU={u} side="left" />
+              <Rail side="left" segments={segments} />
+              <div className="flex flex-col">
+                {segments.map((segment) => {
+                  if (segment.type === 'gap') {
+                    return Array.from({ length: segment.uCount }, (_, i) => {
+                      const u = segment.startU + i;
+                      return (
                         <div
+                          key={`empty-${u}`}
                           className="bg-rack-bg"
                           style={{
                             paddingLeft: RACK_SPACING_PX,
@@ -132,16 +129,13 @@ export function RackView() {
                             aria-label={`Empty U${u} - click to add device`}
                           />
                         </div>
-                        <RailCell uSize={1} startU={u} side="right" />
-                      </React.Fragment>
-                    );
-                  });
-                }
-                const { slot, device } = segment;
-                return (
-                  <React.Fragment key={device.id}>
-                    <RailCell uSize={device.uSize} startU={slot.startU} side="left" />
+                      );
+                    });
+                  }
+                  const { device } = segment;
+                  return (
                     <div
+                      key={device.id}
                       className="bg-rack-bg"
                       data-device-id={device.id}
                       style={{
@@ -157,10 +151,10 @@ export function RackView() {
                         onClick={() => selectDevice(device.id)}
                       />
                     </div>
-                    <RailCell uSize={device.uSize} startU={slot.startU} side="right" />
-                  </React.Fragment>
-                );
-              })}
+                  );
+                })}
+              </div>
+              <Rail side="right" segments={segments} />
             </div>
           </div>
         </div>
