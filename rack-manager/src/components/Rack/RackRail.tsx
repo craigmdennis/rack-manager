@@ -27,7 +27,10 @@ export function RailCell({ uSize, startU, side }: Props) {
       aria-hidden="true"
     >
       {Array.from({ length: uSize }, (_, i) => (
-        <div key={i} className="flex-1 relative border-t border-white/20">
+        <div
+          key={i}
+          className={`flex-1 relative border-t border-white/20${i === uSize - 1 ? ' border-b' : ''}`}
+        >
           {/* U number */}
           <span
             className="absolute text-[8px] leading-none font-semibold select-none pointer-events-none"
