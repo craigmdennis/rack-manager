@@ -1,16 +1,10 @@
 import { useState } from 'react';
 import { ScrollArea } from 'radix-ui';
-import { useDroppable } from '@dnd-kit/core';
 import { useStore } from '../../store/store';
-import { useRackDnd } from './RackDndContext';
-import { RackDndWrapper } from './RackDndWrapper';
 import { RackDevice } from './RackDevice';
 import { RackRailSegment } from './RackRail';
-import { GhostPlaceholder } from './GhostPlaceholder';
-import { DropZoneGap } from './DropZoneGap';
-import { RAIL_W, SVG_W, RACK_SPACING_PX } from './rack-constants';
+import { RAIL_W, SVG_W, U_H, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments } from '../../lib/rack-preview';
-import type { Device } from '../../types';
 
 function RackRow({
   uSize,
@@ -43,34 +37,35 @@ function RackRow({
   );
 }
 
-/** Droppable wrapper for each device row */
-function DroppableDeviceRow({
-  device,
-  isSelected,
-  startU,
-  onSelect,
-}: {
-  device: Device;
-  isSelected: boolean;
-  startU: number;
-  onSelect: () => void;
-}) {
-  const { setNodeRef } = useDroppable({ id: device.id });
-
+function EmptyRow({ u, onClick }: { u: number; onClick: () => void }) {
   return (
-    <div ref={setNodeRef} data-device-id={device.id}>
-      <RackRow uSize={device.uSize} startU={startU}>
-        <RackDevice
-          device={device}
-          isSelected={isSelected}
-          onClick={onSelect}
+    <div
+      className="grid min-w-0"
+      style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
+    >
+      <RackRailSegment uSize={1} startU={u} side="left" />
+      <div
+        className="bg-rack-bg"
+        style={{
+          paddingLeft: RACK_SPACING_PX,
+          paddingRight: RACK_SPACING_PX,
+          paddingTop: RACK_SPACING_PX / 2,
+          paddingBottom: RACK_SPACING_PX / 2,
+        }}
+      >
+        <button
+          style={{ aspectRatio: `${SVG_W} / ${U_H}` }}
+          className="rounded-sm flex items-center justify-center cursor-pointer bg-transparent w-full border border-transparent hover:border-border-secondary transition-colors"
+          onClick={onClick}
+          aria-label={`Empty U${u} - click to add device`}
         />
-      </RackRow>
+      </div>
+      <RackRailSegment uSize={1} startU={u} side="right" />
     </div>
   );
 }
 
-function RackContent() {
+export function RackView() {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -82,16 +77,7 @@ function RackContent() {
   const [editingU, setEditingU] = useState(false);
   const [uInput, setUInput] = useState(String(rack.totalU));
 
-  const { draggedDeviceId, previewSlots } = useRackDnd();
-
-  // During drag, render from preview layout (with dragged device removed if no preview yet)
-  const displaySlots = (() => {
-    if (!draggedDeviceId) return rack.slots;
-    if (previewSlots) return previewSlots;
-    return rack.slots.filter((s) => s.deviceId !== draggedDeviceId);
-  })();
-
-  const segments = buildRackSegments(displaySlots, devices, rack.totalU);
+  const segments = buildRackSegments(rack.slots, devices, rack.totalU);
 
   const usedU = rack.slots.reduce((sum, slot) => {
     const dev = devices[slot.deviceId];
@@ -181,44 +167,30 @@ function RackContent() {
                 paddingBottom: RACK_SPACING_PX / 2,
               }}
             >
-              <span className="sr-only">
-                Drag devices to rearrange them in the rack
-              </span>
               {segments.map((segment) => {
                 if (segment.type === 'gap') {
-                  return (
-                    <DropZoneGap
-                      key={`gap-${segment.startU}`}
-                      startU={segment.startU}
-                      uCount={segment.uCount}
-                      onClickU={(u) => startCreatingDevice(u)}
-                    />
-                  );
+                  return Array.from({ length: segment.uCount }, (_, i) => {
+                    const u = segment.startU + i;
+                    return (
+                      <EmptyRow
+                        key={`empty-${u}`}
+                        u={u}
+                        onClick={() => startCreatingDevice(u)}
+                      />
+                    );
+                  });
                 }
                 const { slot, device } = segment;
-
-                // During drag, the dragged device in previewSlots renders as ghost
-                if (draggedDeviceId === device.id && previewSlots) {
-                  return (
-                    <div key={device.id}>
-                      <RackRow uSize={device.uSize} startU={slot.startU}>
-                        <GhostPlaceholder
-                          uSize={device.uSize}
-                          deviceName={device.name}
-                        />
-                      </RackRow>
-                    </div>
-                  );
-                }
-
                 return (
-                  <DroppableDeviceRow
-                    key={device.id}
-                    device={device}
-                    isSelected={selectedDeviceId === device.id}
-                    startU={slot.startU}
-                    onSelect={() => selectDevice(device.id)}
-                  />
+                  <div key={device.id} data-device-id={device.id}>
+                    <RackRow uSize={device.uSize} startU={slot.startU}>
+                      <RackDevice
+                        device={device}
+                        isSelected={selectedDeviceId === device.id}
+                        onClick={() => selectDevice(device.id)}
+                      />
+                    </RackRow>
+                  </div>
                 );
               })}
             </div>
@@ -232,13 +204,5 @@ function RackContent() {
         <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
       </ScrollArea.Scrollbar>
     </ScrollArea.Root>
-  );
-}
-
-export function RackView() {
-  return (
-    <RackDndWrapper>
-      <RackContent />
-    </RackDndWrapper>
   );
 }

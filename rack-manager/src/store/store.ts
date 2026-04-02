@@ -62,8 +62,6 @@ interface AppStore extends AppData {
   addDevice: (device: Device, startU: number) => void;
   removeDevice: (id: string) => void;
   updateDevice: (id: string, updates: Partial<Device>) => void;
-  moveDevice: (deviceId: string, targetU: number) => boolean;
-
   // Creating
   startCreatingDevice: (atU?: number) => void;
   startCreatingGame: () => void;
@@ -169,39 +167,6 @@ export const useStore = create<AppStore>((set, get) => {
       });
     },
 
-    moveDevice: (deviceId, targetU) => {
-      const state = get();
-      const { rack, devices } = state;
-      const without = rack.slots.filter((s) => s.deviceId !== deviceId);
-      const preview = [...without, { startU: targetU, deviceId }];
-      preview.sort((a, b) => {
-        if (a.startU !== b.startU) return a.startU - b.startU;
-        if (a.deviceId === deviceId) return -1;
-        if (b.deviceId === deviceId) return 1;
-        return 0;
-      });
-
-      for (let i = 1; i < preview.length; i++) {
-        const prev = preview[i - 1];
-        const prevDevice = devices[prev.deviceId];
-        if (!prevDevice) continue;
-        const prevEnd = prev.startU + prevDevice.uSize;
-        if (preview[i].startU < prevEnd) {
-          preview[i] = { ...preview[i], startU: prevEnd };
-        }
-      }
-
-      const last = preview[preview.length - 1];
-      const lastDevice = devices[last.deviceId];
-      if (lastDevice && last.startU + lastDevice.uSize - 1 > rack.totalU) {
-        return false;
-      }
-
-      const next = { ...state, rack: { ...rack, slots: preview } };
-      saveData({ rack: next.rack, devices: next.devices, games: next.games });
-      set(next);
-      return true;
-    },
 
     startCreatingDevice: (atU?: number) => set({
       creatingDevice: true,
