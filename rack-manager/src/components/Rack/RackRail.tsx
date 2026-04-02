@@ -1,4 +1,6 @@
-import { RAIL_W, U_H, CELL_H } from './rack-constants';
+import { RAIL_W, RACK_SPACING_PX } from './rack-constants';
+
+const HOLE_SIZE = 4;
 
 interface Props {
   uSize: number;
@@ -6,71 +8,54 @@ interface Props {
   side: 'left' | 'right';
 }
 
-const HOLE_SIZE = 4;
-
-export function RackRailSegment({ uSize, startU, side }: Props) {
-  const segmentH = uSize * CELL_H - 1; // -1 to avoid sub-pixel overlap with gap
-  const holeX = side === 'left' ? RAIL_W - HOLE_SIZE - 4 : 4;
+export function RailCell({ uSize, startU, side }: Props) {
+  const isLeft = side === 'left';
+  // X centers as % of RAIL_W (28), mirroring original SVG coordinate math.
+  // Text: left rail x=9, right rail x=19 (both textAnchor="middle" in SVG).
+  // Holes: left rail rect x=20 → center x=22, right rail rect x=4 → center x=6.
+  const textCenterPct = isLeft
+    ? `${(9 / RAIL_W) * 100}%`
+    : `${((RAIL_W - 9) / RAIL_W) * 100}%`;
+  const holeCenterPct = isLeft
+    ? `${(22 / RAIL_W) * 100}%`
+    : `${(6 / RAIL_W) * 100}%`;
 
   return (
-    <svg
-      className="block w-full h-full"
-      viewBox={`0 0 ${RAIL_W} ${segmentH}`}
-      preserveAspectRatio="none"
+    <div
+      className="flex flex-col bg-rack-rail-bg"
+      style={{ paddingTop: RACK_SPACING_PX / 2, paddingBottom: RACK_SPACING_PX / 2 }}
       aria-hidden="true"
     >
-      <rect x="0" y="0" width={RAIL_W} height={segmentH} fill="var(--rack-rail-bg)" />
-      {Array.from({ length: uSize }, (_, i) => {
-        const cellTop = i * CELL_H;
-        const uBottom = cellTop + U_H;
-        const uCenter = cellTop + U_H / 2;
-
-        const holeSpacing = U_H / 4;
-        const hole1Y = cellTop + holeSpacing - HOLE_SIZE / 2;
-        const hole2Y = uCenter - HOLE_SIZE / 2;
-        const hole3Y = uBottom - holeSpacing - HOLE_SIZE / 2;
-
-        return (
-          <g key={i}>
-            {/* Separator line at top of each U */}
-            <line
-              x1="0" y1={cellTop} x2={RAIL_W} y2={cellTop}
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="0.5"
+      {Array.from({ length: uSize }, (_, i) => (
+        <div key={i} className="flex-1 relative border-t border-white/20">
+          {/* U number */}
+          <span
+            className="absolute text-[8px] leading-none font-semibold select-none pointer-events-none"
+            style={{
+              color: 'rgba(255,255,255,0.45)',
+              top: '50%',
+              left: textCenterPct,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            {startU + i}
+          </span>
+          {/* 3 square holes at 25%, 50%, 75% of U height */}
+          {[25, 50, 75].map((topPct) => (
+            <div
+              key={topPct}
+              className="absolute bg-rack-hole-fill rounded-[0.5px] pointer-events-none"
+              style={{
+                width: HOLE_SIZE,
+                height: HOLE_SIZE,
+                top: `${topPct}%`,
+                left: holeCenterPct,
+                transform: 'translate(-50%, -50%)',
+              }}
             />
-
-            {/* 3 square holes */}
-            <rect x={holeX} y={hole1Y} width={HOLE_SIZE} height={HOLE_SIZE} rx="0.5" fill="var(--rack-hole-fill)" />
-            <rect x={holeX} y={hole2Y} width={HOLE_SIZE} height={HOLE_SIZE} rx="0.5" fill="var(--rack-hole-fill)" />
-            <rect x={holeX} y={hole3Y} width={HOLE_SIZE} height={HOLE_SIZE} rx="0.5" fill="var(--rack-hole-fill)" />
-
-            {/* U number centered in the content area */}
-            <text
-              x={side === 'left' ? 9 : RAIL_W - 9}
-              y={uCenter + 3}
-              fill="rgba(255,255,255,0.45)"
-              fontSize="8"
-              fontFamily="system-ui"
-              fontWeight="600"
-              textAnchor="middle"
-            >
-              {startU + i}
-            </text>
-
-            {/* Separator line at bottom of content */}
-            <line
-              x1="0" y1={uBottom} x2={RAIL_W} y2={uBottom}
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="0.5"
-            />
-          </g>
-        );
-      })}
-    </svg>
+          ))}
+        </div>
+      ))}
+    </div>
   );
-}
-
-/** Single 1U rail segment for empty slots */
-export function RackRailEmpty({ uNumber, side }: { uNumber: number; side: 'left' | 'right' }) {
-  return <RackRailSegment uSize={1} startU={uNumber} side={side} />;
 }
