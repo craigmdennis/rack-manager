@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { DeviceSVG } from '../SVG/generator';
+import { CloseIcon } from '../icons';
 
 export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedGameId = useStore((s) => s.selectedGameId);
@@ -147,11 +148,11 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
             {/* Desktop header */}
             <div className="hidden md:flex items-center justify-between px-5 h-14 shrink-0 border-b border-border-secondary">
               <span className="text-sm font-semibold text-text-primary">{panelTitle}</span>
-              <button type="button" aria-label="Close game details" className="w-8 h-8 text-text-muted text-lg flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors" onClick={handleClose}>×</button>
+              <button type="button" aria-label="Close game details" className="w-8 h-8 text-text-muted flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors" onClick={handleClose}><CloseIcon /></button>
             </div>
 
             {/* Mobile close */}
-            <button type="button" aria-label="Close game details" className="md:hidden absolute top-1.5 right-3 w-9 h-9 text-text-muted text-xl flex items-center justify-center z-10 hover:text-text-primary transition-colors" onClick={handleClose}>×</button>
+            <button type="button" aria-label="Close game details" className="md:hidden absolute top-1.5 right-3 w-9 h-9 text-text-muted flex items-center justify-center z-10 hover:text-text-primary transition-colors" onClick={handleClose}><CloseIcon size={20} /></button>
 
             {/* Scrollable content */}
             <ScrollArea.Root className="flex-1 min-h-0">

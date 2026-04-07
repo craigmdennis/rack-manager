@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { getComponentTypeIcon } from './component-icons';
+import { CloseIcon, RemoveIcon } from '../icons';
 
 export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedComponentId = useStore((s) => s.selectedComponentId);
@@ -139,10 +140,10 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                   </div>
                 )}
               </div>
-              <button type="button" aria-label="Close component details" className="w-8 h-8 text-text-muted text-lg flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors" onClick={handleClose}>x</button>
+              <button type="button" aria-label="Close component details" className="w-8 h-8 text-text-muted flex items-center justify-center rounded-lg hover:text-text-primary hover:bg-bg-secondary transition-colors" onClick={handleClose}><CloseIcon /></button>
             </div>
 
-            <button type="button" aria-label="Close component details" className="md:hidden absolute top-1.5 right-3 w-9 h-9 text-text-muted text-xl flex items-center justify-center z-10 hover:text-text-primary transition-colors" onClick={handleClose}>x</button>
+            <button type="button" aria-label="Close component details" className="md:hidden absolute top-1.5 right-3 w-9 h-9 text-text-muted flex items-center justify-center z-10 hover:text-text-primary transition-colors" onClick={handleClose}><CloseIcon size={20} /></button>
 
             <ScrollArea.Root className="flex-1 min-h-0">
               <ScrollArea.Viewport className="h-full w-full">
@@ -213,7 +214,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                                   className="bg-transparent border-none text-text-faint text-lg px-1 leading-none hover:text-status-red-text transition-colors"
                                   aria-label={`Remove from ${device.name}`}
                                   onClick={() => unassignComponent(component.id, device.id)}
-                                >x</button>
+                                ><RemoveIcon /></button>
                               </div>
                             ))}
                           </div>

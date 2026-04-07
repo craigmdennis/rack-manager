@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../../store/store';
 import { AggregatedRequirements } from './AggregatedRequirements';
 import { getComponentTypeIcon } from '../Components/component-icons';
+import { RemoveIcon } from '../icons';
 
 interface Props {
   deviceId: string;
@@ -66,7 +67,7 @@ export function SystemTab({ deviceId }: Props) {
                   className="bg-transparent border-none text-text-faint text-lg px-1 leading-none hover:text-status-red-text transition-colors shrink-0"
                   aria-label={`Remove ${comp.name} from this system`}
                   onClick={(e) => { e.stopPropagation(); unassignComponent(comp.id, deviceId); }}
-                >x</button>
+                ><RemoveIcon /></button>
               </div>
             ))}
           </div>
@@ -121,7 +122,7 @@ export function SystemTab({ deviceId }: Props) {
               <div className="text-xs font-semibold">{game.name}</div>
               <div className="text-[10px] text-text-muted">{game.resolution}{game.storageGb ? ` · ${game.storageGb}GB` : ''}</div>
             </div>
-            <button className="bg-transparent border-none text-text-faint text-lg px-1 leading-none hover:text-status-red-text transition-colors" aria-label={`Remove ${game.name} from this system`} onClick={() => unassignGame(game.id, deviceId)}>x</button>
+            <button className="bg-transparent border-none text-text-faint px-1 leading-none hover:text-status-red-text transition-colors" aria-label={`Remove ${game.name} from this system`} onClick={() => unassignGame(game.id, deviceId)}><RemoveIcon /></button>
           </div>
         ))}
       </div>
