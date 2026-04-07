@@ -7,6 +7,7 @@ export function ComponentsView() {
   const { components } = useStore();
   const selectComponent = useStore((s) => s.selectComponent);
   const startCreatingComponent = useStore((s) => s.startCreatingComponent);
+  const duplicateComponent = useStore((s) => s.duplicateComponent);
   const componentList = Object.values(components);
 
   // Group by type
@@ -57,7 +58,7 @@ export function ComponentsView() {
               <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-text-muted mb-2"><span className="shrink-0">{getComponentTypeIcon(type)}</span>{type}</div>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
                 {grouped[type].map((comp) => (
-                  <ComponentCard key={comp.id} component={comp} onClick={() => selectComponent(comp.id)} />
+                  <ComponentCard key={comp.id} component={comp} onClick={() => selectComponent(comp.id)} onDuplicate={() => duplicateComponent(comp.id)} />
                 ))}
               </div>
             </div>

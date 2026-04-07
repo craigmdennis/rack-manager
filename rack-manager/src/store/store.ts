@@ -140,6 +140,7 @@ interface AppStore extends AppData {
   addComponent: (component: Component) => void;
   updateComponent: (id: string, updates: Partial<Component>) => void;
   removeComponent: (id: string) => void;
+  duplicateComponent: (id: string) => string | null;
   assignComponent: (componentId: string, systemId: string) => void;
   unassignComponent: (componentId: string, systemId: string) => void;
 
@@ -367,6 +368,24 @@ export const useStore = create<AppStore>((set, get) => {
         saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
+    },
+
+    duplicateComponent: (id) => {
+      const state = get();
+      const source = state.components[id];
+      if (!source) return null;
+      const newId = `comp-${Date.now()}`;
+      const clone: Component = {
+        ...source,
+        id: newId,
+        name: `${source.name} (copy)`,
+        systemIds: [],
+      };
+      const components = { ...state.components, [newId]: clone };
+      const next = { ...state, components };
+      saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+      set({ components });
+      return newId;
     },
 
     assignComponent: (componentId, systemId) => {
