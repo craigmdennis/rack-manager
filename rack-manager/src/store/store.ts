@@ -1,19 +1,77 @@
 import { create } from 'zustand';
-import type { AppData, Device, Game } from '../types';
+import type { AppData, Device, Game, Component, SystemStatus } from '../types';
 import initialData from '../data/initial-data.json';
 
 const STORAGE_KEY = 'rack-manager-data';
+
+const COMPONENT_TYPE_LABELS: Record<string, string> = {
+  cpu: 'CPU', gpu: 'GPU', motherboard: 'Motherboard',
+  ram: 'RAM', psu: 'PSU', cooler: 'Cooler', storage: 'Storage',
+};
+
+function migrateData(data: AppData): AppData {
+  if (data.components && typeof data.components === 'object') {
+    let needsMigration = false;
+    for (const device of Object.values(data.devices)) {
+      const sys = device.system as Record<string, unknown> | null;
+      if (sys && sys.components && typeof sys.components === 'object' && !Array.isArray(sys.components)) {
+        const comps = sys.components as Record<string, unknown>;
+        const firstValue = Object.values(comps)[0];
+        if (firstValue === null || typeof firstValue === 'string') {
+          needsMigration = true;
+          break;
+        }
+      }
+    }
+    if (!needsMigration) return data;
+  }
+
+  const components: Record<string, Component> = { ...(data.components || {}) };
+  const devices: Record<string, Device> = {};
+
+  for (const [deviceId, device] of Object.entries(data.devices)) {
+    const sys = device.system as Record<string, unknown> | null;
+    if (sys && sys.components && typeof sys.components === 'object' && !Array.isArray(sys.components)) {
+      const oldComponents = sys.components as Record<string, string | null>;
+      for (const [key, value] of Object.entries(oldComponents)) {
+        if (value) {
+          const compId = `comp-${deviceId}-${key}`;
+          components[compId] = {
+            id: compId,
+            name: value,
+            type: COMPONENT_TYPE_LABELS[key] || key,
+            priceSek: null,
+            owned: (sys.status as string) === 'active',
+            systemIds: [deviceId],
+          };
+        }
+      }
+      devices[deviceId] = {
+        ...device,
+        system: {
+          user: (sys.user as string) || '',
+          status: (sys.status as SystemStatus) || 'planning',
+          peripherals: (sys.peripherals as string[]) || [],
+        },
+      };
+    } else {
+      devices[deviceId] = device;
+    }
+  }
+
+  return { rack: data.rack, devices, games: data.games, components };
+}
 
 function loadData(): AppData {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
     try {
-      return JSON.parse(stored) as AppData;
+      return migrateData(JSON.parse(stored) as AppData);
     } catch {
       // Fall through to initial data
     }
   }
-  return initialData as AppData;
+  return migrateData(initialData as AppData);
 }
 
 function saveData(data: AppData) {
@@ -33,9 +91,9 @@ async function loadFromServer(): Promise<AppData | null> {
   try {
     const res = await fetch('/api/data');
     if (res.ok) {
-      const data = await res.json();
+      const data = migrateData(await res.json() as AppData);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      return data as AppData;
+      return data;
     }
   } catch {
     // Server not available
@@ -46,15 +104,18 @@ async function loadFromServer(): Promise<AppData | null> {
 interface AppStore extends AppData {
   selectedDeviceId: string | null;
   selectedGameId: string | null;
-  activeTab: 'system' | 'games' | 'budget';
+  selectedComponentId: string | null;
+  activeTab: 'system' | 'games' | 'components';
   theme: 'light' | 'dark';
   creatingDevice: boolean;
   creatingGame: boolean;
+  creatingComponent: boolean;
   creatingAtU: number | null;
 
   selectDevice: (id: string | null) => void;
   selectGame: (id: string | null) => void;
-  setActiveTab: (tab: 'system' | 'games' | 'budget') => void;
+  selectComponent: (id: string | null) => void;
+  setActiveTab: (tab: 'system' | 'games' | 'components') => void;
   toggleTheme: () => void;
 
   // Rack
@@ -65,6 +126,7 @@ interface AppStore extends AppData {
   // Creating
   startCreatingDevice: (atU?: number) => void;
   startCreatingGame: () => void;
+  startCreatingComponent: () => void;
   stopCreating: () => void;
 
   // Games
@@ -73,6 +135,13 @@ interface AppStore extends AppData {
   removeGame: (id: string) => void;
   assignGame: (gameId: string, systemId: string) => void;
   unassignGame: (gameId: string, systemId: string) => void;
+
+  // Components
+  addComponent: (component: Component) => void;
+  updateComponent: (id: string, updates: Partial<Component>) => void;
+  removeComponent: (id: string) => void;
+  assignComponent: (componentId: string, systemId: string) => void;
+  unassignComponent: (componentId: string, systemId: string) => void;
 
   // Data management
   exportData: () => string;
@@ -95,14 +164,17 @@ export const useStore = create<AppStore>((set, get) => {
     ...initial,
     selectedDeviceId: null,
     selectedGameId: null,
+    selectedComponentId: null,
     activeTab: 'system',
     theme: (localStorage.getItem('rack-manager-theme') as 'light' | 'dark') || 'light',
     creatingDevice: false,
     creatingGame: false,
+    creatingComponent: false,
     creatingAtU: null,
 
     selectDevice: (id) => set({ selectedDeviceId: id, activeTab: 'system' }),
     selectGame: (id) => set({ selectedGameId: id }),
+    selectComponent: (id) => set({ selectedComponentId: id }),
 
     setActiveTab: (tab) => set({ activeTab: tab }),
 
@@ -117,7 +189,7 @@ export const useStore = create<AppStore>((set, get) => {
     setTotalU: (totalU) => {
       set((state) => {
         const next = { ...state, rack: { ...state.rack, totalU } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -129,7 +201,7 @@ export const useStore = create<AppStore>((set, get) => {
           (a, b) => a.startU - b.startU
         );
         const next = { ...state, devices, rack: { ...state.rack, slots } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -144,14 +216,21 @@ export const useStore = create<AppStore>((set, get) => {
             games[gid] = { ...game, systemIds: game.systemIds.filter((s) => s !== id) };
           }
         }
+        const components = { ...state.components };
+        for (const [cid, comp] of Object.entries(components)) {
+          if (comp.systemIds.includes(id)) {
+            components[cid] = { ...comp, systemIds: comp.systemIds.filter((s) => s !== id) };
+          }
+        }
         const next = {
           ...state,
           devices,
           games,
+          components,
           rack: { ...state.rack, slots },
           selectedDeviceId: state.selectedDeviceId === id ? null : state.selectedDeviceId,
         };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -162,7 +241,7 @@ export const useStore = create<AppStore>((set, get) => {
         if (!device) return state;
         const devices = { ...state.devices, [id]: { ...device, ...updates } };
         const next = { ...state, devices };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -172,25 +251,39 @@ export const useStore = create<AppStore>((set, get) => {
       creatingDevice: true,
       creatingAtU: atU ?? null,
       creatingGame: false,
+      creatingComponent: false,
       selectedDeviceId: null,
       selectedGameId: null,
+      selectedComponentId: null,
     }),
 
     startCreatingGame: () => set({
       creatingGame: true,
       creatingDevice: false,
+      creatingComponent: false,
       creatingAtU: null,
       selectedDeviceId: null,
       selectedGameId: null,
+      selectedComponentId: null,
     }),
 
-    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingAtU: null }),
+    startCreatingComponent: () => set({
+      creatingComponent: true,
+      creatingDevice: false,
+      creatingGame: false,
+      creatingAtU: null,
+      selectedDeviceId: null,
+      selectedGameId: null,
+      selectedComponentId: null,
+    }),
+
+    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null }),
 
     addGame: (game) => {
       set((state) => {
         const games = { ...state.games, [game.id]: game };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -201,7 +294,7 @@ export const useStore = create<AppStore>((set, get) => {
         if (!game) return state;
         const games = { ...state.games, [id]: { ...game, ...updates } };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -210,7 +303,7 @@ export const useStore = create<AppStore>((set, get) => {
       set((state) => {
         const { [id]: _, ...games } = state.games;
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -224,7 +317,7 @@ export const useStore = create<AppStore>((set, get) => {
           [gameId]: { ...game, systemIds: [...game.systemIds, systemId] },
         };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
@@ -238,30 +331,91 @@ export const useStore = create<AppStore>((set, get) => {
           [gameId]: { ...game, systemIds: game.systemIds.filter((s) => s !== systemId) },
         };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games });
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    addComponent: (component) => {
+      set((state) => {
+        const components = { ...state.components, [component.id]: component };
+        const next = { ...state, components };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    updateComponent: (id, updates) => {
+      set((state) => {
+        const component = state.components[id];
+        if (!component) return state;
+        const components = { ...state.components, [id]: { ...component, ...updates } };
+        const next = { ...state, components };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    removeComponent: (id) => {
+      set((state) => {
+        const { [id]: _, ...components } = state.components;
+        const next = {
+          ...state,
+          components,
+          selectedComponentId: state.selectedComponentId === id ? null : state.selectedComponentId,
+        };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    assignComponent: (componentId, systemId) => {
+      set((state) => {
+        const component = state.components[componentId];
+        if (!component || component.systemIds.includes(systemId)) return state;
+        const components = {
+          ...state.components,
+          [componentId]: { ...component, systemIds: [...component.systemIds, systemId] },
+        };
+        const next = { ...state, components };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    unassignComponent: (componentId, systemId) => {
+      set((state) => {
+        const component = state.components[componentId];
+        if (!component) return state;
+        const components = {
+          ...state.components,
+          [componentId]: { ...component, systemIds: component.systemIds.filter((s) => s !== systemId) },
+        };
+        const next = { ...state, components };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
     },
 
     exportData: () => {
-      const { rack, devices, games } = get();
-      return JSON.stringify({ rack, devices, games }, null, 2);
+      const { rack, devices, games, components } = get();
+      return JSON.stringify({ rack, devices, games, components }, null, 2);
     },
 
     importData: (json) => {
       try {
-        const data = JSON.parse(json) as AppData;
+        const data = migrateData(JSON.parse(json) as AppData);
         saveData(data);
-        set({ ...data, selectedDeviceId: null, activeTab: 'system' });
+        set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
       } catch (e) {
         console.error('Invalid import data:', e);
       }
     },
 
     resetData: () => {
-      const data = initialData as AppData;
+      const data = migrateData(initialData as AppData);
       saveData(data);
-      set({ ...data, selectedDeviceId: null, activeTab: 'system' });
+      set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
     },
 
     syncFromServer: async () => {
