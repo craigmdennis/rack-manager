@@ -86,7 +86,7 @@ export function SystemTab({ deviceId }: Props) {
           </div>
           {remaining > 0 && (
             <div className="flex justify-between">
-              <span className="text-text-muted">Remaining</span>
+              <span className="text-text-muted">Proposed</span>
               <span className="text-status-amber-text font-medium">{remaining.toLocaleString()} SEK</span>
             </div>
           )}
