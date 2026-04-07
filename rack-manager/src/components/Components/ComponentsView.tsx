@@ -1,14 +1,24 @@
+import { useState } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { ComponentCard } from './ComponentCard';
 import { getComponentTypeIcon } from './component-icons';
+
+type OwnershipFilter = 'all' | 'owned' | 'not-owned';
 
 export function ComponentsView() {
   const { components } = useStore();
   const selectComponent = useStore((s) => s.selectComponent);
   const startCreatingComponent = useStore((s) => s.startCreatingComponent);
   const duplicateComponent = useStore((s) => s.duplicateComponent);
-  const componentList = Object.values(components);
+  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>('all');
+
+  const allComponents = Object.values(components);
+  const componentList = ownershipFilter === 'all'
+    ? allComponents
+    : ownershipFilter === 'owned'
+      ? allComponents.filter((c) => c.owned)
+      : allComponents.filter((c) => !c.owned);
 
   // Group by type
   const grouped: Record<string, typeof componentList> = {};
@@ -19,18 +29,35 @@ export function ComponentsView() {
   }
   const sortedTypes = Object.keys(grouped).sort();
 
-  // Totals
-  const totalCost = componentList.reduce((sum, c) => sum + (c.priceSek || 0), 0);
-  const ownedCost = componentList.filter((c) => c.owned).reduce((sum, c) => sum + (c.priceSek || 0), 0);
+  // Totals (always from full list)
+  const totalCost = allComponents.reduce((sum, c) => sum + (c.priceSek || 0), 0);
+  const ownedCost = allComponents.filter((c) => c.owned).reduce((sum, c) => sum + (c.priceSek || 0), 0);
   const remaining = totalCost - ownedCost;
 
   return (
     <ScrollArea.Root className="flex-1 min-h-0">
       <ScrollArea.Viewport className="h-full w-full">
         <div className="p-5 pb-20">
-          <div className="flex justify-between items-center mb-4">
+          <div className="flex justify-between items-center mb-3">
             <span className="text-[10px] uppercase tracking-widest text-text-muted">{componentList.length} Components</span>
             <button className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity" onClick={() => startCreatingComponent()}>+ Add Component</button>
+          </div>
+
+          {/* Ownership filter */}
+          <div className="flex gap-1.5 mb-4" role="radiogroup" aria-label="Filter by ownership">
+            {([['all', 'All'], ['owned', 'Owned'], ['not-owned', 'Not Owned']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                role="radio"
+                aria-checked={ownershipFilter === value}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors border ${
+                  ownershipFilter === value
+                    ? 'bg-accent text-white border-accent'
+                    : 'bg-transparent text-text-muted border-border-primary hover:border-accent hover:text-accent'
+                }`}
+                onClick={() => setOwnershipFilter(value)}
+              >{label}</button>
+            ))}
           </div>
 
           {/* Totals bar */}
@@ -64,8 +91,11 @@ export function ComponentsView() {
             </div>
           ))}
 
-          {componentList.length === 0 && (
+          {componentList.length === 0 && allComponents.length === 0 && (
             <p className="text-text-muted text-xs text-center mt-8">No components yet. Add your first component to start tracking hardware.</p>
+          )}
+          {componentList.length === 0 && allComponents.length > 0 && (
+            <p className="text-text-muted text-xs text-center mt-8">No {ownershipFilter === 'owned' ? 'owned' : 'unowned'} components.</p>
           )}
         </div>
       </ScrollArea.Viewport>
