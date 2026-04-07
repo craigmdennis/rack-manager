@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { SystemTab } from './SystemTab';
-import { BudgetTab } from './BudgetTab';
 import type { DeviceType } from '../../types';
 
-type TabId = 'device' | 'system' | 'budget';
+type TabId = 'device' | 'system';
 
 export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -97,7 +96,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
           type: deviceIsSystem ? 'system' : deviceType,
           uSize,
           system: deviceIsSystem
-            ? { user: '', status: 'planning', components: { cpu: null, gpu: null, motherboard: null, ram: null, psu: null, cooler: null, storage: null }, peripherals: [], budget: null, spent: null, budgetItems: [] }
+            ? { user: '', status: 'planning' as const, peripherals: [] }
             : null,
         },
         startU
@@ -117,12 +116,8 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
     if (deviceIsSystem && !device.system) {
       updates.system = {
         user: '',
-        status: 'planning',
-        components: { cpu: null, gpu: null, motherboard: null, ram: null, psu: null, cooler: null, storage: null },
+        status: 'planning' as const,
         peripherals: [],
-        budget: null,
-        spent: null,
-        budgetItems: [],
       };
     } else if (!deviceIsSystem) {
       updates.system = null;
@@ -150,7 +145,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
 
   const tabs: { id: TabId; label: string; show: boolean }[] = [
     { id: 'system', label: 'System', show: !creatingDevice && isSystem },
-    { id: 'budget', label: 'Budget', show: !creatingDevice && isSystem },
     { id: 'device', label: 'Device', show: true },
   ];
 
@@ -290,7 +284,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                   </div>
                 )}
                 {!creatingDevice && isSystem && activeTab === 'system' && selectedDeviceId && <div id="tabpanel-system" role="tabpanel" aria-labelledby="tab-system"><SystemTab deviceId={selectedDeviceId} /></div>}
-                {!creatingDevice && isSystem && activeTab === 'budget' && selectedDeviceId && <div id="tabpanel-budget" role="tabpanel" aria-labelledby="tab-budget"><BudgetTab deviceId={selectedDeviceId} /></div>}
               </ScrollArea.Viewport>
               <ScrollArea.Scrollbar orientation="vertical" className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary">
                 <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
