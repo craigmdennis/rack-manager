@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
+import { getComponentTypeIcon } from './component-icons';
 
 export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedComponentId = useStore((s) => s.selectedComponentId);
@@ -132,6 +133,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                 <span className="text-sm font-semibold text-text-primary">{panelTitle}</span>
                 {component && (
                   <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="text-text-muted">{getComponentTypeIcon(component.type)}</span>
                     <span className="text-[11px] text-text-muted">{component.type}</span>
                     <span className={`w-2 h-2 rounded-full ${component.owned ? 'bg-green-500' : 'bg-gray-400'}`} />
                   </div>

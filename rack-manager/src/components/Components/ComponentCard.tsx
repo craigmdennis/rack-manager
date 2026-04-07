@@ -1,4 +1,5 @@
 import type { Component } from '../../types';
+import { getComponentTypeIcon } from './component-icons';
 
 interface Props {
   component: Component;
@@ -23,6 +24,7 @@ export function ComponentCard({ component, onClick }: Props) {
       aria-label={`View ${component.name}`}
     >
       <span className={`w-2 h-2 rounded-full shrink-0 ${component.owned ? 'bg-green-500' : 'bg-gray-400'}`} />
+      <span className="text-text-muted shrink-0">{getComponentTypeIcon(component.type)}</span>
       <div className="flex-1 min-w-0">
         <div className="text-xs font-medium text-text-primary truncate">{component.name}</div>
         <div className="text-[10px] text-text-muted">{component.type}</div>

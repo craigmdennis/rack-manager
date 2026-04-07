@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../../store/store';
 import { AggregatedRequirements } from './AggregatedRequirements';
+import { getComponentTypeIcon } from '../Components/component-icons';
 
 interface Props {
   deviceId: string;
@@ -43,7 +44,7 @@ export function SystemTab({ deviceId }: Props) {
       {assignedComponents.length === 0 && <p className="text-text-muted text-xs mb-3">No components assigned</p>}
       {sortedTypes.map((type) => (
         <div key={type} className="mb-3">
-          <div className="text-[9px] uppercase tracking-widest text-text-faint mb-1">{type}</div>
+          <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-widest text-text-faint mb-1"><span className="shrink-0">{getComponentTypeIcon(type)}</span>{type}</div>
           <div className="flex flex-col gap-1">
             {groupedComponents[type].map((comp) => (
               <div

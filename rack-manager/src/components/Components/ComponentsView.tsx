@@ -1,6 +1,7 @@
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { ComponentCard } from './ComponentCard';
+import { getComponentTypeIcon } from './component-icons';
 
 export function ComponentsView() {
   const { components } = useStore();
@@ -53,7 +54,7 @@ export function ComponentsView() {
 
           {sortedTypes.map((type) => (
             <div key={type} className="mb-4">
-              <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">{type}</div>
+              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-text-muted mb-2"><span className="shrink-0">{getComponentTypeIcon(type)}</span>{type}</div>
               <div className="flex flex-col gap-1.5">
                 {grouped[type].map((comp) => (
                   <ComponentCard key={comp.id} component={comp} onClick={() => selectComponent(comp.id)} />
