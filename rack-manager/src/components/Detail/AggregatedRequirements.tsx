@@ -1,7 +1,7 @@
 import { useStore } from '../../store/store';
 import { getGpuTier, normalizeGpuName } from '../../data/gpu-tiers';
 import { getCpuTier, normalizeCpuName } from '../../data/cpu-tiers';
-import type { AggregatedRequirement, RequirementStatus, Game, Components } from '../../types';
+import type { AggregatedRequirement, RequirementStatus, Game, Component } from '../../types';
 
 function compareHardware(
   actualName: string | null, targetName: string,
@@ -18,7 +18,12 @@ function compareHardware(
   return { actual: displayName, status: 'red' };
 }
 
-export function computeAggregatedRequirements(games: Game[], components: Components): AggregatedRequirement[] {
+function findComponentByType(components: Component[], type: string): string | null {
+  const comp = components.find((c) => c.type.toLowerCase() === type.toLowerCase());
+  return comp?.name || null;
+}
+
+export function computeAggregatedRequirements(games: Game[], assignedComponents: Component[]): AggregatedRequirement[] {
   if (games.length === 0) return [];
   let highestGpu = ''; let highestGpuTier = -1;
   for (const game of games) { const tier = getGpuTier(game.requirements.recGpu); if (tier !== null && tier > highestGpuTier) { highestGpuTier = tier; highestGpu = normalizeGpuName(game.requirements.recGpu) || game.requirements.recGpu; } }
@@ -27,24 +32,31 @@ export function computeAggregatedRequirements(games: Game[], components: Compone
   const highestRam = Math.max(...games.map((g) => g.requirements.recRam).filter((r) => r > 0), 0);
   const totalStorage = games.reduce((sum, g) => sum + (g.storageGb || 0), 0);
   const results: AggregatedRequirement[] = [];
-  const gpu = compareHardware(components.gpu, highestGpu, getGpuTier, normalizeGpuName);
+
+  const gpuName = findComponentByType(assignedComponents, 'GPU');
+  const gpu = compareHardware(gpuName, highestGpu, getGpuTier, normalizeGpuName);
   results.push({ label: 'GPU', target: highestGpu || '—', actual: gpu.actual, status: highestGpu ? gpu.status : 'grey' });
-  const cpu = compareHardware(components.cpu, highestCpu, getCpuTier, normalizeCpuName);
+
+  const cpuName = findComponentByType(assignedComponents, 'CPU');
+  const cpu = compareHardware(cpuName, highestCpu, getCpuTier, normalizeCpuName);
   results.push({ label: 'CPU', target: highestCpu || '—', actual: cpu.actual, status: highestCpu ? cpu.status : 'grey' });
-  const ramActual = components.ram;
+
+  const ramName = findComponentByType(assignedComponents, 'RAM');
   let ramStatus: RequirementStatus = 'grey'; let ramDisplay = 'TBD';
-  if (ramActual) {
-    const match = ramActual.match(/(\d+)\s*GB/i);
+  if (ramName) {
+    const match = ramName.match(/(\d+)\s*GB/i);
     if (match && highestRam > 0) { const actualGb = parseInt(match[1], 10); ramDisplay = `${actualGb}GB`; if (actualGb >= highestRam) ramStatus = 'green'; else if (actualGb >= highestRam * 0.75) ramStatus = 'amber'; else ramStatus = 'red'; }
-    else { ramDisplay = ramActual; }
+    else { ramDisplay = ramName; }
   }
   results.push({ label: 'RAM', target: highestRam > 0 ? `${highestRam}GB` : '—', actual: ramDisplay, status: highestRam > 0 ? ramStatus : 'grey' });
+
+  const storageName = findComponentByType(assignedComponents, 'Storage');
   let storageStatus: RequirementStatus = 'grey'; let storageDisplay = 'TBD';
-  if (components.storage) {
-    const tbMatch = components.storage.match(/(\d+)\s*TB/i); const gbMatch = components.storage.match(/(\d+)\s*GB/i);
+  if (storageName) {
+    const tbMatch = storageName.match(/(\d+)\s*TB/i); const gbMatch = storageName.match(/(\d+)\s*GB/i);
     let actualGb = 0;
-    if (tbMatch) { actualGb = parseInt(tbMatch[1], 10) * 1000; storageDisplay = components.storage; }
-    else if (gbMatch) { actualGb = parseInt(gbMatch[1], 10); storageDisplay = components.storage; }
+    if (tbMatch) { actualGb = parseInt(tbMatch[1], 10) * 1000; storageDisplay = storageName; }
+    else if (gbMatch) { actualGb = parseInt(gbMatch[1], 10); storageDisplay = storageName; }
     if (actualGb > 0 && totalStorage > 0) { if (actualGb >= totalStorage) storageStatus = 'green'; else if (actualGb >= totalStorage * 0.75) storageStatus = 'amber'; else storageStatus = 'red'; }
   }
   results.push({ label: 'Storage', target: totalStorage > 0 ? `${totalStorage}GB` : '—', actual: storageDisplay, status: totalStorage > 0 ? storageStatus : 'grey' });
@@ -57,11 +69,12 @@ const STATUS_LABEL: Record<string, string> = { green: 'Meets requirements', ambe
 interface Props { deviceId: string; }
 
 export function AggregatedRequirements({ deviceId }: Props) {
-  const { games, devices } = useStore();
+  const { games, devices, components } = useStore();
   const device = devices[deviceId];
   if (!device?.system) return null;
   const assignedGames = Object.values(games).filter((g) => g.systemIds.includes(deviceId));
-  const requirements = computeAggregatedRequirements(assignedGames, device.system.components);
+  const assignedComponents = Object.values(components).filter((c) => c.systemIds.includes(deviceId));
+  const requirements = computeAggregatedRequirements(assignedGames, assignedComponents);
   if (requirements.length === 0) return null;
 
   return (
