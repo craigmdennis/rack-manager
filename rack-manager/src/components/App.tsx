@@ -6,11 +6,14 @@ import { RackView } from './Rack/RackView';
 import { GamesView } from './Games/GamesView';
 import { DetailSheet } from './Detail/DetailSheet';
 import { GameDetailSheet } from './Games/GameDetailSheet';
+import { ComponentsView } from './Components/ComponentsView';
+import { ComponentDetailSheet } from './Components/ComponentDetailSheet';
 
 export function App() {
   const theme = useStore((s) => s.theme);
   const selectDevice = useStore((s) => s.selectDevice);
   const selectGame = useStore((s) => s.selectGame);
+  const selectComponent = useStore((s) => s.selectComponent);
   const [view, setView] = useState('rack');
   const prevViewRef = useRef(view);
   const [suppressAnimation, setSuppressAnimation] = useState(false);
@@ -26,12 +29,13 @@ export function App() {
       if (e.key === 'Escape') {
         selectDevice(null);
         selectGame(null);
+        selectComponent(null);
         stopCreating();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectDevice, selectGame, stopCreating]);
+  }, [selectDevice, selectGame, selectComponent, stopCreating]);
 
   function handleViewChange(value: string) {
     if (value === prevViewRef.current) return;
@@ -40,6 +44,7 @@ export function App() {
     setSuppressAnimation(true);
     selectDevice(null);
     selectGame(null);
+    selectComponent(null);
     setView(value);
     // Re-enable animation after panels have closed
     requestAnimationFrame(() => setSuppressAnimation(false));
@@ -55,9 +60,13 @@ export function App() {
         <Tabs.Content value="games" className="flex-1 min-h-0 flex">
           <GamesView />
         </Tabs.Content>
+        <Tabs.Content value="components" className="flex-1 min-h-0 flex">
+          <ComponentsView />
+        </Tabs.Content>
       </div>
       <DetailSheet suppressAnimation={suppressAnimation} />
       <GameDetailSheet suppressAnimation={suppressAnimation} />
+      <ComponentDetailSheet suppressAnimation={suppressAnimation} />
     </Tabs.Root>
   );
 }

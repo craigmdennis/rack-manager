@@ -39,6 +39,24 @@ export function Sidebar() {
           </svg>
           <span className="text-[9px] font-medium leading-none">Games</span>
         </Tabs.Trigger>
+
+        <Tabs.Trigger
+          value="components"
+          className="group flex flex-col items-center gap-0.5 p-2 rounded-[10px] w-12 text-sidebar-icon-inactive data-[state=active]:bg-sidebar-active-bg data-[state=active]:text-sidebar-icon-active hover:text-sidebar-icon-active transition-colors"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <rect x="5" y="5" width="10" height="10" rx="1" />
+            <line x1="8" y1="2" x2="8" y2="5" />
+            <line x1="12" y1="2" x2="12" y2="5" />
+            <line x1="8" y1="15" x2="8" y2="18" />
+            <line x1="12" y1="15" x2="12" y2="18" />
+            <line x1="2" y1="8" x2="5" y2="8" />
+            <line x1="2" y1="12" x2="5" y2="12" />
+            <line x1="15" y1="8" x2="18" y2="8" />
+            <line x1="15" y1="12" x2="18" y2="12" />
+          </svg>
+          <span className="text-[9px] font-medium leading-none">Parts</span>
+        </Tabs.Trigger>
       </Tabs.List>
 
       {/* Spacer */}
