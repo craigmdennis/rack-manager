@@ -73,7 +73,7 @@ export function ComponentsView() {
               </div>
               {remaining > 0 && (
                 <div>
-                  <span className="text-text-muted">Proposed </span>
+                  <span className="text-text-muted">Not Owned </span>
                   <span className="text-status-amber-text font-medium">{remaining.toLocaleString()} SEK</span>
                 </div>
               )}
