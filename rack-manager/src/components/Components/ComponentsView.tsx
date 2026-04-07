@@ -55,7 +55,7 @@ export function ComponentsView() {
           {sortedTypes.map((type) => (
             <div key={type} className="mb-4">
               <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-text-muted mb-2"><span className="shrink-0">{getComponentTypeIcon(type)}</span>{type}</div>
-              <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2">
                 {grouped[type].map((comp) => (
                   <ComponentCard key={comp.id} component={comp} onClick={() => selectComponent(comp.id)} />
                 ))}
