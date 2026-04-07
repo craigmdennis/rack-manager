@@ -1,33 +1,19 @@
 export type DeviceType = 'system' | 'network' | 'power' | 'cooling' | 'storage' | 'utility' | 'shelf';
 export type SystemStatus = 'active' | 'planning' | 'retired';
-export type ShoppingStatus = 'looking' | 'found' | 'purchased';
 
-export interface Components {
-  cpu: string | null;
-  gpu: string | null;
-  motherboard: string | null;
-  ram: string | null;
-  psu: string | null;
-  cooler: string | null;
-  storage: string | null;
-}
-
-export interface BudgetItem {
-  part: string;
-  target: string;
-  maxSek: number;
-  goodDealSek: number;
-  status: ShoppingStatus;
+export interface Component {
+  id: string;
+  name: string;
+  type: string;
+  priceSek: number | null;
+  owned: boolean;
+  systemIds: string[];
 }
 
 export interface SystemInfo {
   user: string;
   status: SystemStatus;
-  components: Components;
   peripherals: string[];
-  budget: number | null;
-  spent: number | null;
-  budgetItems: BudgetItem[];
 }
 
 export interface Device {
@@ -72,6 +58,7 @@ export interface AppData {
   rack: Rack;
   devices: Record<string, Device>;
   games: Record<string, Game>;
+  components: Record<string, Component>;
 }
 
 export type RequirementStatus = 'green' | 'amber' | 'red' | 'grey';
