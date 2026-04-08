@@ -1,14 +1,10 @@
+import { PORT_W, PORT_H, PORT_GAP_X, PORT_GAP_Y } from './shared';
+
 interface Props {
   width: number;
   height: number;
   name: string;
 }
-
-// Standardized RJ45 port dimensions
-const PORT_W = 8;
-const PORT_H = 6;
-const PORT_GAP_X = 2;
-const PORT_GAP_Y = 2;
 
 export function NetworkSwitchSVG({ width, height, name }: Props) {
   const portsPerRow = 12;
@@ -39,8 +35,8 @@ export function NetworkSwitchSVG({ width, height, name }: Props) {
               width={PORT_W}
               height={PORT_H}
               fill="#1a2a3a"
-              stroke="#4a6a9a"
-              strokeWidth="0.3"
+              stroke="#5a7aaa"
+              strokeWidth="0.5"
             />
           );
         })}

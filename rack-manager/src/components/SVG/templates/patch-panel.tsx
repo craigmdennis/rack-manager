@@ -1,14 +1,10 @@
+import { PORT_W, PORT_H, PORT_GAP_X, PORT_GAP_Y } from './shared';
+
 interface Props {
   width: number;
   height: number;
   name: string;
 }
-
-// Standardized RJ45 port dimensions
-const PORT_W = 8;
-const PORT_H = 6;
-const PORT_GAP_X = 2;
-const PORT_GAP_Y = 2;
 
 export function PatchPanelSVG({ width, height, name }: Props) {
   const portCount = 24;
@@ -29,7 +25,7 @@ export function PatchPanelSVG({ width, height, name }: Props) {
         const x = sideOffset + col * (PORT_W + PORT_GAP_X);
         const y = topOffset + row * (PORT_H + PORT_GAP_Y);
         return (
-          <rect key={i} x={x} y={y} width={PORT_W} height={PORT_H} fill="#ccc" stroke="#aaa" strokeWidth="0.5" />
+          <rect key={i} x={x} y={y} width={PORT_W} height={PORT_H} fill="#bbb" stroke="#999" strokeWidth="0.7" />
         );
       })}
       <text x={width / 2} y={height / 2 + 3} fill="#999" fontSize="7" fontFamily="system-ui" textAnchor="middle">
