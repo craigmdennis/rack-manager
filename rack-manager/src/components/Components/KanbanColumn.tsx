@@ -42,9 +42,10 @@ export function KanbanColumn({
 
   // Cost calculations
   const totalCost = components.reduce((sum, c) => sum + (c.priceSek || 0), 0);
-  const unpurchasedCost = components
-    .filter((c) => !c.owned)
+  const purchasedCost = components
+    .filter((c) => c.owned)
     .reduce((sum, c) => sum + (c.priceSek || 0), 0);
+  const unpurchasedCost = totalCost - purchasedCost;
 
   const statusClass = status === 'active'
     ? 'bg-status-green-bg text-status-green-text'
@@ -62,7 +63,7 @@ export function KanbanColumn({
       }`}
     >
       {/* Header — fixed height so card lists align across columns */}
-      <div className="px-3 pt-3 pb-2 space-y-1.5 h-[72px] shrink-0">
+      <div className="px-3 pt-3 pb-2 space-y-1.5 h-[100px] shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-text-primary truncate">{title}</span>
           {status && (
@@ -73,16 +74,22 @@ export function KanbanColumn({
           <span className="text-[10px] text-text-faint ml-auto shrink-0">{components.length}</span>
         </div>
         {totalCost > 0 && (
-          <div className="flex gap-3 text-[10px]">
-            <span>
-              <span className="text-text-muted">Total </span>
+          <div className="flex flex-col gap-0.5 text-[10px]">
+            <div className="flex justify-between">
+              <span className="text-text-muted">Total</span>
               <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
-            </span>
+            </div>
+            {purchasedCost > 0 && (
+              <div className="flex justify-between">
+                <span className="text-text-muted">Purchased</span>
+                <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
+              </div>
+            )}
             {unpurchasedCost > 0 && (
-              <span>
-                <span className="text-text-muted">Need </span>
+              <div className="flex justify-between">
+                <span className="text-text-muted">Unpurchased</span>
                 <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
-              </span>
+              </div>
             )}
           </div>
         )}

@@ -34,9 +34,10 @@ export function ComponentsView() {
 
   // Global cost totals
   const totalCost = allComponents.reduce((sum, c) => sum + (c.priceSek || 0), 0);
-  const unpurchasedCost = allComponents
-    .filter((c) => !c.owned)
+  const purchasedCost = allComponents
+    .filter((c) => c.owned)
     .reduce((sum, c) => sum + (c.priceSek || 0), 0);
+  const unpurchasedCost = totalCost - purchasedCost;
 
   function handleDragEnd(event: { canceled: boolean; operation: { source: { id: string | number } | null; target: { id: string | number } | null } }) {
     if (event.canceled) return;
@@ -59,6 +60,12 @@ export function ComponentsView() {
             <span className="text-text-muted">Total </span>
             <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
           </div>
+          {purchasedCost > 0 && (
+            <div>
+              <span className="text-text-muted">Purchased </span>
+              <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
+            </div>
+          )}
           {unpurchasedCost > 0 && (
             <div>
               <span className="text-text-muted">Unpurchased </span>
