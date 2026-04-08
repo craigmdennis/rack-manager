@@ -24,22 +24,17 @@ export interface Device {
   system: SystemInfo | null;
 }
 
-export interface GameRequirements {
-  minGpu: string;
-  recGpu: string;
-  minCpu: string;
-  recCpu: string;
-  minRam: number;
-  recRam: number;
-}
-
 export interface Game {
   id: string;
   name: string;
   coverArt: string | null;
+  steamAppId: number | null;
   resolution: string;
   storageGb: number | null;
-  requirements: GameRequirements;
+  requirementsHtml: {
+    minimum: string | null;
+    recommended: string | null;
+  } | null;
   systemIds: string[];
 }
 
@@ -60,11 +55,3 @@ export interface AppData {
   components: Record<string, Component>;
 }
 
-export type RequirementStatus = 'green' | 'amber' | 'red' | 'grey';
-
-export interface AggregatedRequirement {
-  label: string;
-  target: string;
-  actual: string;
-  status: RequirementStatus;
-}
