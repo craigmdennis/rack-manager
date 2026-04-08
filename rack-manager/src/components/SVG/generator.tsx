@@ -1,4 +1,5 @@
 import { matchTemplate } from './matcher';
+import { AcInfinityCloudplateSVG } from './templates/ac-infinity-cloudplate';
 import { PatchPanelSVG } from './templates/patch-panel';
 import { UbiquitiSVG } from './templates/ubiquiti';
 import { RackmountPCSVG } from './templates/rackmount-pc';
@@ -25,6 +26,8 @@ export function DeviceSVG({ name, productName, uSize }: DeviceSVGProps) {
   const template = matchTemplate(productName);
 
   switch (template) {
+    case 'ac-infinity-cloudplate':
+      return <AcInfinityCloudplateSVG width={width} height={height} name={name} />;
     case 'patch-panel':
       return <PatchPanelSVG width={width} height={height} name={name} />;
     case 'ubiquiti-udm':

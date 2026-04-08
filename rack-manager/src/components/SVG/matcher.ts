@@ -1,6 +1,7 @@
-type TemplateType = 'ubiquiti-udm' | 'ubiquiti' | 'rackmount-pc' | 'silverstone-rm44' | 'silverstone-rm21' | 'intertech-3u' | 'server-2u' | 'ups' | 'patch-panel' | 'fan-unit' | 'shelf' | 'network-switch' | 'fallback';
+type TemplateType = 'ac-infinity-cloudplate' | 'ubiquiti-udm' | 'ubiquiti' | 'rackmount-pc' | 'silverstone-rm44' | 'silverstone-rm21' | 'intertech-3u' | 'server-2u' | 'ups' | 'patch-panel' | 'fan-unit' | 'shelf' | 'network-switch' | 'fallback';
 
 const patterns: [RegExp, TemplateType][] = [
+  [/ac\s*infinity|cloudplate/i, 'ac-infinity-cloudplate'],
   [/udm\s*pro|udm-pro/i, 'ubiquiti-udm'],
   [/ubiquiti|unifi|udm|usg/i, 'ubiquiti'],
   [/poe.*switch|switch.*poe/i, 'ubiquiti'],
