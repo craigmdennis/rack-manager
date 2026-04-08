@@ -1,11 +1,11 @@
 import { useDroppable } from '@dnd-kit/react';
-import type { Component } from '../../types';
+import type { Component, SystemStatus } from '../../types';
 import { ComponentCard } from './ComponentCard';
 
 interface Props {
   columnId: string;
   title: string;
-  status?: string;
+  status?: SystemStatus;
   components: Component[];
   onSelectComponent: (id: string) => void;
   onDuplicateComponent: (id: string) => void;
@@ -58,7 +58,7 @@ export function KanbanColumn({
   return (
     <div
       ref={ref}
-      className={`flex flex-col w-60 shrink-0 bg-bg-secondary rounded-xl border transition-colors ${
+      className={`flex flex-col flex-1 min-h-0 bg-bg-secondary rounded-xl border transition-colors ${
         isDropTarget ? 'border-accent' : 'border-border-secondary'
       }`}
     >

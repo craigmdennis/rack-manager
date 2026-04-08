@@ -1,6 +1,7 @@
 import { DragDropProvider } from '@dnd-kit/react';
 import { useStore } from '../../store/store';
 import { KanbanColumn } from './KanbanColumn';
+import { DeviceSVG } from '../SVG/generator';
 import type { Component } from '../../types';
 
 export function ComponentsView() {
@@ -80,25 +81,32 @@ export function ComponentsView() {
         <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-5 pb-5">
           <div className="flex gap-3 h-full">
             {systemDevices.map((device) => (
+              <div key={device.id} className="flex flex-col shrink-0 w-60">
+                <div className="h-12 mb-1.5 rounded-md overflow-hidden bg-bg-secondary">
+                  <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} />
+                </div>
+                <KanbanColumn
+                  columnId={device.id}
+                  title={device.name}
+                  status={device.system?.status}
+                  components={columnComponents[device.id]}
+                  onSelectComponent={selectComponent}
+                  onDuplicateComponent={duplicateComponent}
+                  onAddComponent={() => startCreatingComponent(device.id)}
+                />
+              </div>
+            ))}
+            <div className="flex flex-col shrink-0 w-60">
+              <div className="h-12 mb-1.5" />
               <KanbanColumn
-                key={device.id}
-                columnId={device.id}
-                title={device.name}
-                status={device.system?.status}
-                components={columnComponents[device.id]}
+                columnId="unassigned"
+                title="Unassigned"
+                components={columnComponents.unassigned}
                 onSelectComponent={selectComponent}
                 onDuplicateComponent={duplicateComponent}
-                onAddComponent={() => startCreatingComponent(device.id)}
+                onAddComponent={() => startCreatingComponent()}
               />
-            ))}
-            <KanbanColumn
-              columnId="unassigned"
-              title="Unassigned"
-              components={columnComponents.unassigned}
-              onSelectComponent={selectComponent}
-              onDuplicateComponent={duplicateComponent}
-              onAddComponent={() => startCreatingComponent()}
-            />
+            </div>
           </div>
         </div>
       </DragDropProvider>
