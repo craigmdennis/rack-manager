@@ -109,8 +109,8 @@
     },
     "fan-unit": {
       "id": "fan-unit",
-      "name": "Fan Unit",
-      "productName": "Fan Unit 2U",
+      "name": "CLOUDPLATE T7-N",
+      "productName": "AC Infinity CLOUDPLATE T7-N",
       "type": "cooling",
       "uSize": 2,
       "system": null
