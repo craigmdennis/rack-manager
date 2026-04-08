@@ -27,6 +27,8 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
   const [recCpu, setRecCpu] = useState('');
   const [minRam, setMinRam] = useState('');
   const [recRam, setRecRam] = useState('');
+  const [posterLoading, setPosterLoading] = useState(false);
+  const [posterPreview, setPosterPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedGameId) {
@@ -43,6 +45,7 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
         setMinRam(g.requirements.minRam?.toString() || '');
         setRecRam(g.requirements.recRam?.toString() || '');
         setEditing(false);
+        setPosterPreview(g.coverArt || null);
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,8 +65,52 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
       setMinRam('');
       setRecRam('');
       setEditing(true);
+      setPosterPreview(null);
     }
   }, [creatingGame]);
+
+  // Auto-fetch cover art from Steam when name changes
+  useEffect(() => {
+    if (!editing || !name.trim()) {
+      setPosterPreview(null);
+      setPosterLoading(false);
+      return;
+    }
+
+    // Skip if user has a cover art URL but no auto-fetched preview (manual override)
+    if (coverArt && !posterPreview) return;
+
+    setPosterLoading(true);
+    const abort = new AbortController();
+
+    const timeout = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/steam-search?term=${encodeURIComponent(name.trim())}`, { signal: abort.signal });
+        const data = await res.json();
+        if (data && data.coverUrl) {
+          setCoverArt(data.coverUrl);
+          setPosterPreview(data.coverUrl);
+        } else {
+          setPosterPreview(null);
+        }
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') {
+          setPosterPreview(null);
+        }
+      } finally {
+        if (!abort.signal.aborted) {
+          setPosterLoading(false);
+        }
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timeout);
+      abort.abort();
+      setPosterLoading(false);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, editing]);
 
   function handleSave() {
     if (!name.trim()) return;
@@ -169,7 +216,32 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                     /* Edit / Create mode */
                     <div className="space-y-3">
                       <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} /></div>
-                      <div><label className={labelCls}>Cover Art URL</label><input value={coverArt} onChange={(e) => setCoverArt(e.target.value)} placeholder="https://..." className={inputCls} /></div>
+
+                      {/* Poster preview */}
+                      {posterLoading && (
+                        <div className="h-24 rounded-lg bg-bg-secondary flex items-center justify-center">
+                          <span className="text-[11px] text-text-muted animate-pulse">Searching Steam...</span>
+                        </div>
+                      )}
+                      {!posterLoading && posterPreview && (
+                        <div className="rounded-lg overflow-hidden bg-bg-secondary">
+                          <img src={posterPreview} alt="Cover art preview" className="w-full aspect-[2/3] object-cover" />
+                        </div>
+                      )}
+
+                      {/* Cover art URL (manual override) */}
+                      <div>
+                        <label className={labelCls}>Cover Art URL</label>
+                        <input
+                          value={coverArt}
+                          onChange={(e) => {
+                            setCoverArt(e.target.value);
+                            setPosterPreview(e.target.value || null);
+                          }}
+                          placeholder="Auto-filled from Steam, or paste URL"
+                          className={inputCls}
+                        />
+                      </div>
                       <div className="flex gap-2">
                         <div className="flex-1"><label className={labelCls}>Resolution</label><input value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>
                         <div className="flex-1"><label className={labelCls}>Storage (GB)</label><input type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>

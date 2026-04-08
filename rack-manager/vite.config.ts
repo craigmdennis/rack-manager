@@ -44,6 +44,52 @@ function apiPlugin(): Plugin {
         res.statusCode = 405
         res.end()
       })
+
+      server.middlewares.use('/api/steam-search', async (req, res) => {
+        if (req.method !== 'GET') {
+          res.statusCode = 405
+          res.end()
+          return
+        }
+
+        const url = new URL(req.url || '', 'http://localhost')
+        const term = url.searchParams.get('term')
+
+        if (!term) {
+          res.setHeader('Content-Type', 'application/json')
+          res.end('null')
+          return
+        }
+
+        try {
+          const steamUrl = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=english&cc=US`
+          const response = await fetch(steamUrl)
+
+          if (!response.ok) {
+            res.setHeader('Content-Type', 'application/json')
+            res.end('null')
+            return
+          }
+
+          const data = await response.json() as { items?: { id: number; name: string }[] }
+
+          if (!data.items || data.items.length === 0) {
+            res.setHeader('Content-Type', 'application/json')
+            res.end('null')
+            return
+          }
+
+          const appId = data.items[0].id
+          const name = data.items[0].name
+          const coverUrl = `https://steamcdn-a.akamaihd.net/steam/apps/${appId}/library_600x900_2x.jpg`
+
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ appId, name, coverUrl }))
+        } catch {
+          res.statusCode = 502
+          res.end(JSON.stringify({ error: 'Steam API request failed' }))
+        }
+      })
     },
   }
 }
