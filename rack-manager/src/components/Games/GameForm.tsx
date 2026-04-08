@@ -16,12 +16,6 @@ export function GameForm({ game, onClose }: Props) {
   const [resolution, setResolution] = useState(game?.resolution || '1440p');
   const [storageGb, setStorageGb] = useState(game?.storageGb?.toString() || '');
   const [coverArt, setCoverArt] = useState(game?.coverArt || '');
-  const [minGpu, setMinGpu] = useState(game?.requirements.minGpu || '');
-  const [recGpu, setRecGpu] = useState(game?.requirements.recGpu || '');
-  const [minCpu, setMinCpu] = useState(game?.requirements.minCpu || '');
-  const [recCpu, setRecCpu] = useState(game?.requirements.recCpu || '');
-  const [minRam, setMinRam] = useState(game?.requirements.minRam?.toString() || '');
-  const [recRam, setRecRam] = useState(game?.requirements.recRam?.toString() || '');
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,14 +26,8 @@ export function GameForm({ game, onClose }: Props) {
       coverArt: coverArt.trim() || null,
       resolution,
       storageGb: storageGb ? parseInt(storageGb, 10) : null,
-      requirements: {
-        minGpu,
-        recGpu,
-        minCpu,
-        recCpu,
-        minRam: minRam ? parseInt(minRam, 10) : 0,
-        recRam: recRam ? parseInt(recRam, 10) : 0,
-      },
+      steamAppId: game?.steamAppId ?? null,
+      requirementsHtml: game?.requirementsHtml ?? null,
     };
 
     if (isEditing && game) {
@@ -83,38 +71,6 @@ export function GameForm({ game, onClose }: Props) {
             <div className="form-group" style={{ flex: 1 }}>
               <label>Storage (GB)</label>
               <input type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="section-label" style={{ marginTop: 8, marginBottom: 8 }}>Requirements</div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Min GPU</label>
-              <input value={minGpu} onChange={(e) => setMinGpu(e.target.value)} placeholder="GTX 1060" />
-            </div>
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Rec GPU</label>
-              <input value={recGpu} onChange={(e) => setRecGpu(e.target.value)} placeholder="RTX 2060 Super" />
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Min CPU</label>
-              <input value={minCpu} onChange={(e) => setMinCpu(e.target.value)} placeholder="Intel i5-6600" />
-            </div>
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Rec CPU</label>
-              <input value={recCpu} onChange={(e) => setRecCpu(e.target.value)} placeholder="Intel i7-12700" />
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Min RAM (GB)</label>
-              <input type="number" value={minRam} onChange={(e) => setMinRam(e.target.value)} />
-            </div>
-            <div className="form-group" style={{ flex: 1 }}>
-              <label>Rec RAM (GB)</label>
-              <input type="number" value={recRam} onChange={(e) => setRecRam(e.target.value)} />
             </div>
           </div>
 

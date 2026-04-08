@@ -17,24 +17,14 @@ export function GameFormDialog({ game, open, onOpenChange }: Props) {
   const [resolution, setResolution] = useState('1440p');
   const [storageGb, setStorageGb] = useState('');
   const [coverArt, setCoverArt] = useState('');
-  const [minGpu, setMinGpu] = useState('');
-  const [recGpu, setRecGpu] = useState('');
-  const [minCpu, setMinCpu] = useState('');
-  const [recCpu, setRecCpu] = useState('');
-  const [minRam, setMinRam] = useState('');
-  const [recRam, setRecRam] = useState('');
 
   useEffect(() => {
     if (game) {
       setName(game.name); setResolution(game.resolution);
       setStorageGb(game.storageGb?.toString() || ''); setCoverArt(game.coverArt || '');
-      setMinGpu(game.requirements.minGpu); setRecGpu(game.requirements.recGpu);
-      setMinCpu(game.requirements.minCpu); setRecCpu(game.requirements.recCpu);
-      setMinRam(game.requirements.minRam?.toString() || ''); setRecRam(game.requirements.recRam?.toString() || '');
     } else {
       setName(''); setResolution('1440p'); setStorageGb('');
-      setCoverArt(''); setMinGpu(''); setRecGpu(''); setMinCpu(''); setRecCpu('');
-      setMinRam(''); setRecRam('');
+      setCoverArt('');
     }
   }, [game, open]);
 
@@ -47,7 +37,8 @@ export function GameFormDialog({ game, open, onOpenChange }: Props) {
     const gameData = {
       name: name.trim(), coverArt: coverArt.trim() || null, resolution,
       storageGb: storageGb ? parseInt(storageGb, 10) : null,
-      requirements: { minGpu, recGpu, minCpu, recCpu, minRam: minRam ? parseInt(minRam, 10) : 0, recRam: recRam ? parseInt(recRam, 10) : 0 },
+      steamAppId: game?.steamAppId ?? null,
+      requirementsHtml: game?.requirementsHtml ?? null,
     };
     if (isEditing && game) {
       updateGame(game.id, gameData);
@@ -77,19 +68,6 @@ export function GameFormDialog({ game, open, onOpenChange }: Props) {
             <div className="flex gap-2">
               <div className="mb-3 flex-1"><label htmlFor="game-resolution" className={labelCls}>Resolution</label><input id="game-resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>
               <div className="mb-3 flex-1"><label htmlFor="game-storage" className={labelCls}>Storage (GB)</label><input id="game-storage" type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>
-            </div>
-            <div className="text-[10px] uppercase tracking-widest text-text-muted mt-2 mb-2">Requirements</div>
-            <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label htmlFor="game-min-gpu" className={labelCls}>Min GPU</label><input id="game-min-gpu" value={minGpu} onChange={(e) => setMinGpu(e.target.value)} placeholder="GTX 1060" className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label htmlFor="game-rec-gpu" className={labelCls}>Rec GPU</label><input id="game-rec-gpu" value={recGpu} onChange={(e) => setRecGpu(e.target.value)} placeholder="RTX 2060 Super" className={inputCls} /></div>
-            </div>
-            <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label htmlFor="game-min-cpu" className={labelCls}>Min CPU</label><input id="game-min-cpu" value={minCpu} onChange={(e) => setMinCpu(e.target.value)} placeholder="Intel i5-6600" className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label htmlFor="game-rec-cpu" className={labelCls}>Rec CPU</label><input id="game-rec-cpu" value={recCpu} onChange={(e) => setRecCpu(e.target.value)} placeholder="Intel i7-12700" className={inputCls} /></div>
-            </div>
-            <div className="flex gap-2">
-              <div className="mb-3 flex-1"><label htmlFor="game-min-ram" className={labelCls}>Min RAM (GB)</label><input id="game-min-ram" type="number" value={minRam} onChange={(e) => setMinRam(e.target.value)} className={inputCls} /></div>
-              <div className="mb-3 flex-1"><label htmlFor="game-rec-ram" className={labelCls}>Rec RAM (GB)</label><input id="game-rec-ram" type="number" value={recRam} onChange={(e) => setRecRam(e.target.value)} className={inputCls} /></div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
               {isEditing && <button type="button" className="px-4 py-2 rounded-full text-xs font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg mr-auto transition-colors" onClick={handleDelete}>Delete</button>}
