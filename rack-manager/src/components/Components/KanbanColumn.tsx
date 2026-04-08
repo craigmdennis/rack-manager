@@ -1,7 +1,6 @@
 import { useDroppable } from '@dnd-kit/react';
 import type { Component } from '../../types';
 import { ComponentCard } from './ComponentCard';
-import { getComponentTypeIcon } from './component-icons';
 
 interface Props {
   columnId: string;
@@ -90,25 +89,17 @@ export function KanbanColumn({
       </div>
 
       {/* Card list */}
-      <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-3 min-h-[100px]">
-        {sortedTypes.map((type) => (
-          <div key={type}>
-            <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-text-muted mb-1.5 px-1">
-              <span className="shrink-0">{getComponentTypeIcon(type)}</span>
-              {type}
-            </div>
-            <div className="space-y-1.5">
-              {grouped[type].map((comp) => (
-                <ComponentCard
-                  key={comp.id}
-                  component={comp}
-                  onClick={() => onSelectComponent(comp.id)}
-                  onDuplicate={() => onDuplicateComponent(comp.id)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+      <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-1.5 min-h-[100px]">
+        {sortedTypes.map((type) =>
+          grouped[type].map((comp) => (
+            <ComponentCard
+              key={comp.id}
+              component={comp}
+              onClick={() => onSelectComponent(comp.id)}
+              onDuplicate={() => onDuplicateComponent(comp.id)}
+            />
+          ))
+        )}
         {components.length === 0 && (
           <div className="flex items-center justify-center h-full text-[11px] text-text-faint">
             No components
