@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useStore } from '../../store/store';
-import { AggregatedRequirements } from './AggregatedRequirements';
 import { getComponentTypeIcon } from '../Components/component-icons';
 import { RemoveIcon } from '../icons';
 
@@ -38,8 +37,6 @@ export function SystemTab({ deviceId }: Props) {
 
   return (
     <div className="p-5">
-      <AggregatedRequirements deviceId={deviceId} />
-
       {/* Assigned Components */}
       <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">Components</div>
       {assignedComponents.length === 0 && <p className="text-text-muted text-xs mb-3">No components assigned</p>}
