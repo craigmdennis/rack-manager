@@ -202,3 +202,21 @@
     }
   }
 }
+
+.steam-requirements ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.steam-requirements li {
+  padding: 2px 0;
+}
+
+.steam-requirements strong {
+  color: var(--color-text-primary);
+}
+
+.steam-requirements br + br {
+  display: none;
+}
