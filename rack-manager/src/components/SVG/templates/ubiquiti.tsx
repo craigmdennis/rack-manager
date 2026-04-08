@@ -1,3 +1,5 @@
+import { UnifiDisplay } from './shared';
+
 interface Props {
   width: number;
   height: number;
@@ -5,69 +7,106 @@ interface Props {
   productName: string;
 }
 
-// Standardized RJ45 port dimensions
-const PORT_W = 8;
-const PORT_H = 6;
-const PORT_GAP_X = 2;
-const PORT_GAP_Y = 2;
-const LARGE_PORT_W = 10;
-const LARGE_PORT_H = 12;
-const LARGE_PORT_GAP = 4;
-
 export function UbiquitiSVG({ width, height, name, productName }: Props) {
+  const midY = height / 2;
   const portCount = productName.toLowerCase().includes('poe') || productName.toLowerCase().includes('switch') ? 24 : 8;
   const isDenseSwitch = portCount > 12;
+
+  // Display dimensions
+  const displaySize = Math.min(height - 10, 34);
+  const displayX = 10;
+  const displayY = midY - displaySize / 2;
+
+  // Port dimensions
+  const portW = 10;
+  const portH = 7;
+  const portGapX = 2.5;
+  const portGapY = 2;
+
+  // Port block positioning
+  const portsPerRow = isDenseSwitch ? 12 : portCount;
+  const portRows = isDenseSwitch ? 2 : 1;
+  const portBlockW = portsPerRow * (portW + portGapX) - portGapX;
+  const portBlockStartX = isDenseSwitch
+    ? width / 2 - portBlockW / 2 + 20
+    : width - portBlockW - 40;
+  const portBlockStartY = midY - (portRows * (portH + portGapY) - portGapY) / 2;
+
+  // SFP+ ports (right of RJ45 block)
+  const sfpX = portBlockStartX + portBlockW + 10;
+  const sfpW = 13;
+  const sfpH = portRows * (portH + portGapY) - portGapY;
+
+  // Model label
+  const labelParts = productName.replace(/ubiquiti\s*/i, '').trim();
 
   return (
     <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
       <title>{name}</title>
-      <rect x="0" y="0" width={width} height={height} fill="#2a3a5a" />
-      {/* Status LED */}
-      <circle cx="16" cy={height / 2} r="3" fill="#4af" />
-      {/* Brand */}
-      <text x="36" y={height / 2 + 3} fill="#8ab" fontSize="8" fontFamily="system-ui" fontWeight="600">
-        UBIQUITI
+
+      {/* Silver chassis */}
+      <rect x="0" y="0" width={width} height={height} rx="1" fill="#d4d4d4" />
+      <line x1="0" y1="1" x2={width} y2="1" stroke="#b0b0b0" strokeWidth="0.5" />
+      <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="#aaa" strokeWidth="0.5" />
+
+      {/* Horizontal vent slits (top area) */}
+      {[0.22, 0.30].map((pct, i) => (
+        <line
+          key={i}
+          x1={displayX + displaySize + 16}
+          y1={height * pct}
+          x2={portBlockStartX - 10}
+          y2={height * pct}
+          stroke="#bbb"
+          strokeWidth="0.7"
+        />
+      ))}
+
+      {/* Square LED display */}
+      <UnifiDisplay x={displayX} y={displayY} size={displaySize} />
+
+      {/* Model label below display */}
+      <text x={displayX + displaySize / 2} y={displayY + displaySize + 9} fill="#888" fontSize="4.5" fontFamily="system-ui" fontWeight="500" textAnchor="middle">
+        {labelParts}
       </text>
-      <text x="110" y={height / 2 + 3} fill="#6a8aaa" fontSize="7" fontFamily="system-ui">
-        {name}
+
+      {/* RJ45 ports */}
+      {Array.from({ length: portCount }, (_, i) => {
+        const col = i % portsPerRow;
+        const row = Math.floor(i / portsPerRow);
+        const x = portBlockStartX + col * (portW + portGapX);
+        const y = portBlockStartY + row * (portH + portGapY);
+        const isEven = i % 2 === 0;
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={portW} height={portH} rx="1" fill="#222" stroke="#444" strokeWidth="0.5" />
+            {/* Alternating green/amber LEDs */}
+            <circle cx={x + 3} cy={y + portH + 2} r="0.7" fill={isEven ? "#e8a020" : "#5a5"} />
+            <circle cx={x + portW - 3} cy={y + portH + 2} r="0.7" fill="#5a5" />
+          </g>
+        );
+      })}
+
+      {/* SFP+ ports */}
+      {[0, 1].map((i) => (
+        <rect
+          key={`sfp${i}`}
+          x={sfpX + i * (sfpW + 3)}
+          y={midY - sfpH / 2}
+          width={sfpW}
+          height={sfpH}
+          rx="1"
+          fill="#222"
+          stroke="#444"
+          strokeWidth="0.5"
+        />
+      ))}
+
+      {/* Reset button */}
+      <circle cx={width - 14} cy={midY} r="2" fill="#ccc" stroke="#999" strokeWidth="0.5" />
+      <text x={width - 14} y={midY + 8} fill="#999" fontSize="3.5" fontFamily="system-ui" textAnchor="middle">
+        RESET
       </text>
-      {/* Ports */}
-      {isDenseSwitch ? (
-        <g transform={`translate(${width / 2}, ${(height - (2 * (PORT_H + PORT_GAP_Y) - PORT_GAP_Y)) / 2})`}>
-          {Array.from({ length: portCount }, (_, i) => {
-            const row = Math.floor(i / 12);
-            const col = i % 12;
-            return (
-              <rect
-                key={i}
-                x={col * (PORT_W + PORT_GAP_X)}
-                y={row * (PORT_H + PORT_GAP_Y)}
-                width={PORT_W}
-                height={PORT_H}
-                fill="#1a2a3a"
-                stroke="#4a6a9a"
-                strokeWidth="0.3"
-              />
-            );
-          })}
-        </g>
-      ) : (
-        <g transform={`translate(${width - portCount * (LARGE_PORT_W + LARGE_PORT_GAP) - 10}, ${(height - LARGE_PORT_H) / 2})`}>
-          {Array.from({ length: portCount }, (_, i) => (
-            <rect
-              key={i}
-              x={i * (LARGE_PORT_W + LARGE_PORT_GAP)}
-              y="0"
-              width={LARGE_PORT_W}
-              height={LARGE_PORT_H}
-              rx="1"
-              fill="#1a2a3a"
-              stroke="#4a6a9a"
-              strokeWidth="0.5"
-            />
-          ))}
-        </g>
-      )}
     </svg>
   );
 }
