@@ -28,7 +28,7 @@ function migrateData(data: AppData): AppData {
       const components = { ...(data.components || {}) };
       let hasSystemIdsToConvert = false;
       for (const comp of Object.values(components)) {
-        const c = comp as Record<string, unknown>;
+        const c = comp as unknown as Record<string, unknown>;
         if (Array.isArray(c.systemIds)) {
           hasSystemIdsToConvert = true;
           break;
@@ -74,7 +74,7 @@ function migrateData(data: AppData): AppData {
   // Second migration pass: convert any remaining systemIds arrays to systemId
   const migratedComponents: Record<string, Component> = {};
   for (const [id, comp] of Object.entries(components)) {
-    const c = comp as Record<string, unknown>;
+    const c = comp as unknown as Record<string, unknown>;
     if (Array.isArray(c.systemIds)) {
       migratedComponents[id] = {
         ...comp,

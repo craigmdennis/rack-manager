@@ -73,7 +73,7 @@ export function AggregatedRequirements({ deviceId }: Props) {
   const device = devices[deviceId];
   if (!device?.system) return null;
   const assignedGames = Object.values(games).filter((g) => g.systemIds.includes(deviceId));
-  const assignedComponents = Object.values(components).filter((c) => c.systemIds.includes(deviceId));
+  const assignedComponents = Object.values(components).filter((c) => c.systemId === deviceId);
   const requirements = computeAggregatedRequirements(assignedGames, assignedComponents);
   if (requirements.length === 0) return null;
 

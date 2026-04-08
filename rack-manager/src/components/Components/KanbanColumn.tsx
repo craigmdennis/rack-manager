@@ -1,0 +1,130 @@
+import { useDroppable } from '@dnd-kit/react';
+import type { Component } from '../../types';
+import { ComponentCard } from './ComponentCard';
+import { getComponentTypeIcon } from './component-icons';
+
+interface Props {
+  columnId: string;
+  title: string;
+  status?: string;
+  components: Component[];
+  onSelectComponent: (id: string) => void;
+  onDuplicateComponent: (id: string) => void;
+  onAddComponent: () => void;
+}
+
+export function KanbanColumn({
+  columnId,
+  title,
+  status,
+  components,
+  onSelectComponent,
+  onDuplicateComponent,
+  onAddComponent,
+}: Props) {
+  const { ref, isDropTarget } = useDroppable({
+    id: columnId,
+    type: 'column',
+  });
+
+  // Group components by type
+  const grouped: Record<string, Component[]> = {};
+  for (const comp of components) {
+    const type = comp.type || 'Other';
+    if (!grouped[type]) grouped[type] = [];
+    grouped[type].push(comp);
+  }
+  const sortedTypes = Object.keys(grouped).sort();
+
+  // Sort components alphabetically within each type
+  for (const type of sortedTypes) {
+    grouped[type].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // Cost calculations
+  const totalCost = components.reduce((sum, c) => sum + (c.priceSek || 0), 0);
+  const unpurchasedCost = components
+    .filter((c) => !c.owned)
+    .reduce((sum, c) => sum + (c.priceSek || 0), 0);
+
+  const statusClass = status === 'active'
+    ? 'bg-status-green-bg text-status-green-text'
+    : status === 'planning'
+      ? 'bg-status-amber-bg text-status-amber-text'
+      : status === 'retired'
+        ? 'bg-status-grey-bg text-status-grey-text'
+        : '';
+
+  return (
+    <div
+      ref={ref}
+      className={`flex flex-col w-60 shrink-0 bg-bg-secondary rounded-xl border transition-colors ${
+        isDropTarget ? 'border-accent' : 'border-border-secondary'
+      }`}
+    >
+      {/* Header */}
+      <div className="px-3 pt-3 pb-2 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-text-primary truncate">{title}</span>
+          {status && (
+            <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium shrink-0 ${statusClass}`}>
+              {status}
+            </span>
+          )}
+          <span className="text-[10px] text-text-faint ml-auto shrink-0">{components.length}</span>
+        </div>
+        {totalCost > 0 && (
+          <div className="flex gap-3 text-[10px]">
+            <span>
+              <span className="text-text-muted">Total </span>
+              <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
+            </span>
+            {unpurchasedCost > 0 && (
+              <span>
+                <span className="text-text-muted">Need </span>
+                <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Card list */}
+      <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-3 min-h-[100px]">
+        {sortedTypes.map((type) => (
+          <div key={type}>
+            <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-text-muted mb-1.5 px-1">
+              <span className="shrink-0">{getComponentTypeIcon(type)}</span>
+              {type}
+            </div>
+            <div className="space-y-1.5">
+              {grouped[type].map((comp) => (
+                <ComponentCard
+                  key={comp.id}
+                  component={comp}
+                  onClick={() => onSelectComponent(comp.id)}
+                  onDuplicate={() => onDuplicateComponent(comp.id)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+        {components.length === 0 && (
+          <div className="flex items-center justify-center h-full text-[11px] text-text-faint">
+            No components
+          </div>
+        )}
+      </div>
+
+      {/* Add button */}
+      <div className="px-2 pb-2">
+        <button
+          className="w-full py-2 bg-transparent border border-dashed border-border-dashed rounded-lg text-text-muted text-[11px] hover:border-accent hover:text-accent transition-colors"
+          onClick={onAddComponent}
+        >
+          + Add Component
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -9,7 +9,7 @@ interface Props {
 }
 
 export function SystemTab({ deviceId }: Props) {
-  const { devices, games, components, unassignGame, assignGame, unassignComponent, assignComponent, selectComponent } = useStore();
+  const { devices, games, components, unassignGame, assignGame, moveComponent, selectComponent } = useStore();
   const device = devices[deviceId];
   const [showGameAssigner, setShowGameAssigner] = useState(false);
   const [showComponentAssigner, setShowComponentAssigner] = useState(false);
@@ -19,8 +19,8 @@ export function SystemTab({ deviceId }: Props) {
   const assignedGames = Object.values(games).filter((g) => g.systemIds.includes(deviceId));
   const unassignedGames = Object.values(games).filter((g) => !g.systemIds.includes(deviceId));
 
-  const assignedComponents = Object.values(components).filter((c) => c.systemIds.includes(deviceId));
-  const unassignedComponents = Object.values(components).filter((c) => !c.systemIds.includes(deviceId));
+  const assignedComponents = Object.values(components).filter((c) => c.systemId === deviceId);
+  const unassignedComponents = Object.values(components).filter((c) => c.systemId !== deviceId);
 
   // Group assigned components by type
   const groupedComponents: Record<string, typeof assignedComponents> = {};
@@ -66,7 +66,7 @@ export function SystemTab({ deviceId }: Props) {
                 <button
                   className="bg-transparent border-none text-text-faint text-lg px-1 leading-none hover:text-status-red-text transition-colors shrink-0"
                   aria-label={`Remove ${comp.name} from this system`}
-                  onClick={(e) => { e.stopPropagation(); unassignComponent(comp.id, deviceId); }}
+                  onClick={(e) => { e.stopPropagation(); moveComponent(comp.id, null); }}
                 ><RemoveIcon /></button>
               </div>
             ))}
@@ -101,7 +101,7 @@ export function SystemTab({ deviceId }: Props) {
           {showComponentAssigner && (
             <div className="bg-bg-card border border-border-primary rounded-lg mb-5 -mt-4 shadow-md overflow-hidden" role="listbox" aria-label="Available components">
               {unassignedComponents.map((comp) => (
-                <div key={comp.id} role="option" tabIndex={0} aria-selected={false} className="px-3 py-2.5 text-xs cursor-pointer border-b border-border-secondary last:border-b-0 hover:bg-bg-secondary hover:text-accent transition-colors flex items-center justify-between" onClick={() => { assignComponent(comp.id, deviceId); setShowComponentAssigner(false); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); assignComponent(comp.id, deviceId); setShowComponentAssigner(false); } }}>
+                <div key={comp.id} role="option" tabIndex={0} aria-selected={false} className="px-3 py-2.5 text-xs cursor-pointer border-b border-border-secondary last:border-b-0 hover:bg-bg-secondary hover:text-accent transition-colors flex items-center justify-between" onClick={() => { moveComponent(comp.id, deviceId); setShowComponentAssigner(false); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moveComponent(comp.id, deviceId); setShowComponentAssigner(false); } }}>
                   <span>{comp.name}</span>
                   <span className="text-[10px] text-text-muted">{comp.type}</span>
                 </div>

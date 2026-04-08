@@ -2,16 +2,17 @@ import { useState, useEffect } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { getComponentTypeIcon } from './component-icons';
-import { CloseIcon, RemoveIcon } from '../icons';
+import { CloseIcon } from '../icons';
 
 export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedComponentId = useStore((s) => s.selectedComponentId);
   const selectComponent = useStore((s) => s.selectComponent);
   const creatingComponent = useStore((s) => s.creatingComponent);
+  const creatingComponentSystemId = useStore((s) => s.creatingComponentSystemId);
   const stopCreating = useStore((s) => s.stopCreating);
   const components = useStore((s) => s.components);
   const devices = useStore((s) => s.devices);
-  const { addComponent, updateComponent, removeComponent, assignComponent, unassignComponent } = useStore();
+  const { addComponent, updateComponent, removeComponent } = useStore();
 
   const component = selectedComponentId ? components[selectedComponentId] : null;
   const isOpen = !!selectedComponentId || creatingComponent;
@@ -21,10 +22,10 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
   const [type, setType] = useState('');
   const [priceSek, setPriceSek] = useState('');
   const [owned, setOwned] = useState(false);
-  const [showAssigner, setShowAssigner] = useState(false);
+  const [systemId, setSystemId] = useState<string | null>(null);
 
-  // Collect existing types for autocomplete
   const existingTypes = [...new Set(Object.values(components).map((c) => c.type).filter(Boolean))].sort();
+  const allSystems = Object.values(devices).filter((d) => d.type === 'system');
 
   useEffect(() => {
     if (selectedComponentId) {
@@ -34,8 +35,8 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
         setType(c.type);
         setPriceSek(c.priceSek?.toString() || '');
         setOwned(c.owned);
+        setSystemId(c.systemId);
         setEditing(false);
-        setShowAssigner(false);
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,10 +48,10 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
       setType('');
       setPriceSek('');
       setOwned(false);
+      setSystemId(creatingComponentSystemId);
       setEditing(true);
-      setShowAssigner(false);
     }
-  }, [creatingComponent]);
+  }, [creatingComponent, creatingComponentSystemId]);
 
   function handleSave() {
     if (!name.trim()) return;
@@ -60,11 +61,12 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
       type: type.trim() || 'Other',
       priceSek: priceSek ? parseInt(priceSek, 10) : null,
       owned,
+      systemId,
     };
 
     if (creatingComponent) {
       const id = `comp-${Date.now()}`;
-      addComponent({ id, systemIds: [], ...componentData });
+      addComponent({ id, ...componentData });
       stopCreating();
       selectComponent(id);
       return;
@@ -90,14 +92,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
     }
   }
 
-  const assignedSystems = component
-    ? component.systemIds.map((id) => devices[id]).filter(Boolean)
-    : [];
-
-  const allSystems = Object.values(devices).filter((d) => d.type === 'system');
-  const unassignedSystems = component
-    ? allSystems.filter((d) => !component.systemIds.includes(d.id))
-    : allSystems;
+  const assignedDevice = component?.systemId ? devices[component.systemId] : null;
 
   const inputCls = "w-full px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent";
   const labelCls = "block text-[10px] uppercase tracking-wide text-text-muted mb-0.5";
@@ -136,7 +131,6 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-text-muted">{getComponentTypeIcon(component.type)}</span>
                     <span className="text-[11px] text-text-muted">{component.type}</span>
-                    <span className={`w-2 h-2 rounded-full ${component.owned ? 'bg-green-500' : 'bg-gray-400'}`} />
                   </div>
                 )}
               </div>
@@ -159,9 +153,22 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                         </datalist>
                       </div>
                       <div><label className={labelCls}>Price (SEK)</label><input type="number" value={priceSek} onChange={(e) => setPriceSek(e.target.value)} className={inputCls} placeholder="Optional" /></div>
+                      <div>
+                        <label className={labelCls}>System</label>
+                        <select
+                          value={systemId || ''}
+                          onChange={(e) => setSystemId(e.target.value || null)}
+                          className={inputCls}
+                        >
+                          <option value="">Unassigned</option>
+                          {allSystems.map((d) => (
+                            <option key={d.id} value={d.id}>{d.name}</option>
+                          ))}
+                        </select>
+                      </div>
                       <div className="flex items-center gap-2">
                         <input type="checkbox" id="comp-owned" checked={owned} onChange={(e) => setOwned(e.target.checked)} className="accent-accent" />
-                        <label htmlFor="comp-owned" className="text-xs text-text-primary cursor-pointer">Owned</label>
+                        <label htmlFor="comp-owned" className="text-xs text-text-primary cursor-pointer">Purchased</label>
                       </div>
                       <div className="flex gap-2 justify-end pt-2">
                         {creatingComponent ? (
@@ -188,52 +195,16 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                           <span className="text-[11px] text-text-primary font-medium">{component.priceSek !== null ? `${component.priceSek.toLocaleString()} SEK` : '---'}</span>
                         </div>
                         <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                          <span className="text-[11px] text-text-muted">Owned</span>
-                          <span className={`text-[11px] font-medium ${component.owned ? 'text-status-green-text' : 'text-text-muted'}`}>{component.owned ? 'Yes' : 'No'}</span>
+                          <span className="text-[11px] text-text-muted">System</span>
+                          <span className="text-[11px] text-text-primary font-medium">
+                            {assignedDevice ? assignedDevice.name : 'Unassigned'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
+                          <span className="text-[11px] text-text-muted">Purchased</span>
+                          <span className={`text-[11px] font-medium ${component.owned ? 'text-status-green-text' : 'text-status-amber-text'}`}>{component.owned ? 'Yes' : 'No'}</span>
                         </div>
                       </div>
-
-                      {/* Assigned systems */}
-                      {assignedSystems.length > 0 && (
-                        <div>
-                          <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">Assigned Systems</div>
-                          <div className="space-y-1.5">
-                            {assignedSystems.map((device) => (
-                              <div key={device.id} className="flex items-center justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                                <div>
-                                  <span className="text-xs font-medium text-text-primary">{device.name}</span>
-                                  {device.system && (
-                                    <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] font-medium ${
-                                      device.system.status === 'active' ? 'bg-status-green-bg text-status-green-text' :
-                                      device.system.status === 'planning' ? 'bg-status-amber-bg text-status-amber-text' :
-                                      'bg-status-grey-bg text-status-grey-text'
-                                    }`}>{device.system.status}</span>
-                                  )}
-                                </div>
-                                <button
-                                  className="bg-transparent border-none text-text-faint text-lg px-1 leading-none hover:text-status-red-text transition-colors"
-                                  aria-label={`Remove from ${device.name}`}
-                                  onClick={() => unassignComponent(component.id, device.id)}
-                                ><RemoveIcon /></button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Assign to system */}
-                      {unassignedSystems.length > 0 && (
-                        <>
-                          <button className="w-full py-2 bg-transparent border border-dashed border-border-dashed rounded-lg text-text-muted text-[11px] hover:border-accent hover:text-accent transition-colors" aria-expanded={showAssigner} onClick={() => setShowAssigner(!showAssigner)}>+ Assign to System</button>
-                          {showAssigner && (
-                            <div className="bg-bg-card border border-border-primary rounded-lg mt-1.5 shadow-md overflow-hidden" role="listbox" aria-label="Available systems">
-                              {unassignedSystems.map((device) => (
-                                <div key={device.id} role="option" tabIndex={0} aria-selected={false} className="px-3 py-2.5 text-xs cursor-pointer border-b border-border-secondary last:border-b-0 hover:bg-bg-secondary hover:text-accent transition-colors" onClick={() => { assignComponent(component.id, device.id); setShowAssigner(false); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); assignComponent(component.id, device.id); setShowAssigner(false); } }}>{device.name}</div>
-                              ))}
-                            </div>
-                          )}
-                        </>
-                      )}
 
                       <div className="flex gap-2 pt-2">
                         <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
