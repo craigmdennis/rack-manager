@@ -24,8 +24,8 @@ export function ComponentCard({ component, onClick, onDuplicate }: Props) {
   return (
     <div
       ref={ref}
-      className={`flex flex-col gap-2 px-4 py-3.5 bg-bg-card border border-border-primary rounded-xl cursor-pointer transition-all hover:border-accent hover:shadow-sm ${
-        isDragging ? 'opacity-50 scale-105 shadow-md' : ''
+      className={`flex flex-col gap-2 px-4 py-3.5 bg-bg-card border border-border-primary rounded-xl cursor-pointer transition-colors hover:border-accent hover:shadow-sm ${
+        isDragging ? 'opacity-50 shadow-md' : ''
       }`}
       onClick={isDragging ? undefined : onClick}
       onKeyDown={handleKeyDown}
