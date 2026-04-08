@@ -62,8 +62,8 @@ export function KanbanColumn({
         isDropTarget ? 'border-accent' : 'border-border-secondary'
       }`}
     >
-      {/* Header */}
-      <div className="px-3 pt-3 pb-2 space-y-1.5">
+      {/* Header — fixed height so card lists align across columns */}
+      <div className="px-3 pt-3 pb-2 space-y-1.5 h-[72px] shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-text-primary truncate">{title}</span>
           {status && (
