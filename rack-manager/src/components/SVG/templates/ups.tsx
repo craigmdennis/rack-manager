@@ -14,7 +14,7 @@ export function UpsSVG({ width, height, name }: Props) {
       <rect x="0" y="0" width={width} height={height} fill="#1a1a1a" />
 
       {/* APC logo area */}
-      <rect x="10" y={height / 2 - 16} width="60" height="32" rx="2" fill="#222" stroke="#444" strokeWidth="0.5" />
+      <rect x="10" y={height / 2 - 16} width="60" height="32" rx="2" fill="#222" stroke="#555" strokeWidth="0.7" />
       <text x="40" y={height / 2 - 2} fill="#c44" fontSize="11" fontFamily="system-ui" fontWeight="700" textAnchor="middle">
         APC
       </text>
@@ -33,14 +33,14 @@ export function UpsSVG({ width, height, name }: Props) {
             height="20"
             rx="1"
             fill={i < activeBars ? '#4a4' : '#333'}
-            stroke={i < activeBars ? '#5a5' : '#555'}
-            strokeWidth="0.5"
+            stroke={i < activeBars ? '#6b6' : '#666'}
+            strokeWidth="0.7"
           />
         ))}
       </g>
 
       {/* LCD display */}
-      <rect x="170" y={height / 2 - 14} width="80" height="28" rx="2" fill="#0a1a0a" stroke="#444" strokeWidth="0.5" />
+      <rect x="170" y={height / 2 - 14} width="80" height="28" rx="2" fill="#0a1a0a" stroke="#555" strokeWidth="0.7" />
       <text x="210" y={height / 2 + 4} fill="#4a4" fontSize="8" fontFamily="monospace" textAnchor="middle">
         230V 50Hz
       </text>

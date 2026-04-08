@@ -15,7 +15,7 @@ export function FallbackSVG({ width, height, name, productName }: Props) {
       {/* Subtle ventilation pattern */}
       <g transform={`translate(${width - 40}, ${(height - ventLines * 4) / 2})`}>
         {Array.from({ length: ventLines }, (_, i) => (
-          <line key={i} x1="0" y1={i * 4} x2="30" y2={i * 4} stroke="#383838" strokeWidth="0.5" />
+          <line key={i} x1="0" y1={i * 4} x2="30" y2={i * 4} stroke="#484848" strokeWidth="0.7" />
         ))}
       </g>
       {/* Product name */}

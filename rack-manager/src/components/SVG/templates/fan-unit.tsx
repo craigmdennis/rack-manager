@@ -18,8 +18,8 @@ export function FanUnitSVG({ width, height, name }: Props) {
         const cy = height / 2;
         return (
           <g key={i}>
-            <circle cx={cx} cy={cy} r={fanRadius} fill="none" stroke="#bbb" strokeWidth="1" />
-            <circle cx={cx} cy={cy} r={fanRadius / 2} fill="none" stroke="#ccc" strokeWidth="0.5" />
+            <circle cx={cx} cy={cy} r={fanRadius} fill="none" stroke="#aaa" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={fanRadius / 2} fill="none" stroke="#bbb" strokeWidth="0.7" />
           </g>
         );
       })}
