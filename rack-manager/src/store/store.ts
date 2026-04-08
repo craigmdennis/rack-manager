@@ -130,12 +130,17 @@ function loadData(): AppData {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
     try {
-      return migrateData(JSON.parse(stored) as AppData);
+      const data = migrateData(JSON.parse(stored) as AppData);
+      // Persist migrated data so migrations don't re-run on every reload
+      saveData(data);
+      return data;
     } catch {
       // Fall through to initial data
     }
   }
-  return migrateData(initialData as AppData);
+  const data = migrateData(initialData as AppData);
+  saveData(data);
+  return data;
 }
 
 function saveData(data: AppData) {
