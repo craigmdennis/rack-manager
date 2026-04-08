@@ -3,6 +3,7 @@ import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { DeviceSVG } from '../SVG/generator';
 import { CloseIcon } from '../icons';
+import DOMPurify from 'dompurify';
 
 export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedGameId = useStore((s) => s.selectedGameId);
@@ -21,12 +22,8 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
   const [resolution, setResolution] = useState('');
   const [storageGb, setStorageGb] = useState('');
   const [coverArt, setCoverArt] = useState('');
-  const [minGpu, setMinGpu] = useState('');
-  const [recGpu, setRecGpu] = useState('');
-  const [minCpu, setMinCpu] = useState('');
-  const [recCpu, setRecCpu] = useState('');
-  const [minRam, setMinRam] = useState('');
-  const [recRam, setRecRam] = useState('');
+  const [steamAppId, setSteamAppId] = useState<number | null>(null);
+  const [requirementsHtml, setRequirementsHtml] = useState<{ minimum: string | null; recommended: string | null } | null>(null);
   const [posterLoading, setPosterLoading] = useState(false);
   const [posterPreview, setPosterPreview] = useState<string | null>(null);
 
@@ -38,12 +35,8 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
         setResolution(g.resolution);
         setStorageGb(g.storageGb?.toString() || '');
         setCoverArt(g.coverArt || '');
-        setMinGpu(g.requirements.minGpu);
-        setRecGpu(g.requirements.recGpu);
-        setMinCpu(g.requirements.minCpu);
-        setRecCpu(g.requirements.recCpu);
-        setMinRam(g.requirements.minRam?.toString() || '');
-        setRecRam(g.requirements.recRam?.toString() || '');
+        setSteamAppId(g.steamAppId);
+        setRequirementsHtml(g.requirementsHtml);
         setEditing(false);
         setPosterPreview(g.coverArt || null);
       }
@@ -58,12 +51,8 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
       setResolution('1440p');
       setStorageGb('');
       setCoverArt('');
-      setMinGpu('');
-      setRecGpu('');
-      setMinCpu('');
-      setRecCpu('');
-      setMinRam('');
-      setRecRam('');
+      setSteamAppId(null);
+      setRequirementsHtml(null);
       setEditing(true);
       setPosterPreview(null);
     }
@@ -90,6 +79,8 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
         if (data && data.coverUrl) {
           setCoverArt(data.coverUrl);
           setPosterPreview(data.coverUrl);
+          setSteamAppId(data.appId ?? null);
+          setRequirementsHtml(data.requirementsHtml ?? null);
         } else {
           setPosterPreview(null);
         }
@@ -118,13 +109,10 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
     const gameData = {
       name: name.trim(),
       coverArt: coverArt.trim() || null,
+      steamAppId,
       resolution,
       storageGb: storageGb ? parseInt(storageGb, 10) : null,
-      requirements: {
-        minGpu, recGpu, minCpu, recCpu,
-        minRam: minRam ? parseInt(minRam, 10) : 0,
-        recRam: recRam ? parseInt(recRam, 10) : 0,
-      },
+      requirementsHtml,
     };
 
     if (creatingGame) {
@@ -246,19 +234,17 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                         <div className="flex-1"><label className={labelCls}>Resolution</label><input value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>
                         <div className="flex-1"><label className={labelCls}>Storage (GB)</label><input type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>
                       </div>
-                      <div className="text-[10px] uppercase tracking-widest text-text-muted mt-1">Requirements</div>
-                      <div className="flex gap-2">
-                        <div className="flex-1"><label className={labelCls}>Min GPU</label><input value={minGpu} onChange={(e) => setMinGpu(e.target.value)} className={inputCls} /></div>
-                        <div className="flex-1"><label className={labelCls}>Rec GPU</label><input value={recGpu} onChange={(e) => setRecGpu(e.target.value)} className={inputCls} /></div>
-                      </div>
-                      <div className="flex gap-2">
-                        <div className="flex-1"><label className={labelCls}>Min CPU</label><input value={minCpu} onChange={(e) => setMinCpu(e.target.value)} className={inputCls} /></div>
-                        <div className="flex-1"><label className={labelCls}>Rec CPU</label><input value={recCpu} onChange={(e) => setRecCpu(e.target.value)} className={inputCls} /></div>
-                      </div>
-                      <div className="flex gap-2">
-                        <div className="flex-1"><label className={labelCls}>Min RAM (GB)</label><input type="number" value={minRam} onChange={(e) => setMinRam(e.target.value)} className={inputCls} /></div>
-                        <div className="flex-1"><label className={labelCls}>Rec RAM (GB)</label><input type="number" value={recRam} onChange={(e) => setRecRam(e.target.value)} className={inputCls} /></div>
-                      </div>
+                      {requirementsHtml && (requirementsHtml.minimum || requirementsHtml.recommended) && (
+                        <div>
+                          <div className="text-[10px] uppercase tracking-widest text-text-muted mt-1 mb-1">Requirements (from Steam)</div>
+                          {/* Steam HTML is sanitized with DOMPurify before rendering to prevent XSS */}
+                          <div className="text-[11px] text-text-secondary bg-bg-secondary rounded-lg p-2 max-h-40 overflow-y-auto steam-requirements"
+                            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(
+                              (requirementsHtml.recommended || requirementsHtml.minimum) ?? ''
+                            ) }}
+                          />
+                        </div>
+                      )}
                       <div className="flex gap-2 justify-end pt-2">
                         {creatingGame ? (
                           <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
@@ -287,30 +273,28 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                         )}
                       </div>
 
-                      {/* Requirements */}
-                      {(game.requirements.minGpu || game.requirements.recGpu || game.requirements.minCpu || game.requirements.recCpu) && (
+                      {/* Requirements from Steam */}
+                      {game.requirementsHtml && (game.requirementsHtml.minimum || game.requirementsHtml.recommended) && (
                         <div>
                           <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">Requirements</div>
-                          <div className="space-y-1.5">
-                            {game.requirements.recGpu && (
-                              <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                                <span className="text-[11px] text-text-muted">GPU</span>
-                                <span className="text-[11px] text-text-primary font-medium">{game.requirements.recGpu}</span>
-                              </div>
-                            )}
-                            {game.requirements.recCpu && (
-                              <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                                <span className="text-[11px] text-text-muted">CPU</span>
-                                <span className="text-[11px] text-text-primary font-medium">{game.requirements.recCpu}</span>
-                              </div>
-                            )}
-                            {game.requirements.recRam > 0 && (
-                              <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                                <span className="text-[11px] text-text-muted">RAM</span>
-                                <span className="text-[11px] text-text-primary font-medium">{game.requirements.recRam} GB</span>
-                              </div>
-                            )}
-                          </div>
+                          {game.requirementsHtml.minimum && (
+                            <div className="mb-3">
+                              <div className="text-[10px] uppercase tracking-wide text-text-muted mb-1">Minimum</div>
+                              {/* Steam HTML is sanitized with DOMPurify before rendering to prevent XSS */}
+                              <div className="text-[11px] text-text-primary bg-bg-secondary rounded-lg p-3 steam-requirements"
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(game.requirementsHtml.minimum) }}
+                              />
+                            </div>
+                          )}
+                          {game.requirementsHtml.recommended && (
+                            <div>
+                              <div className="text-[10px] uppercase tracking-wide text-text-muted mb-1">Recommended</div>
+                              {/* Steam HTML is sanitized with DOMPurify before rendering to prevent XSS */}
+                              <div className="text-[11px] text-text-primary bg-bg-secondary rounded-lg p-3 steam-requirements"
+                                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(game.requirementsHtml.recommended) }}
+                              />
+                            </div>
+                          )}
                         </div>
                       )}
 
