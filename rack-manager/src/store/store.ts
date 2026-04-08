@@ -23,7 +23,19 @@ function migrateData(data: AppData): AppData {
         }
       }
     }
-    if (!needsMigration) return data;
+    if (!needsMigration) {
+      // Second migration pass: convert any remaining systemIds arrays to systemId
+      const components = { ...(data.components || {}) };
+      let hasSystemIdsToConvert = false;
+      for (const comp of Object.values(components)) {
+        const c = comp as Record<string, unknown>;
+        if (Array.isArray(c.systemIds)) {
+          hasSystemIdsToConvert = true;
+          break;
+        }
+      }
+      if (!hasSystemIdsToConvert) return data;
+    }
   }
 
   const components: Record<string, Component> = { ...(data.components || {}) };
@@ -42,7 +54,7 @@ function migrateData(data: AppData): AppData {
             type: COMPONENT_TYPE_LABELS[key] || key,
             priceSek: null,
             owned: (sys.status as string) === 'active',
-            systemIds: [deviceId],
+            systemId: deviceId,
           };
         }
       }
@@ -59,7 +71,21 @@ function migrateData(data: AppData): AppData {
     }
   }
 
-  return { rack: data.rack, devices, games: data.games, components };
+  // Second migration pass: convert any remaining systemIds arrays to systemId
+  const migratedComponents: Record<string, Component> = {};
+  for (const [id, comp] of Object.entries(components)) {
+    const c = comp as Record<string, unknown>;
+    if (Array.isArray(c.systemIds)) {
+      migratedComponents[id] = {
+        ...comp,
+        systemId: c.systemIds.length > 0 ? (c.systemIds[0] as string) : null,
+      };
+    } else {
+      migratedComponents[id] = comp;
+    }
+  }
+
+  return { rack: data.rack, devices, games: data.games, components: migratedComponents };
 }
 
 function loadData(): AppData {
@@ -111,6 +137,7 @@ interface AppStore extends AppData {
   creatingGame: boolean;
   creatingComponent: boolean;
   creatingAtU: number | null;
+  creatingComponentSystemId: string | null;
 
   selectDevice: (id: string | null) => void;
   selectGame: (id: string | null) => void;
@@ -126,7 +153,7 @@ interface AppStore extends AppData {
   // Creating
   startCreatingDevice: (atU?: number) => void;
   startCreatingGame: () => void;
-  startCreatingComponent: () => void;
+  startCreatingComponent: (systemId?: string) => void;
   stopCreating: () => void;
 
   // Games
@@ -141,8 +168,7 @@ interface AppStore extends AppData {
   updateComponent: (id: string, updates: Partial<Component>) => void;
   removeComponent: (id: string) => void;
   duplicateComponent: (id: string) => string | null;
-  assignComponent: (componentId: string, systemId: string) => void;
-  unassignComponent: (componentId: string, systemId: string) => void;
+  moveComponent: (componentId: string, systemId: string | null) => void;
 
   // Data management
   exportData: () => string;
@@ -172,6 +198,7 @@ export const useStore = create<AppStore>((set, get) => {
     creatingGame: false,
     creatingComponent: false,
     creatingAtU: null,
+    creatingComponentSystemId: null,
 
     selectDevice: (id) => set({ selectedDeviceId: id, activeTab: 'system' }),
     selectGame: (id) => set({ selectedGameId: id }),
@@ -219,8 +246,8 @@ export const useStore = create<AppStore>((set, get) => {
         }
         const components = { ...state.components };
         for (const [cid, comp] of Object.entries(components)) {
-          if (comp.systemIds.includes(id)) {
-            components[cid] = { ...comp, systemIds: comp.systemIds.filter((s) => s !== id) };
+          if (comp.systemId === id) {
+            components[cid] = { ...comp, systemId: null };
           }
         }
         const next = {
@@ -268,17 +295,18 @@ export const useStore = create<AppStore>((set, get) => {
       selectedComponentId: null,
     }),
 
-    startCreatingComponent: () => set({
+    startCreatingComponent: (systemId?: string) => set({
       creatingComponent: true,
       creatingDevice: false,
       creatingGame: false,
       creatingAtU: null,
+      creatingComponentSystemId: systemId ?? null,
       selectedDeviceId: null,
       selectedGameId: null,
       selectedComponentId: null,
     }),
 
-    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null }),
+    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null, creatingComponentSystemId: null }),
 
     addGame: (game) => {
       set((state) => {
@@ -379,7 +407,7 @@ export const useStore = create<AppStore>((set, get) => {
         ...source,
         id: newId,
         name: `${source.name} (copy)`,
-        systemIds: [],
+        systemId: null,
       };
       const components = { ...state.components, [newId]: clone };
       const next = { ...state, components };
@@ -388,27 +416,13 @@ export const useStore = create<AppStore>((set, get) => {
       return newId;
     },
 
-    assignComponent: (componentId, systemId) => {
-      set((state) => {
-        const component = state.components[componentId];
-        if (!component || component.systemIds.includes(systemId)) return state;
-        const components = {
-          ...state.components,
-          [componentId]: { ...component, systemIds: [...component.systemIds, systemId] },
-        };
-        const next = { ...state, components };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
-        return next;
-      });
-    },
-
-    unassignComponent: (componentId, systemId) => {
+    moveComponent: (componentId, systemId) => {
       set((state) => {
         const component = state.components[componentId];
         if (!component) return state;
         const components = {
           ...state.components,
-          [componentId]: { ...component, systemIds: component.systemIds.filter((s) => s !== systemId) },
+          [componentId]: { ...component, systemId },
         };
         const next = { ...state, components };
         saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
