@@ -123,7 +123,27 @@ function migrateData(data: AppData): AppData {
     }
   }
 
-  return { rack: data.rack, devices, games: data.games, components: migratedComponents };
+  // Migrate games: convert old structured requirements to new requirementsHtml format
+  const migratedGames: Record<string, Game> = {};
+  for (const [id, game] of Object.entries(data.games)) {
+    const g = game as unknown as Record<string, unknown>;
+    if ('requirements' in g && !('requirementsHtml' in g)) {
+      const { requirements: _, ...rest } = g;
+      migratedGames[id] = {
+        ...rest,
+        steamAppId: (g.steamAppId as number) ?? null,
+        requirementsHtml: null,
+      } as Game;
+    } else {
+      migratedGames[id] = {
+        ...game,
+        steamAppId: game.steamAppId ?? null,
+        requirementsHtml: game.requirementsHtml ?? null,
+      };
+    }
+  }
+
+  return { rack: data.rack, devices, games: migratedGames, components: migratedComponents };
 }
 
 function loadData(): AppData {
@@ -138,7 +158,7 @@ function loadData(): AppData {
       // Fall through to initial data
     }
   }
-  const data = migrateData(initialData as AppData);
+  const data = migrateData(initialData as unknown as AppData);
   saveData(data);
   return data;
 }
@@ -218,16 +238,19 @@ interface AppStore extends AppData {
   importData: (json: string) => void;
   resetData: () => void;
   syncFromServer: () => Promise<void>;
+  backfillSteamRequirements: () => Promise<void>;
 }
 
 export const useStore = create<AppStore>((set, get) => {
   const initial = loadData();
 
-  // Hydrate from server on startup
+  // Hydrate from server on startup, then backfill Steam requirements
   loadFromServer().then((serverData) => {
     if (serverData) {
       set({ ...serverData });
     }
+  }).then(() => {
+    get().backfillSteamRequirements();
   });
 
   return {
@@ -489,7 +512,7 @@ export const useStore = create<AppStore>((set, get) => {
     },
 
     resetData: () => {
-      const data = migrateData(initialData as AppData);
+      const data = migrateData(initialData as unknown as AppData);
       saveData(data);
       set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
     },
@@ -498,6 +521,45 @@ export const useStore = create<AppStore>((set, get) => {
       const data = await loadFromServer();
       if (data) {
         set({ ...data });
+      }
+    },
+
+    backfillSteamRequirements: async () => {
+      const { games } = get();
+      const gamesToBackfill = Object.values(games).filter(
+        (g) => g.requirementsHtml === null && g.name.trim()
+      );
+      if (gamesToBackfill.length === 0) return;
+
+      try {
+        const res = await fetch('/api/steam-backfill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            gamesToBackfill.map((g) => ({ id: g.id, name: g.name, steamAppId: g.steamAppId }))
+          ),
+        });
+        if (!res.ok) return;
+        const results = await res.json() as { id: string; steamAppId: number; requirementsHtml: { minimum: string | null; recommended: string | null } }[];
+
+        set((state) => {
+          const updatedGames = { ...state.games };
+          for (const result of results) {
+            const existing = updatedGames[result.id];
+            if (existing) {
+              updatedGames[result.id] = {
+                ...existing,
+                steamAppId: result.steamAppId,
+                requirementsHtml: result.requirementsHtml,
+              };
+            }
+          }
+          const next = { ...state, games: updatedGames };
+          saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+          return { games: updatedGames };
+        });
+      } catch {
+        // Backfill failed silently
       }
     },
   };
