@@ -140,16 +140,6 @@ export function SystemTab({ deviceId }: Props) {
         </>
       )}
 
-      {device.system.peripherals.length > 0 && (
-        <>
-          <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2 mt-5">Peripherals</div>
-          <div className="flex flex-col gap-1.5">
-            {device.system.peripherals.map((p, i) => (
-              <div key={i} className="flex items-center px-3 py-2 bg-bg-secondary rounded-lg"><span className="text-xs text-text-primary">{p}</span></div>
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 }

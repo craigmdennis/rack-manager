@@ -33,7 +33,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
   const [editing, setEditing] = useState(false);
   const [systemUser, setSystemUser] = useState('');
   const [systemStatus, setSystemStatus] = useState<SystemStatus>('planning');
-  const [peripheralsText, setPeripheralsText] = useState('');
 
   // Sync form state when a different device is selected
   useEffect(() => {
@@ -47,7 +46,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
         setDeviceType(dev.type === 'system' ? 'utility' : dev.type);
         setSystemUser(dev.system?.user || '');
         setSystemStatus(dev.system?.status || 'planning');
-        setPeripheralsText(dev.system?.peripherals.join(', ') || '');
         setEditing(false);
         setActiveTab(dev.type === 'system' ? 'system' : 'device');
       }
@@ -65,7 +63,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
       setDeviceType('utility');
       setSystemUser('');
       setSystemStatus('planning');
-      setPeripheralsText('');
       setEditing(true);
       setActiveTab('device');
     }
@@ -109,7 +106,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
             ? {
                 user: systemUser.trim(),
                 status: systemStatus,
-                peripherals: peripheralsText.split(',').map((s) => s.trim()).filter(Boolean),
               }
             : null,
         },
@@ -131,7 +127,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
       updates.system = {
         user: systemUser.trim(),
         status: systemStatus,
-        peripherals: peripheralsText.split(',').map((s) => s.trim()).filter(Boolean),
       };
     } else {
       updates.system = null;
@@ -268,7 +263,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                                 <option value="retired">Retired</option>
                               </select>
                             </div>
-                            <div><label className={labelCls}>Peripherals</label><input value={peripheralsText} onChange={(e) => setPeripheralsText(e.target.value)} className={inputCls} placeholder="Comma-separated, e.g. Mouse, Keyboard" /></div>
                           </>
                         )}
                         <div className="flex gap-2 justify-end pt-2">
@@ -314,12 +308,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                                     'text-text-muted'
                                   }`}>{device.system.status}</span>
                                 </div>
-                                {device.system.peripherals.length > 0 && (
-                                  <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                                    <span className="text-[11px] text-text-muted">Peripherals</span>
-                                    <span className="text-[11px] text-text-primary font-medium text-right">{device.system.peripherals.join(', ')}</span>
-                                  </div>
-                                )}
                               </>
                             )}
                           </div>

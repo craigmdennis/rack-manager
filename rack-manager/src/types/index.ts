@@ -13,7 +13,6 @@ export interface Component {
 export interface SystemInfo {
   user: string;
   status: SystemStatus;
-  peripherals: string[];
 }
 
 export interface Device {

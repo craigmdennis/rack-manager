@@ -58,16 +58,54 @@ function migrateData(data: AppData): AppData {
           };
         }
       }
+      // Migrate peripherals to components
+      const peripherals = (sys.peripherals as string[]) || [];
+      for (let i = 0; i < peripherals.length; i++) {
+        const pId = `comp-${deviceId}-peripheral-${i}`;
+        components[pId] = {
+          id: pId,
+          name: peripherals[i],
+          type: 'Peripheral',
+          priceSek: null,
+          owned: (sys.status as string) === 'active',
+          systemId: deviceId,
+        };
+      }
       devices[deviceId] = {
         ...device,
         system: {
           user: (sys.user as string) || '',
           status: (sys.status as SystemStatus) || 'planning',
-          peripherals: (sys.peripherals as string[]) || [],
         },
       };
     } else {
-      devices[deviceId] = device;
+      // Migrate peripherals from devices that didn't need component migration
+      const sys2 = device.system as Record<string, unknown> | null;
+      if (sys2 && Array.isArray(sys2.peripherals) && (sys2.peripherals as string[]).length > 0) {
+        const peripherals = sys2.peripherals as string[];
+        for (let i = 0; i < peripherals.length; i++) {
+          const pId = `comp-${deviceId}-peripheral-${i}`;
+          if (!components[pId]) {
+            components[pId] = {
+              id: pId,
+              name: peripherals[i],
+              type: 'Peripheral',
+              priceSek: null,
+              owned: (sys2.status as string) === 'active',
+              systemId: deviceId,
+            };
+          }
+        }
+        devices[deviceId] = {
+          ...device,
+          system: {
+            user: (sys2.user as string) || '',
+            status: (sys2.status as SystemStatus) || 'planning',
+          },
+        };
+      } else {
+        devices[deviceId] = device;
+      }
     }
   }
 
