@@ -7,7 +7,7 @@ export interface Component {
   type: string;
   priceSek: number | null;
   owned: boolean;
-  systemIds: string[];
+  systemId: string | null;
 }
 
 export interface SystemInfo {
