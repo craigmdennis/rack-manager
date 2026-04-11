@@ -107,4 +107,65 @@ describe('computePreview', () => {
     )
     expect(result).toHaveLength(2)
   })
+
+  it('pushes overlapping device up', () => {
+    // sw at U3, srv at U4-U5, totalU=7
+    const slots2: RackSlot[] = [
+      { startU: 3, deviceId: 'sw' },
+      { startU: 4, deviceId: 'srv' },
+    ]
+    // Move srv to U3, pushing sw up to U2
+    const result = computePreview(slots2, devices, 7, 'srv', 3, 'up')
+    expect(result).not.toBeNull()
+    expect(result).toEqual(
+      expect.arrayContaining([
+        { startU: 2, deviceId: 'sw' },
+        { startU: 3, deviceId: 'srv' },
+      ]),
+    )
+    expect(result).toHaveLength(2)
+  })
+
+  it('cascades push through multiple devices', () => {
+    // sw at U1, srv at U2-U3, ups at U4-U5, totalU=7
+    const slots: RackSlot[] = [
+      { startU: 1, deviceId: 'sw' },
+      { startU: 2, deviceId: 'srv' },
+      { startU: 4, deviceId: 'ups' },
+    ]
+    // Move ups to U2, push down: srv pushed to U4
+    const result = computePreview(slots, devices, 7, 'ups', 2, 'down')
+    expect(result).not.toBeNull()
+    expect(result).toEqual(
+      expect.arrayContaining([
+        { startU: 1, deviceId: 'sw' },
+        { startU: 2, deviceId: 'ups' },
+        { startU: 4, deviceId: 'srv' },
+      ]),
+    )
+    expect(result).toHaveLength(3)
+  })
+
+  it('rejects move that would overflow the rack (push down)', () => {
+    // sw at U1, srv at U2-U3, ups at U4-U5, totalU=5
+    const slots: RackSlot[] = [
+      { startU: 1, deviceId: 'sw' },
+      { startU: 2, deviceId: 'srv' },
+      { startU: 4, deviceId: 'ups' },
+    ]
+    // Move sw to U4, pushing ups down -- ups is 2U so needs U5-U6, totalU=5 -> overflow
+    const result = computePreview(slots, devices, 5, 'sw', 4, 'down')
+    expect(result).toBeNull()
+  })
+
+  it('rejects move that would overflow the rack (push up)', () => {
+    // sw at U1, srv at U2-U3, totalU=3
+    const slots: RackSlot[] = [
+      { startU: 1, deviceId: 'sw' },
+      { startU: 2, deviceId: 'srv' },
+    ]
+    // Move srv to U1, pushing sw up -- but sw can't go above U1
+    const result = computePreview(slots, devices, 3, 'srv', 1, 'up')
+    expect(result).toBeNull()
+  })
 })

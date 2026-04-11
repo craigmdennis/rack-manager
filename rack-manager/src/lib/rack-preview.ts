@@ -79,6 +79,24 @@ export function computePreview(
         next.startU = currentEnd + 1
       }
     }
+  } else {
+    // Push up: sort descending by startU, push overlapping devices upward
+    positioned.sort((a, b) => {
+      if (a.startU !== b.startU) return b.startU - a.startU
+      // moved device has priority — put it first (highest startU wins)
+      if (a.deviceId === movedDeviceId) return -1
+      if (b.deviceId === movedDeviceId) return 1
+      return 0
+    })
+    for (let i = 0; i < positioned.length - 1; i++) {
+      const current = positioned[i]
+      const next = positioned[i + 1] // next is above current (lower startU)
+      const nextDevice = devices[next.deviceId]
+      const nextEnd = next.startU + nextDevice.uSize - 1
+      if (nextEnd >= current.startU) {
+        next.startU = current.startU - nextDevice.uSize
+      }
+    }
   }
 
   // Validate all devices fit within rack
