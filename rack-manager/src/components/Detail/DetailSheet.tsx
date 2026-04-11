@@ -18,7 +18,10 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
   const addDevice = useStore((s) => s.addDevice);
   const updateDevice = useStore((s) => s.updateDevice);
   const removeDevice = useStore((s) => s.removeDevice);
+  const compactRack = useStore((s) => s.compactRack);
   const [activeTab, setActiveTab] = useState<TabId>('device');
+  const [error, setError] = useState<string | null>(null);
+  const [showCompactPrompt, setShowCompactPrompt] = useState(false);
 
   const device = selectedDeviceId ? devices[selectedDeviceId] : null;
   const isSystem = device?.type === 'system';
@@ -65,6 +68,8 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
       setSystemStatus('planning');
       setEditing(true);
       setActiveTab('device');
+      setError(null);
+      setShowCompactPrompt(false);
     }
   }, [creatingDevice]);
 
@@ -87,13 +92,80 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
     return -1;
   }
 
+  function getRackSpaceInfo() {
+    const occupied = new Set<number>();
+    for (const slot of rack.slots) {
+      const dev = devices[slot.deviceId];
+      if (!dev) continue;
+      for (let u = slot.startU; u < slot.startU + dev.uSize; u++) {
+        occupied.add(u);
+      }
+    }
+    let totalFree = 0;
+    let largestGap = 0;
+    let currentGap = 0;
+    for (let u = 1; u <= rack.totalU; u++) {
+      if (!occupied.has(u)) {
+        totalFree++;
+        currentGap++;
+        largestGap = Math.max(largestGap, currentGap);
+      } else {
+        currentGap = 0;
+      }
+    }
+    return { totalFree, largestGap };
+  }
+
   function handleSave() {
-    if (!name.trim()) return;
+    setError(null);
+    setShowCompactPrompt(false);
+
+    if (!name.trim()) {
+      setError('Name is required');
+      return;
+    }
 
     if (creatingDevice) {
+      const { totalFree, largestGap } = getRackSpaceInfo();
+
+      if (totalFree < uSize) {
+        setError(`Not enough space -- need ${uSize}U but only ${totalFree}U free`);
+        return;
+      }
+
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
-      const startU = creatingAtU ?? findFirstAvailableU();
-      if (startU === -1) return;
+      let startU: number;
+
+      if (creatingAtU != null) {
+        // Validate the specific position has room
+        const occupied = new Set<number>();
+        for (const slot of rack.slots) {
+          const dev = devices[slot.deviceId];
+          if (!dev) continue;
+          for (let u = slot.startU; u < slot.startU + dev.uSize; u++) {
+            occupied.add(u);
+          }
+        }
+        let fits = true;
+        for (let i = 0; i < uSize; i++) {
+          const u = creatingAtU + i;
+          if (u > rack.totalU || occupied.has(u)) { fits = false; break; }
+        }
+        if (!fits) {
+          setError(`${uSize}U device does not fit at U${creatingAtU}`);
+          setShowCompactPrompt(true);
+          return;
+        }
+        startU = creatingAtU;
+      } else {
+        startU = findFirstAvailableU();
+        if (startU === -1) {
+          setError(`No contiguous ${uSize}U gap available (largest gap is ${largestGap}U)`);
+          setShowCompactPrompt(true);
+          return;
+        }
+      }
+
       const newId = `${id}-${Date.now()}`;
       addDevice(
         {
@@ -237,9 +309,9 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                   <div id="tabpanel-device" role="tabpanel" aria-labelledby="tab-device" className="p-5">
                     {editing ? (
                       <div className="space-y-3">
-                        <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} /></div>
+                        <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoFocus className={inputCls} /></div>
                         <div><label className={labelCls}>Product Name</label><input value={productName} onChange={(e) => setProductName(e.target.value)} className={inputCls} /></div>
-                        <div><label className={labelCls}>U Size</label><input type="number" min="1" max="25" value={uSize} onChange={(e) => setUSize(Number(e.target.value))} className={inputCls} /></div>
+                        <div><label className={labelCls}>U Size</label><input type="number" min="1" max="25" value={uSize} onChange={(e) => { setUSize(Number(e.target.value)); setError(null); setShowCompactPrompt(false); }} className={inputCls} /></div>
                         <div>
                           <label className={labelCls}>Type</label>
                           <select value={deviceIsSystem ? 'system' : deviceType} onChange={(e) => { const v = e.target.value as DeviceType; if (v === 'system') { setDeviceIsSystem(true); } else { setDeviceIsSystem(false); setDeviceType(v); } }} className={inputCls}>
@@ -264,6 +336,24 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                               </select>
                             </div>
                           </>
+                        )}
+                        {error && (
+                          <div className="rounded-lg bg-status-red-bg px-3 py-2 text-[11px] text-status-red-text">
+                            {error}
+                            {showCompactPrompt && (
+                              <button
+                                type="button"
+                                className="mt-1.5 block w-full px-3 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-text hover:text-white transition-colors"
+                                onClick={() => {
+                                  compactRack();
+                                  setError(null);
+                                  setShowCompactPrompt(false);
+                                }}
+                              >
+                                Compact rack to make room
+                              </button>
+                            )}
+                          </div>
                         )}
                         <div className="flex gap-2 justify-end pt-2">
                           {creatingDevice ? (
