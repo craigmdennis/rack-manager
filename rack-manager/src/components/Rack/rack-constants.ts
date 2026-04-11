@@ -34,7 +34,7 @@ export function contentHeight(uSize: number): number {
 }
 
 /** Uniform spacing (px) used for gap between items and inset padding around the device column */
-export const RACK_SPACING_PX = 3;
+export const RACK_SPACING_PX = 4;
 
 /** Trailing gap as CSS padding-bottom percentage (always 1 × U_GAP, between devices) */
 export const TRAILING_GAP_PCT = `${(U_GAP / SVG_W) * 100}%`;
