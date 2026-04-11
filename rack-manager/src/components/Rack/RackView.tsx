@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
-import { Rail } from './RackRail';
-import { RAIL_W, SVG_W, U_H, RACK_SPACING_PX } from './rack-constants';
+import { RailCell } from './RackRail';
+import { RAIL_W, SVG_W, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments } from '../../lib/rack-preview';
+import type { RackSegment } from '../../lib/rack-preview';
 
 export function RackView() {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
   const selectDevice = useStore((s) => s.selectDevice);
-  const startCreatingDevice = useStore((s) => s.startCreatingDevice);
   const creatingDevice = useStore((s) => s.creatingDevice);
+  const startCreatingDevice = useStore((s) => s.startCreatingDevice);
   const setTotalU = useStore((s) => s.setTotalU);
 
   const [editingU, setEditingU] = useState(false);
@@ -102,59 +103,42 @@ export function RackView() {
         >
           <div className="w-full max-w-125">
             <div
-              className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden bg-rack-rail-bg select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
-              style={{ gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr` }}
+              className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
+              style={{
+                gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
+                gridTemplateRows: `repeat(${rack.totalU}, 1fr)`,
+                gap: RACK_SPACING_PX,
+              }}
             >
-              <Rail side="left" segments={segments} />
-              <div className="flex flex-col">
-                {segments.map((segment) => {
-                  if (segment.type === 'gap') {
-                    return Array.from({ length: segment.uCount }, (_, i) => {
-                      const u = segment.startU + i;
-                      return (
-                        <div
-                          key={`empty-${u}`}
-                          className="bg-rack-bg"
-                          style={{
-                            paddingLeft: RACK_SPACING_PX,
-                            paddingRight: RACK_SPACING_PX,
-                            paddingTop: RACK_SPACING_PX / 2,
-                            paddingBottom: RACK_SPACING_PX / 2,
-                          }}
-                        >
-                          <button
-                            style={{ aspectRatio: `${SVG_W} / ${U_H}` }}
-                            className="rounded-sm flex items-center justify-center cursor-pointer bg-transparent w-full border border-transparent hover:border-border-secondary transition-colors"
-                            onClick={() => startCreatingDevice(u)}
-                            aria-label={`Empty U${u} - click to add device`}
-                          />
-                        </div>
-                      );
-                    });
-                  }
-                  const { device } = segment;
-                  return (
-                    <div
-                      key={device.id}
-                      className="bg-rack-bg"
-                      data-device-id={device.id}
-                      style={{
-                        paddingLeft: RACK_SPACING_PX,
-                        paddingRight: RACK_SPACING_PX,
-                        paddingTop: RACK_SPACING_PX / 2,
-                        paddingBottom: RACK_SPACING_PX / 2,
-                      }}
-                    >
-                      <RackDevice
-                        device={device}
-                        isSelected={selectedDeviceId === device.id}
-                        onClick={() => selectDevice(device.id)}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <Rail side="right" segments={segments} />
+              {/* Fixed rail columns: always render 1..totalU */}
+              {Array.from({ length: rack.totalU }, (_, i) => {
+                const u = i + 1;
+                return (
+                  <React.Fragment key={`rail-${u}`}>
+                    <RailCell uSize={1} startU={u} side="left" style={{ gridRow: u, gridColumn: 1 }} />
+                    <RailCell uSize={1} startU={u} side="right" style={{ gridRow: u, gridColumn: 3 }} />
+                  </React.Fragment>
+                );
+              })}
+              {/* Devices placed by grid row from their startU */}
+              {segments
+                .filter((s): s is Extract<RackSegment, { type: 'device' }> => s.type === 'device')
+                .map((seg) => (
+                  <div
+                    key={seg.device.id}
+                    data-device-id={seg.device.id}
+                    style={{
+                      gridRow: `${seg.slot.startU} / span ${seg.device.uSize}`,
+                      gridColumn: 2,
+                    }}
+                  >
+                    <RackDevice
+                      device={seg.device}
+                      isSelected={selectedDeviceId === seg.device.id}
+                      onClick={() => selectDevice(seg.device.id)}
+                    />
+                  </div>
+                ))}
             </div>
           </div>
         </div>

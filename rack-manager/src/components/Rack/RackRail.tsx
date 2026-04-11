@@ -1,19 +1,16 @@
-import type { RackSegment } from '../../lib/rack-preview';
-import { RAIL_W, U_H, RACK_SPACING_PX } from './rack-constants';
+import { RAIL_W, CELL_H, U_H, contentHeight } from './rack-constants';
 
 const HOLE_SIZE = 4;
 
-interface SegmentProps {
+interface RailCellProps {
   uSize: number;
   startU: number;
   side: 'left' | 'right';
+  style?: React.CSSProperties;
 }
 
-function RailSegment({ uSize, startU, side }: SegmentProps) {
+export function RailCell({ uSize, startU, side, style }: RailCellProps) {
   const isLeft = side === 'left';
-  // X centers as % of RAIL_W (28), mirroring original SVG coordinate math.
-  // Text: left rail x=9, right rail x=19 (both textAnchor="middle" in SVG).
-  // Holes: left rail rect x=20 → center x=22, right rail rect x=4 → center x=6.
   const textCenterPct = isLeft
     ? `${(9 / RAIL_W) * 100}%`
     : `${((RAIL_W - 9) / RAIL_W) * 100}%`;
@@ -23,17 +20,18 @@ function RailSegment({ uSize, startU, side }: SegmentProps) {
 
   return (
     <div
-      className="border-t border-white/20"
-      style={{ paddingTop: RACK_SPACING_PX / 2, paddingBottom: RACK_SPACING_PX / 2 }}
+      className="bg-rack-rail-bg shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]"
+      aria-hidden="true"
+      style={style}
     >
-      {/* aspectRatio matches device SVG height: both use uSize * U_H / column_width */}
       <div
         className="relative"
-        style={{ aspectRatio: `${RAIL_W} / ${uSize * U_H}` }}
+        style={{ aspectRatio: `${RAIL_W} / ${contentHeight(uSize)}` }}
       >
         {Array.from({ length: uSize }, (_, i) => {
-          const topPct = (i / uSize) * 100;
-          const heightPct = 100 / uSize;
+          const ch = contentHeight(uSize);
+          const topPct = ((i * CELL_H) / ch) * 100;
+          const heightPct = (U_H / ch) * 100;
           return (
             <div key={i}>
               {i > 0 && (
@@ -70,38 +68,6 @@ function RailSegment({ uSize, startU, side }: SegmentProps) {
           );
         })}
       </div>
-    </div>
-  );
-}
-
-interface RailProps {
-  side: 'left' | 'right';
-  segments: RackSegment[];
-}
-
-export function Rail({ side, segments }: RailProps) {
-  return (
-    <div className="flex flex-col bg-rack-rail-bg" aria-hidden="true">
-      {segments.map((segment) => {
-        if (segment.type === 'gap') {
-          return Array.from({ length: segment.uCount }, (_, i) => (
-            <RailSegment
-              key={`empty-${segment.startU + i}`}
-              uSize={1}
-              startU={segment.startU + i}
-              side={side}
-            />
-          ));
-        }
-        return (
-          <RailSegment
-            key={segment.device.id}
-            uSize={segment.device.uSize}
-            startU={segment.slot.startU}
-            side={side}
-          />
-        );
-      })}
     </div>
   );
 }
