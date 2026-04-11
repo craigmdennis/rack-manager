@@ -173,3 +173,9 @@
 - **Problem:** Three related issues: (1) Initial `previewSlots` was `null` on drag start, so the rack showed no preview until the first targetU change. (2) When `computePreview` returned `null` (invalid move), the preview was set to `null`, causing the rack to snap back to committed positions. (3) Push direction was computed against `slotsRef.current` (committed slot positions) instead of preview positions, so the overlap-zone check used stale device positions after displacement.
 - **Fix:** (1) Set initial `previewSlots` to current slots on drag start. (2) Only update targetU and preview when `computePreview` returns a valid result; keep last valid preview on rejection. (3) Added `previewSlotsRef` to track current preview slots, used by `computeTargetU` for the overlap-zone push direction check.
 - **Key files:** `RackDragProvider.tsx` (previewSlotsRef, initial preview, null guard)
+
+### Devices snap instantly to preview positions during drag
+
+- **Problem:** During drag-and-drop, displaced devices jumped to their new positions immediately with no visual transition, making it hard to track which devices moved where.
+- **Fix:** Devices always render at their real `gridRow` (from committed slots). During drag, a `translateY` offset computed from `(previewStartU - realStartU) * pixelsPerU` slides them to their preview position with a 200ms ease-out CSS transition. `pixelsPerU` is measured from the grid element on drag initiation and exposed via DragContext.
+- **Key files:** `RackDragProvider.tsx` (pixelsPerU in context), `RackView.tsx` (translateY offset, transition)
