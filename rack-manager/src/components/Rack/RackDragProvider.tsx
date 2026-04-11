@@ -123,13 +123,29 @@ export function RackDragProvider({
       const gridRect = gridEl.getBoundingClientRect()
       const pixelsPerU = gridRect.height / totalURef.current
       const relativeY = pointerY - gridRect.top - grabOffsetRef.current.y
-      const rawU = relativeY / pixelsPerU + 1
 
       const device = devicesRef.current[deviceIdRef.current]
       const maxU = totalURef.current - (device?.uSize ?? 1) + 1
+      const rawU = relativeY / pixelsPerU + 1
       const clampedU = Math.max(1, Math.min(maxU, Math.round(rawU)))
 
-      const pushDirection = clampedU >= originalStartURef.current ? 'down' : 'up'
+      // Find which device (if any) the pointer is over, check which half
+      const currentSlots = slotsRef.current.filter((s) => s.deviceId !== deviceIdRef.current)
+      const pointerU = (pointerY - gridRect.top) / pixelsPerU + 1
+
+      let pushDirection: 'up' | 'down' = 'down'
+      for (const slot of currentSlots) {
+        const dev = devicesRef.current[slot.deviceId]
+        if (!dev) continue
+        const slotEnd = slot.startU + dev.uSize
+        if (pointerU >= slot.startU && pointerU < slotEnd) {
+          // Pointer is over this device -- check which half
+          const center = slot.startU + dev.uSize / 2
+          pushDirection = pointerU < center ? 'down' : 'up'
+          break
+        }
+      }
+
       return { targetU: clampedU, pushDirection }
     },
     [],
