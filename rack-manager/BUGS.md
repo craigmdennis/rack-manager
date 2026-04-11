@@ -161,3 +161,15 @@
 - **Problem:** Previous dnd-kit-based drag-and-drop had cascading bugs (overlay jumps, render loops, layout feedback oscillation) and was removed.
 - **Fix:** Rebuilt using native pointer events. Dragged device follows pointer via direct DOM mutation (no React state per frame). Preview layout computed by pure `computePreview` function. Only `targetU` triggers React re-renders. Grid uses fixed `repeat(totalU, 1fr)` rows so rack height never changes. Rails render from fixed 1..totalU sequence.
 - **Key files:** `RackDragProvider.tsx` (pointer events, drag state), `RackView.tsx` (fixed grid, preview rendering, portal overlay), `rack-preview.ts` (computePreview algorithm), `store.ts` (moveDevice action)
+
+### Grid gap broke rail continuity and pixelsPerU calculation
+
+- **Problem:** CSS grid `gap: RACK_SPACING_PX` added 4px between every row including rail cells, creating visible gaps between U numbers. The gap pixels also inflated `gridRect.height`, making `pixelsPerU = height / totalU` too large, which caused pointer-to-U conversion to drift progressively toward the bottom of the rack.
+- **Fix:** Removed `gap` from the grid entirely. Rails are continuous without inter-row spacing. Device SVGs already have proportional internal spacing.
+- **Key files:** `RackView.tsx` (removed gap from grid style)
+
+### Drag preview null on initiation, push direction using stale slots
+
+- **Problem:** Three related issues: (1) Initial `previewSlots` was `null` on drag start, so the rack showed no preview until the first targetU change. (2) When `computePreview` returned `null` (invalid move), the preview was set to `null`, causing the rack to snap back to committed positions. (3) Push direction was computed against `slotsRef.current` (committed slot positions) instead of preview positions, so the overlap-zone check used stale device positions after displacement.
+- **Fix:** (1) Set initial `previewSlots` to current slots on drag start. (2) Only update targetU and preview when `computePreview` returns a valid result; keep last valid preview on rejection. (3) Added `previewSlotsRef` to track current preview slots, used by `computeTargetU` for the overlap-zone push direction check.
+- **Key files:** `RackDragProvider.tsx` (previewSlotsRef, initial preview, null guard)
