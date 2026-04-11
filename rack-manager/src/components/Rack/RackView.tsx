@@ -4,7 +4,7 @@ import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
-import { RAIL_W, SVG_W } from './rack-constants';
+import { RAIL_W, SVG_W, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments, type RackSegment } from '../../lib/rack-preview';
 import { RackDragProvider, useDragContext } from './RackDragProvider';
 
@@ -53,6 +53,7 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
                   gridColumn: 2,
                   opacity: isBeingDragged ? 0.4 : 1,
                   pointerEvents: isBeingDragged ? 'none' : 'auto',
+                  padding: `${RACK_SPACING_PX / 2}px ${RACK_SPACING_PX}px`,
                 }}
                 onPointerDown={(e) => onPointerDownDevice(e, seg.device.id)}
               >
