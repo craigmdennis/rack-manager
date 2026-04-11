@@ -49,7 +49,7 @@ export function ComponentCard({ component, onClick, onDuplicate }: Props) {
       </div>
       <div className="text-sm font-medium text-text-primary leading-snug">{component.name}</div>
       {component.priceSek !== null && (
-        <div className="flex items-center justify-end pt-0.5">
+        <div className="-mt-1">
           <span className="text-[11px] text-text-secondary font-medium">{component.priceSek.toLocaleString()} SEK</span>
         </div>
       )}
