@@ -76,6 +76,7 @@ export function RackDragProvider({
   const pushDirectionRef = useRef<'up' | 'down'>('down')
   const deviceRectRef = useRef<DOMRect | null>(null)
   const overlayElRef = useRef<HTMLDivElement | null>(null)
+  const previewSlotsRef = useRef<RackSlot[] | null>(null)
 
   // Refs for latest props (avoid stale closures)
   const slotsRef = useRef(slots)
@@ -111,6 +112,7 @@ export function RackDragProvider({
 
   const resetDragState = useCallback(() => {
     isDraggingRef.current = false
+    previewSlotsRef.current = null
     document.body.style.cursor = ''
     document.body.style.userSelect = ''
     setDragState(initialDragState)
@@ -131,7 +133,9 @@ export function RackDragProvider({
       const clampedU = Math.max(1, Math.min(maxU, Math.round(rawU)))
 
       // Find which device (if any) the pointer is over, check which half
-      const currentSlots = slotsRef.current.filter((s) => s.deviceId !== deviceIdRef.current)
+      // Use preview slots if available (devices may have been displaced from original positions)
+      const activeSlots = previewSlotsRef.current ?? slotsRef.current
+      const currentSlots = activeSlots.filter((s) => s.deviceId !== deviceIdRef.current)
       const pointerU = (pointerY - gridRect.top) / pixelsPerU + 1
 
       let pushDirection: 'up' | 'down' = 'down'
@@ -192,10 +196,12 @@ export function RackDragProvider({
           document.body.style.userSelect = 'none'
 
           const r = deviceRectRef.current!
+          // Set initial preview to current slots (device hasn't moved yet)
+          previewSlotsRef.current = slotsRef.current
           setDragState({
             draggedDeviceId: deviceIdRef.current,
             targetU: targetURef.current,
-            previewSlots: null,
+            previewSlots: slotsRef.current,
             overlayStyle: {
               top: r.top,
               left: r.left,
@@ -216,10 +222,7 @@ export function RackDragProvider({
         const { targetU: newTargetU, pushDirection: newPushDirection } =
           computeTargetU(ev.clientY)
 
-        if (newTargetU !== targetURef.current) {
-          targetURef.current = newTargetU
-          pushDirectionRef.current = newPushDirection
-
+        if (newTargetU !== targetURef.current || newPushDirection !== pushDirectionRef.current) {
           const preview = computePreview(
             slotsRef.current,
             devicesRef.current,
@@ -229,11 +232,18 @@ export function RackDragProvider({
             newPushDirection,
           )
 
-          setDragState((prev) => ({
-            ...prev,
-            targetU: newTargetU,
-            previewSlots: preview,
-          }))
+          // Only update if valid; keep last valid preview and targetU if move is rejected
+          if (preview) {
+            targetURef.current = newTargetU
+            pushDirectionRef.current = newPushDirection
+            previewSlotsRef.current = preview
+
+            setDragState((prev) => ({
+              ...prev,
+              targetU: newTargetU,
+              previewSlots: preview,
+            }))
+          }
         }
       }
 
@@ -266,6 +276,7 @@ export function RackDragProvider({
         }
 
         isDraggingRef.current = false
+        previewSlotsRef.current = null
         setDragState(initialDragState)
       }
 
