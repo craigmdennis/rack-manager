@@ -13,11 +13,18 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
   const selectDevice = useStore((s) => s.selectDevice);
-  const { draggedDeviceId, previewSlots, overlayStyle, onPointerDownDevice, setOverlayEl } = useDragContext();
+  const { draggedDeviceId, previewSlots, overlayStyle, onPointerDownDevice, setOverlayEl, pixelsPerU } = useDragContext();
 
-  // Use preview slots during drag, otherwise use real segments
-  const displaySlots = draggedDeviceId && previewSlots ? previewSlots : rack.slots;
-  const segments = buildRackSegments(displaySlots, devices, rack.totalU);
+  // Always build segments from real slots (stable grid positions)
+  const segments = buildRackSegments(rack.slots, devices, rack.totalU);
+
+  // During drag, build a lookup of preview positions for offset calculation
+  const previewStartUMap = new Map<string, number>();
+  if (draggedDeviceId && previewSlots) {
+    for (const slot of previewSlots) {
+      previewStartUMap.set(slot.deviceId, slot.startU);
+    }
+  }
 
   return (
     <>
@@ -45,6 +52,12 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
           .filter((s): s is Extract<RackSegment, { type: 'device' }> => s.type === 'device')
           .map((seg) => {
             const isBeingDragged = seg.device.id === draggedDeviceId;
+            const previewU = previewStartUMap.get(seg.device.id);
+            const offsetU = previewU != null ? previewU - seg.slot.startU : 0;
+            const offsetPx = offsetU * pixelsPerU;
+            // Only transition non-dragged devices during an active drag
+            const shouldAnimate = draggedDeviceId != null && !isBeingDragged;
+
             return (
               <div
                 key={seg.device.id}
@@ -54,6 +67,10 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
                   opacity: isBeingDragged ? 0.4 : 1,
                   pointerEvents: isBeingDragged ? 'none' : 'auto',
                   padding: `${RACK_SPACING_PX / 2}px ${RACK_SPACING_PX}px`,
+                  transform: offsetPx ? `translateY(${offsetPx}px)` : undefined,
+                  transition: shouldAnimate ? 'transform 200ms ease-out' : undefined,
+                  position: 'relative',
+                  zIndex: isBeingDragged ? 0 : 1,
                 }}
                 onPointerDown={(e) => onPointerDownDevice(e, seg.device.id)}
               >
