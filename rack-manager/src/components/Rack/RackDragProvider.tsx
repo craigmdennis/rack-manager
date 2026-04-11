@@ -112,6 +112,7 @@ export function RackDragProvider({
   const resetDragState = useCallback(() => {
     isDraggingRef.current = false
     document.body.style.cursor = ''
+    document.body.style.userSelect = ''
     setDragState(initialDragState)
   }, [])
 
@@ -188,6 +189,7 @@ export function RackDragProvider({
           // Threshold just crossed -- initiate drag
           isDraggingRef.current = true
           document.body.style.cursor = 'grabbing'
+          document.body.style.userSelect = 'none'
 
           const r = deviceRectRef.current!
           setDragState({
@@ -235,19 +237,32 @@ export function RackDragProvider({
         }
       }
 
-      const handlePointerUp = () => {
+      const handlePointerUp = (ev: PointerEvent) => {
         removeListeners()
         document.body.style.cursor = ''
+        document.body.style.userSelect = ''
 
         if (
           isDraggingRef.current &&
           targetURef.current !== originalStartURef.current
         ) {
-          onDropRef.current(
-            deviceIdRef.current,
-            targetURef.current,
-            pushDirectionRef.current,
-          )
+          // Only commit if pointer is inside the rack grid
+          const gridEl = rackGridRefRef.current.current
+          const rect = gridEl?.getBoundingClientRect()
+          const isInsideRack =
+            rect &&
+            ev.clientX >= rect.left &&
+            ev.clientX <= rect.right &&
+            ev.clientY >= rect.top &&
+            ev.clientY <= rect.bottom
+
+          if (isInsideRack) {
+            onDropRef.current(
+              deviceIdRef.current,
+              targetURef.current,
+              pushDirectionRef.current,
+            )
+          }
         }
 
         isDraggingRef.current = false
