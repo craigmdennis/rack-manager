@@ -19,6 +19,7 @@ interface DragState {
     width: number
     height: number
   } | null
+  pixelsPerU: number
 }
 
 interface DragContextValue extends DragState {
@@ -31,6 +32,7 @@ const initialDragState: DragState = {
   targetU: null,
   previewSlots: null,
   overlayStyle: null,
+  pixelsPerU: 0,
 }
 
 const DragContext = createContext<DragContextValue | null>(null)
@@ -196,6 +198,11 @@ export function RackDragProvider({
           document.body.style.userSelect = 'none'
 
           const r = deviceRectRef.current!
+          // Measure pixelsPerU from the grid element at drag start
+          const gridEl = rackGridRefRef.current.current
+          const measuredPixelsPerU = gridEl
+            ? gridEl.getBoundingClientRect().height / totalURef.current
+            : 0
           // Set initial preview to current slots (device hasn't moved yet)
           previewSlotsRef.current = slotsRef.current
           setDragState({
@@ -208,6 +215,7 @@ export function RackDragProvider({
               width: r.width,
               height: r.height,
             },
+            pixelsPerU: measuredPixelsPerU,
           })
         }
 
