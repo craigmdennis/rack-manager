@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AppData, Device, Game, Component, SystemStatus } from '../types';
+import { computePreview } from '../lib/rack-preview';
 import initialData from '../data/initial-data.json';
 
 const STORAGE_KEY = 'rack-manager-data';
@@ -213,6 +214,8 @@ interface AppStore extends AppData {
   addDevice: (device: Device, startU: number) => void;
   removeDevice: (id: string) => void;
   updateDevice: (id: string, updates: Partial<Device>) => void;
+  compactRack: () => void;
+  moveDevice: (deviceId: string, targetStartU: number, pushDirection: 'up' | 'down') => boolean;
   // Creating
   startCreatingDevice: (atU?: number) => void;
   startCreatingGame: () => void;
@@ -298,6 +301,34 @@ export const useStore = create<AppStore>((set, get) => {
         saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
         return next;
       });
+    },
+
+    compactRack: () => {
+      set((state) => {
+        const sorted = [...state.rack.slots].sort((a, b) => a.startU - b.startU);
+        let nextU = 1;
+        const slots = sorted.map((slot) => {
+          const dev = state.devices[slot.deviceId];
+          const startU = nextU;
+          nextU += dev ? dev.uSize : 1;
+          return { ...slot, startU };
+        });
+        const next = { ...state, rack: { ...state.rack, slots } };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    moveDevice: (deviceId, targetStartU, pushDirection) => {
+      const { rack, devices } = get();
+      const newSlots = computePreview(rack.slots, devices, rack.totalU, deviceId, targetStartU, pushDirection);
+      if (!newSlots) return false;
+      set((state) => {
+        const next = { ...state, rack: { ...state.rack, slots: newSlots } };
+        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+      return true;
     },
 
     removeDevice: (id) => {
