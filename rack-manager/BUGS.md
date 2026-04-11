@@ -150,3 +150,14 @@
 - **Problem:** Repeated bugs in drag interaction (displacement timing, display overlap, visual glitches) made the feature unstable.
 - **Fix:** Removed all drag and drop code. Rack is now static (display only). Deleted: `RackDndContext.tsx`, `RackDndWrapper.tsx`, `Toast.tsx`. Simplified: `RackDevice.tsx` (no useDraggable), `RackView.tsx` (no drag state/preview/drop target), `rack-preview.ts` (only buildRackSegments remains), `rack-preview.test.ts`, `store.ts` (removed moveDevice). Uninstalled `@dnd-kit/core`.
 - **Key files:** `RackView.tsx`, `RackDevice.tsx`, `rack-preview.ts`, `store.ts`
+
+### No validation when adding a device fails
+- **Problem:** Adding a device silently failed when there was no space or no contiguous gap large enough. The form just did nothing with no feedback.
+- **Fix:** Added validation messages for: empty name, insufficient total space, fragmented space. Fragmented space case shows a "Compact rack to make room" button that shifts all devices toward U1 to consolidate gaps. Also validates specific U position when user clicked an empty slot.
+- **Key files:** `DetailSheet.tsx` (validation logic, error display, compact prompt), `store.ts` (compactRack action)
+
+### Drag and drop rebuilt with native pointer events
+
+- **Problem:** Previous dnd-kit-based drag-and-drop had cascading bugs (overlay jumps, render loops, layout feedback oscillation) and was removed.
+- **Fix:** Rebuilt using native pointer events. Dragged device follows pointer via direct DOM mutation (no React state per frame). Preview layout computed by pure `computePreview` function. Only `targetU` triggers React re-renders. Grid uses fixed `repeat(totalU, 1fr)` rows so rack height never changes. Rails render from fixed 1..totalU sequence.
+- **Key files:** `RackDragProvider.tsx` (pointer events, drag state), `RackView.tsx` (fixed grid, preview rendering, portal overlay), `rack-preview.ts` (computePreview algorithm), `store.ts` (moveDevice action)
