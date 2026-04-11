@@ -15,10 +15,8 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
   const selectDevice = useStore((s) => s.selectDevice);
   const { draggedDeviceId, previewSlots, overlayStyle, onPointerDownDevice, setOverlayEl, pixelsPerU } = useDragContext();
 
-  // Always build segments from real slots (stable grid positions)
   const segments = buildRackSegments(rack.slots, devices, rack.totalU);
 
-  // During drag, build a lookup of preview positions for offset calculation
   const previewStartUMap = new Map<string, number>();
   if (draggedDeviceId && previewSlots) {
     for (const slot of previewSlots) {
@@ -55,8 +53,7 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
             const previewU = previewStartUMap.get(seg.device.id);
             const offsetU = previewU != null ? previewU - seg.slot.startU : 0;
             const offsetPx = offsetU * pixelsPerU;
-            // Only transition non-dragged devices during an active drag
-            const shouldAnimate = draggedDeviceId != null && !isBeingDragged;
+            const isDragging = draggedDeviceId != null;
 
             return (
               <div
@@ -68,9 +65,8 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
                   pointerEvents: isBeingDragged ? 'none' : 'auto',
                   padding: `${RACK_SPACING_PX / 2}px ${RACK_SPACING_PX}px`,
                   transform: offsetPx ? `translateY(${offsetPx}px)` : undefined,
-                  transition: shouldAnimate ? 'transform 200ms ease-out' : undefined,
-                  position: 'relative',
-                  zIndex: isBeingDragged ? 0 : 1,
+                  transition: isDragging && !isBeingDragged ? 'transform 200ms ease-out' : undefined,
+                  ...(isDragging && { position: 'relative' as const, zIndex: isBeingDragged ? 0 : 1 }),
                 }}
                 onPointerDown={(e) => onPointerDownDevice(e, seg.device.id)}
               >

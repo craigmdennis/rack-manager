@@ -198,7 +198,6 @@ export function RackDragProvider({
           document.body.style.userSelect = 'none'
 
           const r = deviceRectRef.current!
-          // Measure pixelsPerU from the grid element at drag start
           const gridEl = rackGridRefRef.current.current
           const measuredPixelsPerU = gridEl
             ? gridEl.getBoundingClientRect().height / totalURef.current
