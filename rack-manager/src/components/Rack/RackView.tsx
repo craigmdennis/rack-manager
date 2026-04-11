@@ -1,24 +1,112 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
 import { RAIL_W, SVG_W, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments, type RackSegment } from '../../lib/rack-preview';
+import { RackDragProvider, useDragContext } from './RackDragProvider';
+
+function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDivElement | null> }) {
+  const rack = useStore((s) => s.rack);
+  const devices = useStore((s) => s.devices);
+  const selectedDeviceId = useStore((s) => s.selectedDeviceId);
+  const selectDevice = useStore((s) => s.selectDevice);
+  const { draggedDeviceId, previewSlots, overlayStyle, onPointerDownDevice, setOverlayEl } = useDragContext();
+
+  // Use preview slots during drag, otherwise use real segments
+  const displaySlots = draggedDeviceId && previewSlots ? previewSlots : rack.slots;
+  const segments = buildRackSegments(displaySlots, devices, rack.totalU);
+
+  return (
+    <>
+      <div
+        ref={rackGridRef}
+        className="grid border-y-2 border-rack-rail-bg rounded select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
+        style={{
+          gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
+          gridTemplateRows: `repeat(${rack.totalU}, 1fr)`,
+          gap: RACK_SPACING_PX,
+          overflow: draggedDeviceId ? 'visible' : 'hidden',
+        }}
+      >
+        {/* Fixed rail columns: always render 1..totalU */}
+        {Array.from({ length: rack.totalU }, (_, i) => {
+          const u = i + 1;
+          return (
+            <React.Fragment key={`rail-${u}`}>
+              <RailCell uSize={1} startU={u} side="left" style={{ gridRow: u, gridColumn: 1 }} />
+              <RailCell uSize={1} startU={u} side="right" style={{ gridRow: u, gridColumn: 3 }} />
+            </React.Fragment>
+          );
+        })}
+        {/* Devices placed by grid row from their startU */}
+        {segments
+          .filter((s): s is Extract<RackSegment, { type: 'device' }> => s.type === 'device')
+          .map((seg) => {
+            const isBeingDragged = seg.device.id === draggedDeviceId;
+            return (
+              <div
+                key={seg.device.id}
+                style={{
+                  gridRow: `${seg.slot.startU} / span ${seg.device.uSize}`,
+                  gridColumn: 2,
+                  opacity: isBeingDragged ? 0.4 : 1,
+                  pointerEvents: isBeingDragged ? 'none' : 'auto',
+                }}
+                onPointerDown={(e) => onPointerDownDevice(e, seg.device.id)}
+              >
+                <RackDevice
+                  device={seg.device}
+                  isSelected={selectedDeviceId === seg.device.id}
+                  onClick={() => !draggedDeviceId && selectDevice(seg.device.id)}
+                />
+              </div>
+            );
+          })}
+      </div>
+
+      {/* Drag overlay -- portal to body */}
+      {draggedDeviceId && overlayStyle && createPortal(
+        <div
+          ref={setOverlayEl}
+          style={{
+            position: 'fixed',
+            top: overlayStyle.top,
+            left: overlayStyle.left,
+            width: overlayStyle.width,
+            height: overlayStyle.height,
+            zIndex: 9999,
+            pointerEvents: 'none',
+            cursor: 'grabbing',
+          }}
+        >
+          <RackDevice
+            device={devices[draggedDeviceId]}
+            isSelected={false}
+            onClick={() => {}}
+          />
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
 
 export function RackView() {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
-  const selectDevice = useStore((s) => s.selectDevice);
   const creatingDevice = useStore((s) => s.creatingDevice);
   const startCreatingDevice = useStore((s) => s.startCreatingDevice);
   const setTotalU = useStore((s) => s.setTotalU);
+  const moveDevice = useStore((s) => s.moveDevice);
+
+  const rackGridRef = useRef<HTMLDivElement>(null);
 
   const [editingU, setEditingU] = useState(false);
   const [uInput, setUInput] = useState(String(rack.totalU));
-
-  const segments = buildRackSegments(rack.slots, devices, rack.totalU);
 
   const usedU = rack.slots.reduce((sum, slot) => {
     const dev = devices[slot.deviceId];
@@ -101,44 +189,15 @@ export function RackView() {
           }}
         >
           <div className="w-full max-w-125">
-            <div
-              className="grid border-y-2 border-rack-rail-bg rounded overflow-hidden select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none]"
-              style={{
-                gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
-                gridTemplateRows: `repeat(${rack.totalU}, 1fr)`,
-                gap: RACK_SPACING_PX,
-              }}
+            <RackDragProvider
+              slots={rack.slots}
+              devices={devices}
+              totalU={rack.totalU}
+              rackGridRef={rackGridRef}
+              onDrop={(deviceId, targetU, dir) => moveDevice(deviceId, targetU, dir)}
             >
-              {/* Fixed rail columns: always render 1..totalU */}
-              {Array.from({ length: rack.totalU }, (_, i) => {
-                const u = i + 1;
-                return (
-                  <React.Fragment key={`rail-${u}`}>
-                    <RailCell uSize={1} startU={u} side="left" style={{ gridRow: u, gridColumn: 1 }} />
-                    <RailCell uSize={1} startU={u} side="right" style={{ gridRow: u, gridColumn: 3 }} />
-                  </React.Fragment>
-                );
-              })}
-              {/* Devices placed by grid row from their startU */}
-              {segments
-                .filter((s): s is Extract<RackSegment, { type: 'device' }> => s.type === 'device')
-                .map((seg) => (
-                  <div
-                    key={seg.device.id}
-                    data-device-id={seg.device.id}
-                    style={{
-                      gridRow: `${seg.slot.startU} / span ${seg.device.uSize}`,
-                      gridColumn: 2,
-                    }}
-                  >
-                    <RackDevice
-                      device={seg.device}
-                      isSelected={selectedDeviceId === seg.device.id}
-                      onClick={() => selectDevice(seg.device.id)}
-                    />
-                  </div>
-                ))}
-            </div>
+              <RackGridContent rackGridRef={rackGridRef} />
+            </RackDragProvider>
           </div>
         </div>
       </ScrollArea.Viewport>

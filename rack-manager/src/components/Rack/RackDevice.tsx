@@ -13,6 +13,7 @@ export function RackDevice({ device, isSelected, onClick }: RackDeviceProps) {
   return (
     <div
       className={`select-none [-webkit-touch-callout:none] [&_svg]:block [&_svg]:w-full [&_svg]:h-auto rounded-sm ${isSelected ? 'outline-2 outline-accent -outline-offset-1 shadow-[0_0_12px_var(--accent-glow)]' : ''}`}
+      style={{ cursor: 'grab' }}
       aria-label={`${device.name} - ${device.productName}, ${device.uSize}U`}
       onClick={onClick}
     >
