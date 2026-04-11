@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildRackSegments } from './rack-preview';
-import type { Device } from '../types';
+import { buildRackSegments, computePreview } from './rack-preview';
+import type { Device, RackSlot } from '../types';
 
 const devices: Record<string, Device> = {
   switch: { id: 'switch', name: 'Switch', productName: 'Switch', type: 'network', uSize: 1, system: null },
@@ -55,3 +55,38 @@ describe('buildRackSegments', () => {
     ]);
   });
 });
+
+describe('computePreview', () => {
+  const devices: Record<string, Device> = {
+    sw: { id: 'sw', name: 'Switch', productName: '', type: 'network', uSize: 1, system: null },
+    srv: { id: 'srv', name: 'Server', productName: '', type: 'system', uSize: 2, system: null },
+    ups: { id: 'ups', name: 'UPS', productName: '', type: 'power', uSize: 2, system: null },
+  }
+
+  it('places device into an empty gap', () => {
+    // sw at U1, gap U2-U3, srv at U4-U5, totalU=5
+    const slots: RackSlot[] = [
+      { startU: 1, deviceId: 'sw' },
+      { startU: 4, deviceId: 'srv' },
+    ]
+    // Move sw from U1 to U2 (into the gap)
+    const result = computePreview(slots, devices, 5, 'sw', 2)
+    expect(result).not.toBeNull()
+    expect(result).toEqual(
+      expect.arrayContaining([
+        { startU: 2, deviceId: 'sw' },
+        { startU: 4, deviceId: 'srv' },
+      ]),
+    )
+    expect(result).toHaveLength(2)
+  })
+
+  it('returns same positions when target equals current', () => {
+    const slots: RackSlot[] = [
+      { startU: 1, deviceId: 'sw' },
+      { startU: 4, deviceId: 'srv' },
+    ]
+    const result = computePreview(slots, devices, 5, 'sw', 1)
+    expect(result).toEqual(slots)
+  })
+})

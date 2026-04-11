@@ -36,3 +36,32 @@ export function buildRackSegments(
 
   return segments;
 }
+
+export function computePreview(
+  slots: RackSlot[],
+  devices: Record<string, Device>,
+  totalU: number,
+  movedDeviceId: string,
+  targetStartU: number,
+): RackSlot[] | null {
+  // Remove the moved device, keep others
+  const otherSlots = slots.filter((s) => s.deviceId !== movedDeviceId)
+  const movedDevice = devices[movedDeviceId]
+  if (!movedDevice) return null
+
+  const movedEnd = targetStartU + movedDevice.uSize - 1
+
+  // Bounds check
+  if (targetStartU < 1 || movedEnd > totalU) return null
+
+  // Place the moved device
+  const newSlots: RackSlot[] = [
+    ...otherSlots,
+    { startU: targetStartU, deviceId: movedDeviceId },
+  ]
+
+  // Sort by startU
+  newSlots.sort((a, b) => a.startU - b.startU)
+
+  return newSlots
+}
