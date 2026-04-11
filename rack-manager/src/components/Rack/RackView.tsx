@@ -4,8 +4,7 @@ import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
 import { RAIL_W, SVG_W, RACK_SPACING_PX } from './rack-constants';
-import { buildRackSegments } from '../../lib/rack-preview';
-import type { RackSegment } from '../../lib/rack-preview';
+import { buildRackSegments, type RackSegment } from '../../lib/rack-preview';
 
 export function RackView() {
   const rack = useStore((s) => s.rack);
