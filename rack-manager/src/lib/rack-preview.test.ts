@@ -89,4 +89,22 @@ describe('computePreview', () => {
     const result = computePreview(slots, devices, 5, 'sw', 1)
     expect(result).toEqual(slots)
   })
+
+  it('pushes overlapping device down', () => {
+    // sw at U1, srv at U2-U3, totalU=5
+    const slots: RackSlot[] = [
+      { startU: 1, deviceId: 'sw' },
+      { startU: 2, deviceId: 'srv' },
+    ]
+    // Move sw to U2, pushing srv down to U3
+    const result = computePreview(slots, devices, 5, 'sw', 2, 'down')
+    expect(result).not.toBeNull()
+    expect(result).toEqual(
+      expect.arrayContaining([
+        { startU: 2, deviceId: 'sw' },
+        { startU: 3, deviceId: 'srv' },
+      ]),
+    )
+    expect(result).toHaveLength(2)
+  })
 })

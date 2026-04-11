@@ -43,8 +43,8 @@ export function computePreview(
   totalU: number,
   movedDeviceId: string,
   targetStartU: number,
+  pushDirection: 'up' | 'down' = 'down',
 ): RackSlot[] | null {
-  // Remove the moved device, keep others
   const otherSlots = slots.filter((s) => s.deviceId !== movedDeviceId)
   const movedDevice = devices[movedDeviceId]
   if (!movedDevice) return null
@@ -54,14 +54,41 @@ export function computePreview(
   // Bounds check
   if (targetStartU < 1 || movedEnd > totalU) return null
 
+  // Build mutable array of positioned slots (excluding moved device)
+  const positioned = otherSlots.map((s) => ({ ...s }))
+
   // Place the moved device
-  const newSlots: RackSlot[] = [
-    ...otherSlots,
-    { startU: targetStartU, deviceId: movedDeviceId },
-  ]
+  positioned.push({ startU: targetStartU, deviceId: movedDeviceId })
 
-  // Sort by startU
-  newSlots.sort((a, b) => a.startU - b.startU)
+  // Resolve overlaps by pushing in the specified direction
+  if (pushDirection === 'down') {
+    // Sort by startU ascending; moved device wins ties so others get pushed
+    positioned.sort((a, b) => {
+      if (a.startU !== b.startU) return a.startU - b.startU
+      // moved device has priority — put it first
+      if (a.deviceId === movedDeviceId) return -1
+      if (b.deviceId === movedDeviceId) return 1
+      return 0
+    })
+    for (let i = 0; i < positioned.length - 1; i++) {
+      const current = positioned[i]
+      const currentDevice = devices[current.deviceId]
+      const currentEnd = current.startU + currentDevice.uSize - 1
+      const next = positioned[i + 1]
+      if (next.startU <= currentEnd) {
+        next.startU = currentEnd + 1
+      }
+    }
+  }
 
-  return newSlots
+  // Validate all devices fit within rack
+  for (const slot of positioned) {
+    const dev = devices[slot.deviceId]
+    if (slot.startU < 1 || slot.startU + dev.uSize - 1 > totalU) {
+      return null
+    }
+  }
+
+  positioned.sort((a, b) => a.startU - b.startU)
+  return positioned
 }
