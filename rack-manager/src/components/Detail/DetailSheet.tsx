@@ -222,6 +222,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
   }
 
   const inputCls = "w-full px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent";
+  const selectCls = `${inputCls} appearance-none bg-[length:16px_16px] bg-[position:right_8px_center] bg-no-repeat bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] pr-8`;
   const labelCls = "block text-[10px] uppercase tracking-wide text-text-muted mb-0.5";
 
   const tabs: { id: TabId; label: string; show: boolean }[] = [
@@ -311,10 +312,10 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                       <div className="space-y-3">
                         <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoFocus className={inputCls} /></div>
                         <div><label className={labelCls}>Product Name</label><input value={productName} onChange={(e) => setProductName(e.target.value)} className={inputCls} /></div>
-                        <div><label className={labelCls}>U Size</label><input type="number" min="1" max="25" value={uSize} onChange={(e) => { setUSize(Number(e.target.value)); setError(null); setShowCompactPrompt(false); }} className={inputCls} /></div>
+                        <div><label className={labelCls}>U Size</label><input type="number" min="1" max="25" step="1" value={uSize} onChange={(e) => { setUSize(Number(e.target.value)); setError(null); setShowCompactPrompt(false); }} className={inputCls} /></div>
                         <div>
                           <label className={labelCls}>Type</label>
-                          <select value={deviceIsSystem ? 'system' : deviceType} onChange={(e) => { const v = e.target.value as DeviceType; if (v === 'system') { setDeviceIsSystem(true); } else { setDeviceIsSystem(false); setDeviceType(v); } }} className={inputCls}>
+                          <select value={deviceIsSystem ? 'system' : deviceType} onChange={(e) => { const v = e.target.value as DeviceType; if (v === 'system') { setDeviceIsSystem(true); } else { setDeviceIsSystem(false); setDeviceType(v); } }} className={selectCls}>
                             <option value="system">Computer</option>
                             <option value="utility">Utility</option>
                             <option value="network">Network</option>
@@ -329,7 +330,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                             <div><label className={labelCls}>User</label><input value={systemUser} onChange={(e) => setSystemUser(e.target.value)} className={inputCls} placeholder="e.g. Craig" /></div>
                             <div>
                               <label className={labelCls}>Status</label>
-                              <select value={systemStatus} onChange={(e) => setSystemStatus(e.target.value as SystemStatus)} className={inputCls}>
+                              <select value={systemStatus} onChange={(e) => setSystemStatus(e.target.value as SystemStatus)} className={selectCls}>
                                 <option value="planning">Planning</option>
                                 <option value="active">Active</option>
                                 <option value="retired">Retired</option>

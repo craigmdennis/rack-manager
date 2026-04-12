@@ -232,7 +232,7 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                       </div>
                       <div className="flex gap-2">
                         <div className="flex-1"><label className={labelCls}>Resolution</label><input value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls} /></div>
-                        <div className="flex-1"><label className={labelCls}>Storage (GB)</label><input type="number" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>
+                        <div className="flex-1"><label className={labelCls}>Storage (GB)</label><input type="number" min="0" step="1" value={storageGb} onChange={(e) => setStorageGb(e.target.value)} className={inputCls} /></div>
                       </div>
                       {requirementsHtml && (requirementsHtml.minimum || requirementsHtml.recommended) && (
                         <div>
