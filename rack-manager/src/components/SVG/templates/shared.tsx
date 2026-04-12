@@ -20,3 +20,19 @@ export const PORT_W = 8;
 export const PORT_H = 6;
 export const PORT_GAP_X = 2;
 export const PORT_GAP_Y = 2;
+
+/** Canonical RJ45 jack with housing, opening, and tab notch */
+export function RJ45Port({ x, y, variant = 'dark' }: { x: number; y: number; variant?: 'dark' | 'light' }) {
+  const housing = variant === 'dark'
+    ? { fill: '#1e1e1e', stroke: '#555' }
+    : { fill: '#222', stroke: '#444' };
+  const opening = variant === 'dark' ? '#111' : '#1a1a1a';
+  const tab = variant === 'dark' ? '#333' : '#2a2a2a';
+  return (
+    <g>
+      <rect x={x} y={y} width={PORT_W} height={PORT_H} rx={0.5} fill={housing.fill} stroke={housing.stroke} strokeWidth={0.6} />
+      <rect x={x + 1.5} y={y + 0.8} width={PORT_W - 3} height={PORT_H - 2} rx={0.3} fill={opening} />
+      <rect x={x + 2.5} y={y + PORT_H - 2} width={3} height={1} rx={0.2} fill={tab} />
+    </g>
+  );
+}

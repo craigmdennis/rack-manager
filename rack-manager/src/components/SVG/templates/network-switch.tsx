@@ -1,4 +1,4 @@
-import { PORT_W, PORT_H, PORT_GAP_X, PORT_GAP_Y } from './shared';
+import { PORT_W, PORT_H, PORT_GAP_X, PORT_GAP_Y, RJ45Port } from './shared';
 
 interface Props {
   width: number;
@@ -28,15 +28,11 @@ export function NetworkSwitchSVG({ width, height, name }: Props) {
           const row = Math.floor(i / portsPerRow);
           const col = i % portsPerRow;
           return (
-            <rect
+            <RJ45Port
               key={i}
               x={col * (PORT_W + PORT_GAP_X)}
               y={row * (PORT_H + PORT_GAP_Y)}
-              width={PORT_W}
-              height={PORT_H}
-              fill="#1a2a3a"
-              stroke="#5a7aaa"
-              strokeWidth="0.5"
+              variant="light"
             />
           );
         })}

@@ -1,4 +1,4 @@
-import { UnifiDisplay } from './shared';
+import { UnifiDisplay, PORT_W, PORT_H, RJ45Port } from './shared';
 
 interface Props {
   width: number;
@@ -17,9 +17,9 @@ export function UbiquitiSVG({ width, height, name, productName }: Props) {
   const displayX = 10;
   const displayY = midY - displaySize / 2;
 
-  // Port dimensions
-  const portW = 10;
-  const portH = 7;
+  // Port dimensions (canonical)
+  const portW = PORT_W;
+  const portH = PORT_H;
   const portGapX = 2.5;
   const portGapY = 2;
 
@@ -79,7 +79,7 @@ export function UbiquitiSVG({ width, height, name, productName }: Props) {
         const isEven = i % 2 === 0;
         return (
           <g key={i}>
-            <rect x={x} y={y} width={portW} height={portH} rx="1" fill="#222" stroke="#444" strokeWidth="0.5" />
+            <RJ45Port x={x} y={y} variant="light" />
             {/* Alternating green/amber LEDs */}
             <circle cx={x + 3} cy={y + portH + 2} r="0.7" fill={isEven ? "#e8a020" : "#5a5"} />
             <circle cx={x + portW - 3} cy={y + portH + 2} r="0.7" fill="#5a5" />
