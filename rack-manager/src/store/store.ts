@@ -202,6 +202,7 @@ interface AppStore extends AppData {
   creatingComponent: boolean;
   creatingAtU: number | null;
   creatingComponentSystemId: string | null;
+  creatingComponentType: string | null;
 
   selectDevice: (id: string | null) => void;
   selectGame: (id: string | null) => void;
@@ -219,7 +220,7 @@ interface AppStore extends AppData {
   // Creating
   startCreatingDevice: (atU?: number) => void;
   startCreatingGame: () => void;
-  startCreatingComponent: (systemId?: string) => void;
+  startCreatingComponent: (systemId?: string, type?: string) => void;
   stopCreating: () => void;
 
   // Games
@@ -268,6 +269,7 @@ export const useStore = create<AppStore>((set, get) => {
     creatingComponent: false,
     creatingAtU: null,
     creatingComponentSystemId: null,
+    creatingComponentType: null,
 
     selectDevice: (id) => set({ selectedDeviceId: id, activeTab: 'system' }),
     selectGame: (id) => set({ selectedGameId: id }),
@@ -392,18 +394,19 @@ export const useStore = create<AppStore>((set, get) => {
       selectedComponentId: null,
     }),
 
-    startCreatingComponent: (systemId?: string) => set({
+    startCreatingComponent: (systemId?: string, type?: string) => set({
       creatingComponent: true,
       creatingDevice: false,
       creatingGame: false,
       creatingAtU: null,
       creatingComponentSystemId: systemId ?? null,
+      creatingComponentType: type ?? null,
       selectedDeviceId: null,
       selectedGameId: null,
       selectedComponentId: null,
     }),
 
-    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null, creatingComponentSystemId: null }),
+    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null, creatingComponentSystemId: null, creatingComponentType: null }),
 
     addGame: (game) => {
       set((state) => {

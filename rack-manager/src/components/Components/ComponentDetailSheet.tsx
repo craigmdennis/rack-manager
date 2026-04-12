@@ -9,6 +9,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
   const selectComponent = useStore((s) => s.selectComponent);
   const creatingComponent = useStore((s) => s.creatingComponent);
   const creatingComponentSystemId = useStore((s) => s.creatingComponentSystemId);
+  const creatingComponentType = useStore((s) => s.creatingComponentType);
   const stopCreating = useStore((s) => s.stopCreating);
   const components = useStore((s) => s.components);
   const devices = useStore((s) => s.devices);
@@ -17,7 +18,6 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
   const component = selectedComponentId ? components[selectedComponentId] : null;
   const isOpen = !!selectedComponentId || creatingComponent;
 
-  const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const [priceSek, setPriceSek] = useState('');
@@ -27,6 +27,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
   const existingTypes = [...new Set(Object.values(components).map((c) => c.type).filter(Boolean))].sort();
   const allSystems = Object.values(devices).filter((d) => d.type === 'system');
 
+  // Populate form when selecting an existing component
   useEffect(() => {
     if (selectedComponentId) {
       const c = components[selectedComponentId];
@@ -36,22 +37,21 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
         setPriceSek(c.priceSek?.toString() || '');
         setOwned(c.owned);
         setSystemId(c.systemId);
-        setEditing(false);
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedComponentId]);
 
+  // Reset form for creating mode
   useEffect(() => {
     if (creatingComponent) {
       setName('');
-      setType('');
+      setType(creatingComponentType ?? '');
       setPriceSek('');
       setOwned(false);
       setSystemId(creatingComponentSystemId);
-      setEditing(true);
     }
-  }, [creatingComponent, creatingComponentSystemId]);
+  }, [creatingComponent, creatingComponentSystemId, creatingComponentType]);
 
   function handleSave() {
     if (!name.trim()) return;
@@ -68,13 +68,13 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
       const id = `comp-${Date.now()}`;
       addComponent({ id, ...componentData });
       stopCreating();
-      selectComponent(id);
+      selectComponent(null);
       return;
     }
 
     if (!component) return;
     updateComponent(component.id, componentData);
-    setEditing(false);
+    selectComponent(null);
   }
 
   function handleDelete() {
@@ -92,9 +92,8 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
     }
   }
 
-  const assignedDevice = component?.systemId ? devices[component.systemId] : null;
-
   const inputCls = "w-full px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent";
+  const selectCls = `${inputCls} appearance-none bg-[length:16px_16px] bg-[position:right_8px_center] bg-no-repeat bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")] pr-8`;
   const labelCls = "block text-[10px] uppercase tracking-wide text-text-muted mb-0.5";
 
   const panelTitle = creatingComponent ? 'Add Component' : (component?.name || 'Component Details');
@@ -142,77 +141,42 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
             <ScrollArea.Root className="flex-1 min-h-0">
               <ScrollArea.Viewport className="h-full w-full">
                 <div className="p-5">
-                  {editing ? (
-                    <div className="space-y-3">
-                      <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} placeholder="e.g. ASUS TUF RTX 3070" /></div>
-                      <div>
-                        <label className={labelCls}>Type</label>
-                        <input value={type} onChange={(e) => setType(e.target.value)} className={inputCls} list="component-types" placeholder="e.g. GPU, CPU, RAM" />
-                        <datalist id="component-types">
-                          {existingTypes.map((t) => <option key={t} value={t} />)}
-                        </datalist>
-                      </div>
-                      <div><label className={labelCls}>Price (SEK)</label><input type="number" value={priceSek} onChange={(e) => setPriceSek(e.target.value)} className={inputCls} placeholder="Optional" /></div>
-                      <div>
-                        <label className={labelCls}>System</label>
-                        <select
-                          value={systemId || ''}
-                          onChange={(e) => setSystemId(e.target.value || null)}
-                          className={inputCls}
-                        >
-                          <option value="">Unassigned</option>
-                          {allSystems.map((d) => (
-                            <option key={d.id} value={d.id}>{d.name}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <input type="checkbox" id="comp-owned" checked={owned} onChange={(e) => setOwned(e.target.checked)} className="accent-accent" />
-                        <label htmlFor="comp-owned" className="text-xs text-text-primary cursor-pointer">Purchased</label>
-                      </div>
-                      <div className="flex gap-2 justify-end pt-2">
-                        {creatingComponent ? (
-                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
-                        ) : (
-                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
-                        )}
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingComponent ? 'Add' : 'Save'}</button>
-                      </div>
+                  <div className="space-y-3">
+                    <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} placeholder="e.g. ASUS TUF RTX 3070" /></div>
+                    <div>
+                      <label className={labelCls}>Type</label>
+                      <input value={type} onChange={(e) => setType(e.target.value)} className={inputCls} list="component-types" placeholder="e.g. GPU, CPU, RAM" />
+                      <datalist id="component-types">
+                        {existingTypes.map((t) => <option key={t} value={t} />)}
+                      </datalist>
                     </div>
-                  ) : component ? (
-                    <div className="space-y-4">
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                          <span className="text-[11px] text-text-muted">Name</span>
-                          <span className="text-[11px] text-text-primary font-medium">{component.name}</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                          <span className="text-[11px] text-text-muted">Type</span>
-                          <span className="text-[11px] text-text-primary font-medium">{component.type}</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                          <span className="text-[11px] text-text-muted">Price</span>
-                          <span className="text-[11px] text-text-primary font-medium">{component.priceSek !== null ? `${component.priceSek.toLocaleString()} SEK` : '---'}</span>
-                        </div>
-                        <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                          <span className="text-[11px] text-text-muted">System</span>
-                          <span className="text-[11px] text-text-primary font-medium">
-                            {assignedDevice ? assignedDevice.name : 'Unassigned'}
-                          </span>
-                        </div>
-                        <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
-                          <span className="text-[11px] text-text-muted">Purchased</span>
-                          <span className={`text-[11px] font-medium ${component.owned ? 'text-status-green-text' : 'text-status-amber-text'}`}>{component.owned ? 'Yes' : 'No'}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex gap-2 pt-2">
+                    <div><label className={labelCls}>Price (SEK)</label><input type="number" min="0" step="1" value={priceSek} onChange={(e) => setPriceSek(e.target.value)} className={inputCls} placeholder="Optional" /></div>
+                    <div>
+                      <label className={labelCls}>System</label>
+                      <select
+                        value={systemId || ''}
+                        onChange={(e) => setSystemId(e.target.value || null)}
+                        className={selectCls}
+                      >
+                        <option value="">Unassigned</option>
+                        {allSystems.map((d) => (
+                          <option key={d.id} value={d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input type="checkbox" id="comp-owned" checked={owned} onChange={(e) => setOwned(e.target.checked)} className="accent-accent" />
+                      <label htmlFor="comp-owned" className="text-xs text-text-primary cursor-pointer">Purchased</label>
+                    </div>
+                    <div className="flex gap-2 justify-end pt-2">
+                      {!creatingComponent && (
                         <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
-                        <div className="flex-1" />
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(true)}>Edit</button>
-                      </div>
+                      )}
+                      <div className="flex-1" />
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingComponent ? 'Add' : 'Save'}</button>
                     </div>
-                  ) : null}
+                  </div>
                 </div>
               </ScrollArea.Viewport>
               <ScrollArea.Scrollbar orientation="vertical" className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary">
