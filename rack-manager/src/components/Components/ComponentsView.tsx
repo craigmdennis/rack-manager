@@ -2,6 +2,7 @@ import { DragDropProvider } from '@dnd-kit/react';
 import { useStore } from '../../store/store';
 import { KanbanColumn } from './KanbanColumn';
 import { DeviceSVG } from '../SVG/generator';
+import { PLACEHOLDER_TYPES } from '../../data/component-placeholders';
 import type { Component } from '../../types';
 
 export function ComponentsView() {
@@ -80,22 +81,32 @@ export function ComponentsView() {
       <DragDropProvider onDragEnd={handleDragEnd}>
         <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden px-5 pb-5">
           <div className="flex gap-3 h-full">
-            {systemDevices.map((device) => (
-              <div key={device.id} className="flex flex-col shrink-0 w-60">
-                <div className="h-12 mb-1.5 rounded-md overflow-hidden bg-bg-secondary">
-                  <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} />
+            {systemDevices.map((device) => {
+              const assignedTypes = new Set(
+                columnComponents[device.id].map((c) => c.type.toLowerCase())
+              );
+              const missingTypes = PLACEHOLDER_TYPES.filter(
+                (t) => !assignedTypes.has(t.toLowerCase())
+              );
+              return (
+                <div key={device.id} className="flex flex-col shrink-0 w-60">
+                  <div className="h-12 mb-1.5 rounded-md overflow-hidden bg-bg-secondary flex items-center justify-center [&_svg]:h-full [&_svg]:w-auto">
+                    <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} />
+                  </div>
+                  <KanbanColumn
+                    columnId={device.id}
+                    title={device.name}
+                    status={device.system?.status}
+                    components={columnComponents[device.id]}
+                    missingTypes={missingTypes}
+                    onSelectComponent={selectComponent}
+                    onDuplicateComponent={duplicateComponent}
+                    onAddComponent={() => startCreatingComponent(device.id)}
+                    onAddPlaceholder={(type) => startCreatingComponent(device.id, type)}
+                  />
                 </div>
-                <KanbanColumn
-                  columnId={device.id}
-                  title={device.name}
-                  status={device.system?.status}
-                  components={columnComponents[device.id]}
-                  onSelectComponent={selectComponent}
-                  onDuplicateComponent={duplicateComponent}
-                  onAddComponent={() => startCreatingComponent(device.id)}
-                />
-              </div>
-            ))}
+              );
+            })}
             <div className="flex flex-col shrink-0 w-60">
               <div className="h-12 mb-1.5" />
               <KanbanColumn

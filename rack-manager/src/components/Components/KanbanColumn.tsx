@@ -1,15 +1,18 @@
 import { useDroppable } from '@dnd-kit/react';
 import type { Component, SystemStatus } from '../../types';
 import { ComponentCard } from './ComponentCard';
+import { getComponentTypeIcon } from './component-icons';
 
 interface Props {
   columnId: string;
   title: string;
   status?: SystemStatus;
   components: Component[];
+  missingTypes?: string[];
   onSelectComponent: (id: string) => void;
   onDuplicateComponent: (id: string) => void;
   onAddComponent: () => void;
+  onAddPlaceholder?: (type: string) => void;
 }
 
 export function KanbanColumn({
@@ -17,9 +20,11 @@ export function KanbanColumn({
   title,
   status,
   components,
+  missingTypes,
   onSelectComponent,
   onDuplicateComponent,
   onAddComponent,
+  onAddPlaceholder,
 }: Props) {
   const { ref, isDropTarget } = useDroppable({
     id: columnId,
@@ -107,7 +112,18 @@ export function KanbanColumn({
             />
           ))
         )}
-        {components.length === 0 && (
+        {missingTypes && missingTypes.length > 0 && missingTypes.map((type) => (
+          <button
+            key={`placeholder-${type}`}
+            type="button"
+            className="flex items-center gap-2 w-full px-4 py-3 border border-dashed border-border-dashed rounded-xl text-text-faint hover:border-accent hover:text-accent transition-colors cursor-pointer text-left"
+            onClick={() => onAddPlaceholder?.(type)}
+          >
+            <span className="shrink-0 opacity-50">{getComponentTypeIcon(type)}</span>
+            <span className="text-[11px]">{type}</span>
+          </button>
+        ))}
+        {components.length === 0 && (!missingTypes || missingTypes.length === 0) && (
           <div className="flex items-center justify-center h-full text-[11px] text-text-faint">
             No components
           </div>
