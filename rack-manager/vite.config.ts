@@ -7,6 +7,32 @@ import type { Plugin } from 'vite'
 
 const DATA_FILE = path.resolve(__dirname, 'data/rack-data.json')
 const INITIAL_FILE = path.resolve(__dirname, 'src/data/initial-data.json')
+const MAX_DATA_BYTES = 5 * 1024 * 1024 // 5 MB
+const REQUIRED_KEYS = ['rack', 'devices', 'components', 'games'] as const
+
+function validateDataPayload(raw: string): { ok: true } | { ok: false; error: string } {
+  if (raw.length > MAX_DATA_BYTES) return { ok: false, error: 'Payload exceeds 5MB limit' }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { ok: false, error: 'Body is not valid JSON' }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: 'Body must be a JSON object' }
+  }
+  const obj = parsed as Record<string, unknown>
+  for (const key of REQUIRED_KEYS) {
+    if (!(key in obj)) return { ok: false, error: `Missing required key: ${key}` }
+  }
+  if (!obj.rack || typeof obj.rack !== 'object') return { ok: false, error: 'rack must be an object' }
+  const rack = obj.rack as Record<string, unknown>
+  if (!Array.isArray(rack.slots)) return { ok: false, error: 'rack.slots must be an array' }
+  if (typeof obj.devices !== 'object' || obj.devices === null) return { ok: false, error: 'devices must be an object' }
+  if (typeof obj.games !== 'object' || obj.games === null) return { ok: false, error: 'games must be an object' }
+  if (typeof obj.components !== 'object' || obj.components === null) return { ok: false, error: 'components must be an object' }
+  return { ok: true }
+}
 
 async function fetchSteamRequirements(appId: number): Promise<{ minimum: string | null; recommended: string | null }> {
   try {
@@ -46,9 +72,26 @@ function apiPlugin(): Plugin {
 
         if (req.method === 'POST') {
           let body = ''
-          req.on('data', (chunk: Buffer) => { body += chunk.toString() })
+          let aborted = false
+          req.on('data', (chunk: Buffer) => {
+            if (aborted) return
+            body += chunk.toString()
+            if (body.length > MAX_DATA_BYTES) {
+              aborted = true
+              res.statusCode = 413
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: false, error: 'Payload exceeds 5MB limit' }))
+            }
+          })
           req.on('end', () => {
-            // Ensure data directory exists
+            if (aborted) return
+            const result = validateDataPayload(body)
+            if (!result.ok) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ ok: false, error: result.error }))
+              return
+            }
             const dir = path.dirname(DATA_FILE)
             if (!fs.existsSync(dir)) {
               fs.mkdirSync(dir, { recursive: true })
