@@ -8,6 +8,7 @@ import { DetailSheet } from './Detail/DetailSheet';
 import { GameDetailSheet } from './Games/GameDetailSheet';
 import { ComponentsView } from './Components/ComponentsView';
 import { ComponentDetailSheet } from './Components/ComponentDetailSheet';
+import { SettingsView } from './Settings/SettingsView';
 
 export function App() {
   const theme = useStore((s) => s.theme);
@@ -62,6 +63,9 @@ export function App() {
         </Tabs.Content>
         <Tabs.Content value="components" className="flex-1 min-h-0 flex">
           <ComponentsView />
+        </Tabs.Content>
+        <Tabs.Content value="settings" className="flex-1 min-h-0 flex">
+          <SettingsView />
         </Tabs.Content>
       </div>
       <DetailSheet suppressAnimation={suppressAnimation} />
