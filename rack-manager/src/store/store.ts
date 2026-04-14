@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AppData, Device, Game, Component, SystemStatus } from '../types';
+import { CURRENT_SCHEMA_VERSION } from '../types';
 import { computePreview } from '../lib/rack-preview';
 import initialData from '../data/initial-data.json';
 
@@ -11,6 +12,7 @@ const COMPONENT_TYPE_LABELS: Record<string, string> = {
 };
 
 function migrateData(data: AppData): AppData {
+  if (data.schemaVersion === CURRENT_SCHEMA_VERSION) return data;
   if (data.components && typeof data.components === 'object') {
     let needsMigration = false;
     for (const device of Object.values(data.devices)) {
@@ -35,7 +37,7 @@ function migrateData(data: AppData): AppData {
           break;
         }
       }
-      if (!hasSystemIdsToConvert) return data;
+      if (!hasSystemIdsToConvert) return { ...data, schemaVersion: CURRENT_SCHEMA_VERSION };
     }
   }
 
@@ -144,7 +146,13 @@ function migrateData(data: AppData): AppData {
     }
   }
 
-  return { rack: data.rack, devices, games: migratedGames, components: migratedComponents };
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    rack: data.rack,
+    devices,
+    games: migratedGames,
+    components: migratedComponents,
+  };
 }
 
 function loadData(): AppData {

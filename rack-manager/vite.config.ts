@@ -96,6 +96,13 @@ function apiPlugin(): Plugin {
             if (!fs.existsSync(dir)) {
               fs.mkdirSync(dir, { recursive: true })
             }
+            if (fs.existsSync(DATA_FILE)) {
+              try {
+                fs.copyFileSync(DATA_FILE, DATA_FILE + '.bak')
+              } catch (err) {
+                console.warn('[api/data] backup failed:', err)
+              }
+            }
             fs.writeFileSync(DATA_FILE, body, 'utf-8')
             res.setHeader('Content-Type', 'application/json')
             res.end(JSON.stringify({ ok: true }))
@@ -207,7 +214,7 @@ export default defineConfig({
   server: {
     host: true,
     watch: {
-      ignored: ['**/data/rack-data.json'],
+      ignored: ['**/data/rack-data.json', '**/data/rack-data.json.bak'],
     },
   },
   preview: {

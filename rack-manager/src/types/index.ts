@@ -49,9 +49,12 @@ export interface Rack {
 }
 
 export interface AppData {
+  schemaVersion?: number;
   rack: Rack;
   devices: Record<string, Device>;
   games: Record<string, Game>;
   components: Record<string, Component>;
 }
+
+export const CURRENT_SCHEMA_VERSION = 1;
 
