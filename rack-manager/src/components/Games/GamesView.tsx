@@ -1,23 +1,32 @@
+import { useMemo } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { GameCard } from './GameCard';
 
-export function GamesView() {
+export function GamesView({ search }: { search: string }) {
   const { games } = useStore();
   const selectGame = useStore((s) => s.selectGame);
   const startCreatingGame = useStore((s) => s.startCreatingGame);
   const gameList = Object.values(games);
 
+  const filtered = useMemo(() => {
+    if (!search.trim()) return gameList;
+    const q = search.toLowerCase();
+    return gameList.filter((g) => g.name.toLowerCase().includes(q));
+  }, [gameList, search]);
+
   return (
     <ScrollArea.Root className="flex-1 min-h-0">
       <ScrollArea.Viewport className="h-full w-full">
-        <div className="p-5 pb-20">
+        <div className="px-5 pt-14 pb-20">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-text-muted">{gameList.length} Games</span>
+            <span className="text-[10px] uppercase tracking-widest text-text-muted">
+              {search ? `${filtered.length}/${gameList.length}` : gameList.length} Games
+            </span>
             <button className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity" onClick={() => startCreatingGame()}>+ Add Game</button>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
-            {gameList.map((game) => (
+            {filtered.map((game) => (
               <GameCard key={game.id} game={game} onClick={() => selectGame(game.id)} />
             ))}
           </div>

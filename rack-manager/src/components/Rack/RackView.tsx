@@ -9,7 +9,7 @@ import { buildRackSegments, type RackSegment } from '../../lib/rack-preview';
 import { RackDragProvider } from './RackDragProvider';
 import { useDragContext } from './RackDragContext';
 
-function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDivElement | null> }) {
+function RackGridContent({ rackGridRef, search }: { rackGridRef: React.RefObject<HTMLDivElement | null>; search: string }) {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -55,6 +55,10 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
             const offsetU = previewU != null ? previewU - seg.slot.startU : 0;
             const offsetPx = offsetU * pixelsPerU;
             const isDragging = draggedDeviceId != null;
+            const q = search.trim().toLowerCase();
+            const matchesSearch = !q
+              || seg.device.name.toLowerCase().includes(q)
+              || seg.device.productName.toLowerCase().includes(q);
 
             return (
               <div
@@ -62,7 +66,7 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
                 style={{
                   gridRow: `${seg.slot.startU} / span ${seg.device.uSize}`,
                   gridColumn: 2,
-                  opacity: isBeingDragged ? 0.4 : 1,
+                  opacity: isBeingDragged ? 0.4 : matchesSearch ? 1 : 0.25,
                   pointerEvents: isBeingDragged ? 'none' : 'auto',
                   padding: `${RACK_SPACING_PX / 2}px ${RACK_SPACING_PX}px`,
                   transform: offsetPx ? `translateY(${offsetPx}px)` : undefined,
@@ -108,7 +112,7 @@ function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDiv
   );
 }
 
-export function RackView() {
+export function RackView({ search }: { search: string }) {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -210,7 +214,7 @@ export function RackView() {
               rackGridRef={rackGridRef}
               onDrop={(deviceId, targetU, dir) => moveDevice(deviceId, targetU, dir)}
             >
-              <RackGridContent rackGridRef={rackGridRef} />
+              <RackGridContent rackGridRef={rackGridRef} search={search} />
             </RackDragProvider>
           </div>
         </div>

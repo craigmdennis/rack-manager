@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useStore } from '../../store/store';
 import { KanbanColumn } from './KanbanColumn';
@@ -5,7 +6,7 @@ import { DeviceSVG } from '../SVG/generator';
 import { PLACEHOLDER_TYPES } from '../../data/component-placeholders';
 import type { Component } from '../../types';
 
-export function ComponentsView() {
+export function ComponentsView({ search }: { search: string }) {
   const components = useStore((s) => s.components);
   const devices = useStore((s) => s.devices);
   const rack = useStore((s) => s.rack);
@@ -15,6 +16,14 @@ export function ComponentsView() {
   const moveComponent = useStore((s) => s.moveComponent);
 
   const allComponents = Object.values(components);
+
+  const filteredComponents = useMemo(() => {
+    if (!search.trim()) return allComponents;
+    const q = search.toLowerCase();
+    return allComponents.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q),
+    );
+  }, [allComponents, search]);
 
   // Get systems ordered by rack position (top to bottom = left to right)
   const systemDevices = rack.slots
@@ -26,7 +35,7 @@ export function ComponentsView() {
   for (const device of systemDevices) {
     columnComponents[device.id] = [];
   }
-  for (const comp of allComponents) {
+  for (const comp of filteredComponents) {
     if (comp.systemId && columnComponents[comp.systemId]) {
       columnComponents[comp.systemId].push(comp);
     } else {
@@ -55,9 +64,13 @@ export function ComponentsView() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* Global cost bar */}
+      <div className="flex items-center gap-3 mx-5 mt-14 mb-0 shrink-0">
+        <span className="text-[10px] uppercase tracking-widest text-text-muted shrink-0">
+          {search ? `${filteredComponents.length}/${allComponents.length}` : allComponents.length} Components
+        </span>
+      </div>
       {totalCost > 0 && (
-        <div className="flex gap-4 mx-5 mt-5 mb-3 px-3 py-2.5 bg-bg-secondary rounded-lg text-[11px] shrink-0">
+        <div className="flex gap-4 mx-5 mt-2 mb-3 px-3 py-2.5 bg-bg-secondary rounded-lg text-[11px] shrink-0">
           <div>
             <span className="text-text-muted">Total </span>
             <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
