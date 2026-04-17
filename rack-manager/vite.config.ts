@@ -10,7 +10,9 @@ const INITIAL_FILE = path.resolve(__dirname, 'src/data/initial-data.json')
 const MAX_DATA_BYTES = 5 * 1024 * 1024 // 5 MB
 const REQUIRED_KEYS = ['rack', 'devices', 'components', 'games'] as const
 
-function validateDataPayload(raw: string): { ok: true } | { ok: false; error: string } {
+type ValidatedPayload = { rack: { slots: unknown[] }; devices: Record<string, unknown>; games: Record<string, unknown>; components: Record<string, unknown> }
+
+function validateDataPayload(raw: string): { ok: true; data: ValidatedPayload } | { ok: false; error: string } {
   if (raw.length > MAX_DATA_BYTES) return { ok: false, error: 'Payload exceeds 5MB limit' }
   let parsed: unknown
   try {
@@ -31,7 +33,31 @@ function validateDataPayload(raw: string): { ok: true } | { ok: false; error: st
   if (typeof obj.devices !== 'object' || obj.devices === null) return { ok: false, error: 'devices must be an object' }
   if (typeof obj.games !== 'object' || obj.games === null) return { ok: false, error: 'games must be an object' }
   if (typeof obj.components !== 'object' || obj.components === null) return { ok: false, error: 'components must be an object' }
-  return { ok: true }
+  return { ok: true, data: obj as unknown as ValidatedPayload }
+}
+
+// Refuse a write that would silently discard substantial data unless the
+// caller explicitly opts in via the X-Force-Overwrite header. Triggered by
+// the boot-time "fresh client clobbers populated server" race we hit on
+// 2026-04-17 when a second dev origin (port 5174) booted with empty
+// localStorage and POSTed seed data over the real save file.
+function detectDataLoss(incoming: ValidatedPayload, existingRaw: string): string | null {
+  let existing: ValidatedPayload
+  try {
+    existing = JSON.parse(existingRaw) as ValidatedPayload
+  } catch {
+    return null
+  }
+  if (!existing.devices || !existing.games || !existing.components) return null
+  const before = Object.keys(existing.devices).length + Object.keys(existing.games).length + Object.keys(existing.components).length
+  const after = Object.keys(incoming.devices).length + Object.keys(incoming.games).length + Object.keys(incoming.components).length
+  const dropped = before - after
+  // Allow normal user edits (deleting one or two items at a time). Block
+  // anything bigger without explicit confirmation.
+  if (dropped >= 3) {
+    return `Refusing write: would drop ${dropped} entries (devices+games+components). Send X-Force-Overwrite: true to override.`
+  }
+  return null
 }
 
 async function fetchSteamRequirements(appId: number): Promise<{ minimum: string | null; recommended: string | null }> {
@@ -91,6 +117,22 @@ function apiPlugin(): Plugin {
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ ok: false, error: result.error }))
               return
+            }
+            const force = req.headers['x-force-overwrite'] === 'true'
+            if (!force && fs.existsSync(DATA_FILE)) {
+              try {
+                const existingRaw = fs.readFileSync(DATA_FILE, 'utf-8')
+                const lossError = detectDataLoss(result.data, existingRaw)
+                if (lossError) {
+                  console.warn('[api/data] refused write:', lossError)
+                  res.statusCode = 409
+                  res.setHeader('Content-Type', 'application/json')
+                  res.end(JSON.stringify({ ok: false, error: lossError }))
+                  return
+                }
+              } catch (err) {
+                console.warn('[api/data] data-loss check failed:', err)
+              }
             }
             const dir = path.dirname(DATA_FILE)
             if (!fs.existsSync(dir)) {

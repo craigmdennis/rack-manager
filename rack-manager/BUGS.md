@@ -186,3 +186,11 @@
 - **Fix:** Defer `removeChild` and `URL.revokeObjectURL` to a `setTimeout(..., 0)` callback so cleanup runs after the click is processed. Also set `display: none` and `rel="noopener"` on the temporary anchor for hygiene.
 - **Key files:** `Settings/SettingsView.tsx` (handleExport)
 
+### Boot on a fresh origin overwrites server data with seed
+
+- **Problem:** When the dev server fell back to a new port (e.g., 5174 because 5173 was already in use), the browser treated it as a new origin with empty localStorage. `loadData()` then fell back to `initial-data.json` and immediately called `saveData()`, which POSTed the seed to `/api/data` and overwrote the populated `data/rack-data.json` on disk. The async server fetch happened later and never recovered the data because the file had already been clobbered.
+- **Fix:** Three-part change:
+  1. Split the persistence helper into `saveLocal` (localStorage only) and `saveData` (localStorage + POST). `loadData()` now uses `saveLocal` for the migration cache and never POSTs the in-memory seed when localStorage is empty. The async `loadFromServer()` runs as before and replaces in-memory state if the server has data.
+  2. `importData` and `resetData` pass `{ force: true }` to `saveData`, which sends `X-Force-Overwrite: true` so the server-side guard does not block legitimate destructive user actions.
+  3. The Vite `/api/data` POST handler now diffs incoming payload entity counts (devices+games+components) against the existing file. If the write would drop 3+ entries, it returns 409 unless the request includes `X-Force-Overwrite: true`. This is defense-in-depth against any future client-side bug that tries to clobber the save file.
+- **Key files:** `store/store.ts` (loadData, saveLocal, saveData with opts, importData, resetData), `vite.config.ts` (validateDataPayload returns parsed data, detectDataLoss helper, POST handler force-header check)

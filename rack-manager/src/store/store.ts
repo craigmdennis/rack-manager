@@ -172,24 +172,33 @@ function loadData(): AppData {
   if (stored) {
     try {
       const data = migrateData(JSON.parse(stored) as AppData);
-      // Persist migrated data so migrations don't re-run on every reload
-      saveData(data);
+      // Cache migrated data locally so migrations don't re-run on every reload.
+      // We deliberately do NOT POST to the server here — that would race with
+      // the server-fetch on startup and could overwrite authoritative data
+      // with stale or seed values when localStorage is empty for this origin.
+      saveLocal(data);
       return data;
     } catch {
       // Fall through to initial data
     }
   }
-  const data = migrateData(initialData as unknown as AppData);
-  saveData(data);
-  return data;
+  // First boot for this origin: use the in-memory seed but do NOT persist it
+  // anywhere. The async server fetch will replace this if real data exists.
+  return migrateData(initialData as unknown as AppData);
 }
 
-function saveData(data: AppData) {
+function saveLocal(data: AppData) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function saveData(data: AppData, opts: { force?: boolean } = {}) {
+  saveLocal(data);
   // Fire-and-forget save to server for cross-device sync
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (opts.force) headers['X-Force-Overwrite'] = 'true';
   fetch('/api/data', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(data),
   }).catch(() => {
     // Server not available — localStorage still works as fallback
@@ -558,7 +567,8 @@ export const useStore = create<AppStore>((set, get) => {
     importData: (json) => {
       try {
         const data = migrateData(JSON.parse(json) as AppData);
-        saveData(data);
+        // User explicitly chose to replace data — bypass the server-side guard.
+        saveData(data, { force: true });
         set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
       } catch (e) {
         console.error('Invalid import data:', e);
@@ -567,7 +577,8 @@ export const useStore = create<AppStore>((set, get) => {
 
     resetData: () => {
       const data = migrateData(initialData as unknown as AppData);
-      saveData(data);
+      // Reset is a deliberate destructive action — bypass the guard.
+      saveData(data, { force: true });
       set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
     },
 
