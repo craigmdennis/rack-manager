@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import { useStore } from '../../store/store';
 
+const primaryBtn =
+  'px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition-opacity shrink-0';
+const secondaryBtn =
+  'px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors shrink-0';
+
 export function SettingsView() {
   const theme = useStore((s) => s.theme);
   const toggleTheme = useStore((s) => s.toggleTheme);
@@ -28,10 +33,6 @@ export function SettingsView() {
     setStatus({ type: 'success', message: 'Data exported.' });
   }
 
-  function handleImportClick() {
-    fileInputRef.current?.click();
-  }
-
   async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -49,71 +50,66 @@ export function SettingsView() {
 
   return (
     <div className="flex-1 min-h-0 overflow-auto bg-bg-primary">
-      <div className="max-w-2xl mx-auto p-8 space-y-8">
-        <h1 className="text-2xl font-semibold text-text-primary">Settings</h1>
+      <div className="max-w-2xl mx-auto px-8 py-10 space-y-8">
+        <header className="space-y-1">
+          <h1 className="text-[20px] font-semibold text-text-primary tracking-tight">Settings</h1>
+          <p className="text-[12px] text-text-secondary">Manage appearance and your rack data.</p>
+        </header>
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-text-primary uppercase tracking-wide">Appearance</h2>
-          <div className="flex items-center justify-between p-4 rounded-lg border border-border-subtle bg-bg-secondary">
-            <div>
-              <div className="text-sm font-medium text-text-primary">Theme</div>
-              <div className="text-xs text-text-secondary">Switch between light and dark mode.</div>
-            </div>
-            <button
-              onClick={toggleTheme}
-              className="px-3 py-1.5 text-sm rounded border border-border-subtle text-text-primary hover:bg-bg-primary capitalize"
-            >
-              {theme}
-            </button>
+        <section className="space-y-2">
+          <h2 className="text-[10px] font-semibold text-text-muted uppercase tracking-[0.08em] px-1">Appearance</h2>
+          <div className="rounded-xl border border-border-secondary bg-bg-card shadow-sm">
+            <Row
+              title="Theme"
+              description="Switch between light and dark mode."
+              action={
+                <button onClick={toggleTheme} className={secondaryBtn} aria-label="Toggle theme">
+                  <span className="capitalize">{theme}</span>
+                </button>
+              }
+            />
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-text-primary uppercase tracking-wide">Data</h2>
-          <div className="p-4 rounded-lg border border-border-subtle bg-bg-secondary space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <div className="text-sm font-medium text-text-primary">Export</div>
-                <div className="text-xs text-text-secondary">Download all rack, game, and component data as JSON.</div>
-              </div>
-              <button
-                onClick={handleExport}
-                className="px-3 py-1.5 text-sm rounded bg-accent-primary text-white hover:opacity-90 shrink-0"
-              >
-                Export JSON
-              </button>
-            </div>
-
-            <div className="h-px bg-border-subtle" />
-
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <div className="text-sm font-medium text-text-primary">Import</div>
-                <div className="text-xs text-text-secondary">Replace current data with a previously exported file.</div>
-              </div>
-              <button
-                onClick={handleImportClick}
-                className="px-3 py-1.5 text-sm rounded border border-border-subtle text-text-primary hover:bg-bg-primary shrink-0"
-              >
-                Import JSON
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={handleFileSelected}
-                className="hidden"
-              />
-            </div>
+        <section className="space-y-2">
+          <h2 className="text-[10px] font-semibold text-text-muted uppercase tracking-[0.08em] px-1">Data</h2>
+          <div className="rounded-xl border border-border-secondary bg-bg-card shadow-sm divide-y divide-border-secondary">
+            <Row
+              title="Export"
+              description="Download all rack, game, and component data as JSON."
+              action={
+                <button onClick={handleExport} className={primaryBtn}>
+                  Export JSON
+                </button>
+              }
+            />
+            <Row
+              title="Import"
+              description="Replace current data with a previously exported file."
+              action={
+                <>
+                  <button onClick={() => fileInputRef.current?.click()} className={secondaryBtn}>
+                    Import JSON
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleFileSelected}
+                    className="hidden"
+                  />
+                </>
+              }
+            />
           </div>
 
           {status && (
             <div
               role="status"
-              className={`text-xs px-3 py-2 rounded ${
+              className={`text-[11px] px-3 py-2 rounded-lg border ${
                 status.type === 'success'
-                  ? 'bg-bg-secondary text-text-primary border border-border-subtle'
-                  : 'bg-bg-secondary text-text-primary border border-border-subtle'
+                  ? 'bg-status-green-bg border-status-green-bg text-status-green-text'
+                  : 'bg-status-red-bg border-status-red-bg text-status-red-text'
               }`}
             >
               {status.message}
@@ -121,6 +117,26 @@ export function SettingsView() {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+function Row({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-5 py-4">
+      <div className="min-w-0">
+        <div className="text-[13px] font-medium text-text-primary">{title}</div>
+        <div className="text-[11px] text-text-secondary mt-0.5">{description}</div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">{action}</div>
     </div>
   );
 }
