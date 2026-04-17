@@ -1,6 +1,5 @@
 import {
-  createContext,
-  useContext,
+  useEffect,
   useRef,
   useState,
   useCallback,
@@ -8,40 +7,7 @@ import {
 } from 'react'
 import type { RackSlot, Device } from '../../types'
 import { computePreview } from '../../lib/rack-preview'
-
-interface DragState {
-  draggedDeviceId: string | null
-  targetU: number | null
-  previewSlots: RackSlot[] | null
-  overlayStyle: {
-    top: number
-    left: number
-    width: number
-    height: number
-  } | null
-  pixelsPerU: number
-}
-
-interface DragContextValue extends DragState {
-  onPointerDownDevice: (e: React.PointerEvent, deviceId: string) => void
-  setOverlayEl: (el: HTMLDivElement | null) => void
-}
-
-const initialDragState: DragState = {
-  draggedDeviceId: null,
-  targetU: null,
-  previewSlots: null,
-  overlayStyle: null,
-  pixelsPerU: 0,
-}
-
-const DragContext = createContext<DragContextValue | null>(null)
-
-export function useDragContext(): DragContextValue {
-  const ctx = useContext(DragContext)
-  if (!ctx) throw new Error('useDragContext must be used within RackDragProvider')
-  return ctx
-}
+import { DragContext, type DragContextValue, type DragState, initialDragState } from './RackDragContext'
 
 interface Props {
   children: ReactNode
@@ -80,17 +46,20 @@ export function RackDragProvider({
   const overlayElRef = useRef<HTMLDivElement | null>(null)
   const previewSlotsRef = useRef<RackSlot[] | null>(null)
 
-  // Refs for latest props (avoid stale closures)
+  // Refs for latest props (avoid stale closures in pointer handlers)
   const slotsRef = useRef(slots)
-  slotsRef.current = slots
   const devicesRef = useRef(devices)
-  devicesRef.current = devices
   const totalURef = useRef(totalU)
-  totalURef.current = totalU
   const onDropRef = useRef(onDrop)
-  onDropRef.current = onDrop
   const rackGridRefRef = useRef(rackGridRef)
-  rackGridRefRef.current = rackGridRef
+
+  useEffect(() => {
+    slotsRef.current = slots
+    devicesRef.current = devices
+    totalURef.current = totalU
+    onDropRef.current = onDrop
+    rackGridRefRef.current = rackGridRef
+  }, [slots, devices, totalU, onDrop, rackGridRef])
 
   // Store bound listeners so they can be removed
   const listenersRef = useRef<{

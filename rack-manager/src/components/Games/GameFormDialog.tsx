@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Dialog } from 'radix-ui';
 import { useStore } from '../../store/store';
 import type { Game } from '../../types';
@@ -13,20 +13,22 @@ export function GameFormDialog({ game, open, onOpenChange }: Props) {
   const { addGame, updateGame, removeGame } = useStore();
   const isEditing = !!game;
 
-  const [name, setName] = useState('');
-  const [resolution, setResolution] = useState('1440p');
-  const [storageGb, setStorageGb] = useState('');
-  const [coverArt, setCoverArt] = useState('');
+  const [name, setName] = useState(game?.name ?? '');
+  const [resolution, setResolution] = useState(game?.resolution ?? '1440p');
+  const [storageGb, setStorageGb] = useState(game?.storageGb?.toString() ?? '');
+  const [coverArt, setCoverArt] = useState(game?.coverArt ?? '');
 
-  useEffect(() => {
-    if (game) {
-      setName(game.name); setResolution(game.resolution);
-      setStorageGb(game.storageGb?.toString() || ''); setCoverArt(game.coverArt || '');
-    } else {
-      setName(''); setResolution('1440p'); setStorageGb('');
-      setCoverArt('');
-    }
-  }, [game, open]);
+  // Reset form fields when the target game or open state changes.
+  const [prevGame, setPrevGame] = useState(game);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (game !== prevGame || open !== prevOpen) {
+    setPrevGame(game);
+    setPrevOpen(open);
+    setName(game?.name ?? '');
+    setResolution(game?.resolution ?? '1440p');
+    setStorageGb(game?.storageGb?.toString() ?? '');
+    setCoverArt(game?.coverArt ?? '');
+  }
 
   const inputCls = "w-full px-2.5 py-2 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[13px] focus:outline-none focus:border-accent";
   const labelCls = "block text-[11px] uppercase tracking-wide text-text-muted mb-1";

@@ -6,7 +6,8 @@ import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
 import { RAIL_W, SVG_W, RACK_SPACING_PX } from './rack-constants';
 import { buildRackSegments, type RackSegment } from '../../lib/rack-preview';
-import { RackDragProvider, useDragContext } from './RackDragProvider';
+import { RackDragProvider } from './RackDragProvider';
+import { useDragContext } from './RackDragContext';
 
 function RackGridContent({ rackGridRef }: { rackGridRef: React.RefObject<HTMLDivElement | null> }) {
   const rack = useStore((s) => s.rack);
