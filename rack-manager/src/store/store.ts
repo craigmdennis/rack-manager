@@ -10,7 +10,7 @@ const COMPONENT_TYPE_LABELS: Record<string, string> = {
   ram: 'RAM', psu: 'PSU', cooler: 'Cooler', storage: 'Storage',
 };
 
-function migrateData(data: AppData): AppData {
+export function migrateData(data: AppData): AppData {
   if (data.components && typeof data.components === 'object') {
     let needsMigration = false;
     for (const device of Object.values(data.devices)) {
@@ -35,7 +35,17 @@ function migrateData(data: AppData): AppData {
           break;
         }
       }
-      if (!hasSystemIdsToConvert) return data;
+      // Third migration pass: normalise games with legacy `requirements` or
+      // missing canonical steamAppId / requirementsHtml keys.
+      let gamesNeedMigration = false;
+      for (const g of Object.values(data.games || {})) {
+        const o = g as unknown as Record<string, unknown>;
+        if ('requirements' in o || !('steamAppId' in o) || !('requirementsHtml' in o)) {
+          gamesNeedMigration = true;
+          break;
+        }
+      }
+      if (!hasSystemIdsToConvert && !gamesNeedMigration) return data;
     }
   }
 
