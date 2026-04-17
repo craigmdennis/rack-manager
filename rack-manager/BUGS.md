@@ -179,3 +179,10 @@
 - **Problem:** During drag-and-drop, displaced devices jumped to their new positions immediately with no visual transition, making it hard to track which devices moved where.
 - **Fix:** Devices always render at their real `gridRow` (from committed slots). During drag, a `translateY` offset computed from `(previewStartU - realStartU) * pixelsPerU` slides them to their preview position with a 200ms ease-out CSS transition. `pixelsPerU` is measured from the grid element on drag initiation and exposed via DragContext.
 - **Key files:** `RackDragProvider.tsx` (pixelsPerU in context), `RackView.tsx` (translateY offset, transition)
+
+### JSON export click did not always trigger a download
+
+- **Problem:** `handleExport` revoked the object URL and removed the anchor element synchronously after `a.click()`. In WebKit-based browsers the navigation/download can be cancelled if the URL is revoked before the browser starts streaming the blob.
+- **Fix:** Defer `removeChild` and `URL.revokeObjectURL` to a `setTimeout(..., 0)` callback so cleanup runs after the click is processed. Also set `display: none` and `rel="noopener"` on the temporary anchor for hygiene.
+- **Key files:** `Settings/SettingsView.tsx` (handleExport)
+

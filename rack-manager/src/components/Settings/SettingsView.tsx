@@ -17,10 +17,14 @@ export function SettingsView() {
     const date = new Date().toISOString().slice(0, 10);
     a.href = url;
     a.download = `rack-manager-${date}.json`;
+    a.rel = 'noopener';
+    a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 0);
     setStatus({ type: 'success', message: 'Data exported.' });
   }
 
