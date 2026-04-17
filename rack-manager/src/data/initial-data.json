@@ -101,10 +101,7 @@
         },
         "peripherals": [
           "8BitDo Ultimate Wireless 2.4G"
-        ],
-        "budget": null,
-        "spent": null,
-        "budgetItems": []
+        ]
       }
     },
     "fan-unit": {
@@ -133,10 +130,7 @@
           "cooler": null,
           "storage": "40TB HDD"
         },
-        "peripherals": [],
-        "budget": null,
-        "spent": null,
-        "budgetItems": []
+        "peripherals": []
       }
     },
     "apc-battery": {
