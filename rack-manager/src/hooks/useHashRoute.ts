@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export const VIEW_IDS = ['rack', 'games', 'components'] as const;
+export const VIEW_IDS = ['rack', 'games', 'components', 'settings'] as const;
 export type ViewId = (typeof VIEW_IDS)[number];
 
 const DEFAULT_VIEW: ViewId = 'rack';

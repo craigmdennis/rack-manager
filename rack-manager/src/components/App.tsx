@@ -10,11 +10,13 @@ import { DetailSheet } from './Detail/DetailSheet';
 import { GameDetailSheet } from './Games/GameDetailSheet';
 import { ComponentsView } from './Components/ComponentsView';
 import { ComponentDetailSheet } from './Components/ComponentDetailSheet';
+import { SettingsView } from './Settings/SettingsView';
 
 const SEARCH_PLACEHOLDERS: Record<ViewId, string> = {
   rack: 'Filter devices...',
   games: 'Filter games...',
   components: 'Filter by name or type...',
+  settings: '',
 };
 
 export function App() {
@@ -29,6 +31,7 @@ export function App() {
     rack: '',
     games: '',
     components: '',
+    settings: '',
   });
 
   const search = searchByTab[view];
@@ -74,7 +77,7 @@ export function App() {
     <Tabs.Root value={view} onValueChange={handleViewChange} className="flex h-dvh overflow-hidden bg-bg-primary">
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col relative">
-        {view !== 'rack' && (
+        {view !== 'rack' && view !== 'settings' && (
           <div className="absolute top-4 left-5 z-10">
             <SearchInput
               value={search}
@@ -91,6 +94,9 @@ export function App() {
         </Tabs.Content>
         <Tabs.Content value="components" className="flex-1 min-h-0 flex">
           <ComponentsView search={search} />
+        </Tabs.Content>
+        <Tabs.Content value="settings" className="flex-1 min-h-0 flex">
+          <SettingsView />
         </Tabs.Content>
       </div>
       <DetailSheet suppressAnimation={suppressAnimation} />

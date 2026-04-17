@@ -1,6 +1,14 @@
 import { Tabs } from 'radix-ui';
 import { useStore } from '../store/store';
-import { LogoIcon, RackIcon, GamesIcon, ComponentsIcon, SunIcon, MoonIcon } from './icons';
+import {
+  LogoIcon,
+  RackIcon,
+  GamesIcon,
+  ComponentsIcon,
+  SunIcon,
+  MoonIcon,
+  SettingsIcon,
+} from './icons';
 
 export function Sidebar() {
   const { theme, toggleTheme } = useStore();
@@ -50,6 +58,18 @@ export function Sidebar() {
       >
         {theme === 'light' ? <SunIcon /> : <MoonIcon />}
       </button>
+
+      {/* Settings */}
+      <Tabs.List className="flex flex-col items-center">
+        <Tabs.Trigger
+          value="settings"
+          className="group flex flex-col items-center gap-0.5 p-2 rounded-[10px] w-12 text-sidebar-icon-inactive data-[state=active]:bg-sidebar-active-bg data-[state=active]:text-sidebar-icon-active hover:text-sidebar-icon-active transition-colors"
+          aria-label="Settings"
+        >
+          <SettingsIcon />
+          <span className="text-[9px] font-medium leading-none">Settings</span>
+        </Tabs.Trigger>
+      </Tabs.List>
     </div>
   );
 }

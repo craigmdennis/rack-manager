@@ -163,6 +163,7 @@ describe('migrateData', () => {
 
   it('passes already-migrated data through unchanged', () => {
     const input = asAppData({
+      schemaVersion: 1,
       rack: EMPTY_RACK,
       devices: {
         net: { id: 'net', name: 'Net', productName: 'Net', type: 'network', uSize: 1, system: null },
