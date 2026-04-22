@@ -57,11 +57,11 @@ export function ComponentsView({ search }: { search: string }) {
   const cells: Record<string, Record<string, Component[]>> = {};
   for (const t of rowTypes) cells[t.toLowerCase()] = {};
   for (const comp of filteredComponents) {
+    if (!comp.systemId || !devices[comp.systemId]) continue;
     const typeKey = comp.type.toLowerCase();
     if (!cells[typeKey]) cells[typeKey] = {};
-    const colId = comp.systemId && devices[comp.systemId] ? comp.systemId : 'unassigned';
-    if (!cells[typeKey][colId]) cells[typeKey][colId] = [];
-    cells[typeKey][colId].push(comp);
+    if (!cells[typeKey][comp.systemId]) cells[typeKey][comp.systemId] = [];
+    cells[typeKey][comp.systemId].push(comp);
   }
   for (const typeKey of Object.keys(cells)) {
     for (const colId of Object.keys(cells[typeKey])) {
