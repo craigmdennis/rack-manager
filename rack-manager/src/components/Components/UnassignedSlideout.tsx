@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/react';
 import type { Component } from '../../types';
 import { ComponentCard } from './ComponentCard';
@@ -13,27 +14,28 @@ interface Props {
 }
 
 export function UnassignedSlideout({ components, rowTypes, onSelect, onDuplicate, onClose }: Props) {
-  const { ref } = useDroppable({ id: 'cell::unassigned', type: 'cell' });
+  const { ref, isDropTarget } = useDroppable({ id: 'cell::unassigned', type: 'cell' });
 
-  const byType: Record<string, Component[]> = {};
-  for (const type of rowTypes) byType[type.toLowerCase()] = [];
-  for (const comp of components) {
-    const key = comp.type.toLowerCase();
-    if (!byType[key]) byType[key] = [];
-    byType[key].push(comp);
-  }
-  for (const key of Object.keys(byType)) {
-    byType[key].sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  const hasAny = components.length > 0;
+  const byType = useMemo(() => {
+    const map: Record<string, Component[]> = {};
+    for (const type of rowTypes) map[type.toLowerCase()] = [];
+    for (const comp of components) {
+      const key = comp.type.toLowerCase();
+      if (!map[key]) map[key] = [];
+      map[key].push(comp);
+    }
+    for (const key of Object.keys(map)) {
+      map[key].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return map;
+  }, [components, rowTypes]);
 
   return (
     <div
       ref={ref}
-      className="w-[260px] shrink-0 flex flex-col border-l border-border-primary"
+      className={`w-[260px] shrink-0 flex flex-col border-l border-border-primary transition-colors ${isDropTarget ? 'bg-accent/5' : ''}`}
     >
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border-secondary sticky top-0 bg-bg-primary z-[1]">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border-secondary bg-bg-primary z-[1]">
         <span className="text-sm font-semibold text-text-primary">Unassigned</span>
         <button
           onClick={onClose}
@@ -44,7 +46,7 @@ export function UnassignedSlideout({ components, rowTypes, onSelect, onDuplicate
         </button>
       </div>
       <div className="flex-1 overflow-y-auto">
-        {hasAny ? (
+        {components.length > 0 ? (
           <div className="flex flex-col gap-3 p-3">
             {rowTypes.map((type) => {
               const cards = byType[type.toLowerCase()] ?? [];
