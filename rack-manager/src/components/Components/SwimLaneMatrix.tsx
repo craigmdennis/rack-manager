@@ -1,0 +1,157 @@
+import { Fragment } from 'react';
+import { useDroppable } from '@dnd-kit/react';
+import type { Component, SystemStatus } from '../../types';
+import { ComponentCard } from './ComponentCard';
+import { getComponentTypeIcon } from './component-icons';
+
+export interface LaneColumn {
+  id: string;
+  title: string;
+  status?: SystemStatus;
+}
+
+interface Props {
+  columns: LaneColumn[];
+  rowTypes: string[];
+  cells: Record<string, Record<string, Component[]>>;
+  onSelectComponent: (id: string) => void;
+  onDuplicateComponent: (id: string) => void;
+  onAddAtCell: (colId: string, type: string) => void;
+}
+
+export function SwimLaneMatrix({
+  columns,
+  rowTypes,
+  cells,
+  onSelectComponent,
+  onDuplicateComponent,
+  onAddAtCell,
+}: Props) {
+  const gridTemplateColumns = `max-content repeat(${columns.length}, minmax(160px, 1fr))`;
+
+  return (
+    <div className="flex-1 min-h-0 overflow-auto px-5 pb-5 pt-14">
+      <div className="grid gap-x-1.5 gap-y-1 items-stretch" style={{ gridTemplateColumns }}>
+        <div />
+        {columns.map((col) => (
+          <div
+            key={col.id}
+            className="flex items-center gap-2 px-2 pt-1 pb-2 border-b border-border-secondary sticky top-0 bg-bg-primary z-[1]"
+          >
+            <span className="text-sm font-semibold text-text-primary truncate">{col.title}</span>
+            {col.status && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[9px] font-medium shrink-0 ${statusClass(col.status)}`}
+              >
+                {col.status}
+              </span>
+            )}
+          </div>
+        ))}
+
+        {rowTypes.map((type) => {
+          const typeKey = type.toLowerCase();
+          return (
+            <Fragment key={type}>
+              <div className="flex items-center gap-1.5 px-2 py-1.5 text-text-muted">
+                <span className="shrink-0">{getComponentTypeIcon(type)}</span>
+                <span className="text-[10px] uppercase tracking-wide whitespace-nowrap">{type}</span>
+              </div>
+              {columns.map((col) => (
+                <LaneCell
+                  key={`${col.id}::${typeKey}`}
+                  colId={col.id}
+                  type={type}
+                  components={(cells[typeKey] && cells[typeKey][col.id]) || []}
+                  onSelect={onSelectComponent}
+                  onDuplicate={onDuplicateComponent}
+                  onAdd={onAddAtCell}
+                />
+              ))}
+            </Fragment>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface LaneCellProps {
+  colId: string;
+  type: string;
+  components: Component[];
+  onSelect: (id: string) => void;
+  onDuplicate: (id: string) => void;
+  onAdd: (colId: string, type: string) => void;
+}
+
+function LaneCell({ colId, type, components, onSelect, onDuplicate, onAdd }: LaneCellProps) {
+  const typeKey = type.toLowerCase();
+  const { ref, isDropTarget } = useDroppable({
+    id: `cell::${colId}::${typeKey}`,
+    type: 'cell',
+  });
+
+  const isEmpty = components.length === 0;
+
+  return (
+    <div ref={ref} className="min-h-[44px] flex flex-col">
+      <div
+        className={`rounded-md p-1 flex flex-col gap-1 transition-colors ${
+          isEmpty
+            ? ''
+            : isDropTarget
+              ? 'bg-accent/10'
+              : 'bg-bg-secondary/40'
+        }`}
+      >
+        {components.map((comp) => (
+          <ComponentCard
+            key={comp.id}
+            component={comp}
+            onClick={() => onSelect(comp.id)}
+            onDuplicate={() => onDuplicate(comp.id)}
+          />
+        ))}
+        {isEmpty && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => onAdd(colId, type)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onAdd(colId, type);
+              }
+            }}
+            aria-label={`Add ${type}`}
+            className={`relative flex items-center gap-1.5 px-2 py-1.5 border rounded-md transition-colors ${
+              isDropTarget
+                ? 'border-accent bg-accent/5 text-accent cursor-default'
+                : 'border-dashed border-border-dashed text-text-faint cursor-pointer hover:text-accent hover:border-accent hover:border-solid'
+            }`}
+          >
+            <div className="flex-1 min-w-0 invisible" aria-hidden="true">
+              <div className="text-[11px] font-medium leading-tight">{'\u00A0'}</div>
+              <div className="text-[10px] leading-tight">{'\u00A0'}</div>
+            </div>
+            <div className="shrink-0 w-4 h-4 invisible" aria-hidden="true" />
+            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-medium">
+              + Add
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function statusClass(status: SystemStatus): string {
+  return status === 'active'
+    ? 'bg-status-green-bg text-status-green-text'
+    : status === 'planning'
+      ? 'bg-status-amber-bg text-status-amber-text'
+      : status === 'retired'
+        ? 'bg-status-grey-bg text-status-grey-text'
+        : '';
+}

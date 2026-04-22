@@ -1,6 +1,5 @@
 import type { Component } from '../../types';
 import { useDraggable } from '@dnd-kit/react';
-import { getComponentTypeIcon } from './component-icons';
 import { CopyIcon } from '../icons';
 
 interface Props {
@@ -25,8 +24,8 @@ export function ComponentCard({ component, onClick, onDuplicate }: Props) {
   return (
     <div
       ref={ref}
-      className={`flex flex-col gap-2 px-4 py-3.5 bg-bg-card border border-border-primary rounded-xl cursor-pointer transition-colors hover:border-accent hover:shadow-sm ${
-        isDragging ? 'opacity-50 shadow-md' : ''
+      className={`group flex items-center gap-1.5 px-2 py-1.5 bg-bg-card border border-border-primary rounded-md cursor-pointer transition-colors hover:border-accent ${
+        isDragging ? 'opacity-50' : ''
       }`}
       onClick={isDragging ? undefined : onClick}
       onKeyDown={handleKeyDown}
@@ -34,23 +33,32 @@ export function ComponentCard({ component, onClick, onDuplicate }: Props) {
       tabIndex={0}
       aria-label={`View ${component.name}`}
     >
-      <div className="flex items-center gap-2 text-text-muted">
-        <span className="shrink-0">{getComponentTypeIcon(component.type)}</span>
-        <span className="text-[10px] uppercase tracking-wide flex-1">{component.type}</span>
-        <button
-          className="shrink-0 w-5 h-5 flex items-center justify-center rounded text-text-faint hover:text-accent hover:bg-bg-secondary transition-colors"
-          aria-label={`Duplicate ${component.name}`}
-          onClick={(e) => { e.stopPropagation(); onDuplicate(); }}
+      <div className="flex-1 min-w-0">
+        <div className="text-[11px] font-medium text-text-primary leading-tight truncate">
+          {component.name}
+        </div>
+        <div
+          className={`text-[10px] leading-tight ${
+            component.priceSek === null
+              ? 'text-text-faint'
+              : component.owned
+                ? 'text-status-green-text'
+                : 'text-text-muted'
+          }`}
         >
-          <CopyIcon />
-        </button>
+          {component.priceSek !== null ? `${component.priceSek.toLocaleString()} SEK` : '—'}
+        </div>
       </div>
-      <div className="text-sm font-medium text-text-primary leading-snug">{component.name}</div>
-      <div className="-mt-1.5">
-        <span className="text-[11px] text-text-secondary font-medium">
-          {component.priceSek !== null ? `${component.priceSek.toLocaleString()} SEK` : '--- SEK'}
-        </span>
-      </div>
+      <button
+        className="shrink-0 w-4 h-4 flex items-center justify-center rounded text-text-faint opacity-0 group-hover:opacity-100 hover:text-accent transition-opacity"
+        aria-label={`Duplicate ${component.name}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDuplicate();
+        }}
+      >
+        <CopyIcon />
+      </button>
     </div>
   );
 }
