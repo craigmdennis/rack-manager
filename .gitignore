@@ -3,3 +3,4 @@
 .worktrees/
 .superpowers/
 docs/superpowers/
+.playwright-mcp/
