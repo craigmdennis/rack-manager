@@ -1,11 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useStore } from '../../store/store';
 import { SwimLaneMatrix, type LaneColumn } from './SwimLaneMatrix';
+import { UnassignedSlideout } from './UnassignedSlideout';
 import { PLACEHOLDER_TYPES } from '../../data/component-placeholders';
 import type { Component } from '../../types';
 
 export function ComponentsView({ search }: { search: string }) {
+  const [isUnassignedOpen, setIsUnassignedOpen] = useState(false);
+
   const components = useStore((s) => s.components);
   const devices = useStore((s) => s.devices);
   const rack = useStore((s) => s.rack);
@@ -28,10 +31,19 @@ export function ComponentsView({ search }: { search: string }) {
     .map((slot) => devices[slot.deviceId])
     .filter((d) => d && d.type === 'system');
 
-  const columns: LaneColumn[] = [
-    ...systemDevices.map((d) => ({ id: d.id, title: d.name, status: d.system?.status })),
-    { id: 'unassigned', title: 'Unassigned' },
-  ];
+  const columns: LaneColumn[] = systemDevices.map((d) => ({
+    id: d.id,
+    title: d.name,
+    status: d.system?.status,
+  }));
+
+  const unassignedComponents = filteredComponents.filter(
+    (c) => !c.systemId || !devices[c.systemId],
+  );
+
+  const unassignedCount = Object.values(components).filter(
+    (c) => !c.systemId || !devices[c.systemId],
+  ).length;
 
   const extraTypes = Array.from(
     new Set(
@@ -84,39 +96,62 @@ export function ComponentsView({ search }: { search: string }) {
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
-      {totalCost > 0 && (
-        <div className="absolute top-4 right-5 z-10 flex items-center gap-4 px-3 py-1.5 bg-bg-secondary border border-border-primary rounded-lg text-[11px] shadow-sm">
-          <div>
-            <span className="text-text-muted">Total </span>
-            <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
+    <div className="flex-1 min-h-0 flex flex-col relative">
+      <div className="absolute top-4 right-5 z-10 flex items-center gap-3">
+        <button
+          onClick={() => setIsUnassignedOpen((v) => !v)}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${
+            isUnassignedOpen
+              ? 'bg-accent/10 border-accent text-accent'
+              : unassignedCount > 0
+                ? 'bg-bg-secondary border-border-primary text-text-primary hover:border-accent hover:text-accent'
+                : 'bg-bg-secondary border-border-primary text-text-faint hover:border-border-secondary'
+          }`}
+        >
+          Unassigned{unassignedCount > 0 ? ` (${unassignedCount})` : ''}
+        </button>
+        {totalCost > 0 && (
+          <div className="flex items-center gap-4 px-3 py-1.5 bg-bg-secondary border border-border-primary rounded-lg text-[11px] shadow-sm">
+            <div>
+              <span className="text-text-muted">Total </span>
+              <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
+            </div>
+            {purchasedCost > 0 && (
+              <div>
+                <span className="text-text-muted">Purchased </span>
+                <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
+              </div>
+            )}
+            {unpurchasedCost > 0 && (
+              <div>
+                <span className="text-text-muted">Unpurchased </span>
+                <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
+              </div>
+            )}
           </div>
-          {purchasedCost > 0 && (
-            <div>
-              <span className="text-text-muted">Purchased </span>
-              <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
-            </div>
-          )}
-          {unpurchasedCost > 0 && (
-            <div>
-              <span className="text-text-muted">Unpurchased </span>
-              <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
-            </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       <DragDropProvider onDragEnd={handleDragEnd}>
-        <SwimLaneMatrix
-          columns={columns}
-          rowTypes={rowTypes}
-          cells={cells}
-          onSelectComponent={selectComponent}
-          onDuplicateComponent={duplicateComponent}
-          onAddAtCell={(colId, type) =>
-            startCreatingComponent(colId === 'unassigned' ? undefined : colId, type)
-          }
-        />
+        <div className="flex-1 min-h-0 flex">
+          <SwimLaneMatrix
+            columns={columns}
+            rowTypes={rowTypes}
+            cells={cells}
+            onSelectComponent={selectComponent}
+            onDuplicateComponent={duplicateComponent}
+            onAddAtCell={(colId, type) => startCreatingComponent(colId, type)}
+          />
+          {isUnassignedOpen && (
+            <UnassignedSlideout
+              components={unassignedComponents}
+              rowTypes={rowTypes}
+              onSelect={selectComponent}
+              onDuplicate={duplicateComponent}
+              onClose={() => setIsUnassignedOpen(false)}
+            />
+          )}
+        </div>
       </DragDropProvider>
     </div>
   );
