@@ -6,6 +6,7 @@ import { CloseIcon } from '../icons';
 import { getComponentTypeIcon } from './component-icons';
 
 interface Props {
+  isOpen: boolean;
   components: Component[];
   rowTypes: string[];
   onSelect: (id: string) => void;
@@ -13,7 +14,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function UnassignedSlideout({ components, rowTypes, onSelect, onDuplicate, onClose }: Props) {
+export function UnassignedSlideout({ isOpen, components, rowTypes, onSelect, onDuplicate, onClose }: Props) {
   const { ref, isDropTarget } = useDroppable({ id: 'cell::unassigned', type: 'cell' });
 
   const byType = useMemo(() => {
@@ -32,10 +33,13 @@ export function UnassignedSlideout({ components, rowTypes, onSelect, onDuplicate
 
   return (
     <div
-      ref={ref}
-      className={`w-[260px] shrink-0 flex flex-col border-l border-border-primary transition-colors ${isDropTarget ? 'bg-accent/5' : ''}`}
+      className={`shrink-0 overflow-hidden transition-[width] duration-200 ease-out ${isOpen ? 'w-[280px]' : 'w-0'}`}
     >
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border-secondary bg-bg-primary z-[1]">
+      <div
+        ref={ref}
+        className={`w-[280px] h-full flex flex-col border-l border-border-primary transition-colors ${isDropTarget ? 'bg-accent/5' : ''}`}
+      >
+      <div className="flex items-center justify-between px-4 h-[56px] shrink-0 border-b border-border-primary bg-bg-primary">
         <span className="text-sm font-semibold text-text-primary">Unassigned</span>
         <button
           onClick={onClose}
@@ -76,6 +80,7 @@ export function UnassignedSlideout({ components, rowTypes, onSelect, onDuplicate
             No unassigned components
           </div>
         )}
+      </div>
       </div>
     </div>
   );

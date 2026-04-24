@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useDroppable } from '@dnd-kit/react';
 import type { Component, SystemStatus } from '../../types';
 import { ComponentCard } from './ComponentCard';
@@ -17,6 +17,7 @@ interface Props {
   onSelectComponent: (id: string) => void;
   onDuplicateComponent: (id: string) => void;
   onAddAtCell: (colId: string, type: string) => void;
+  onAddRowType: (type: string) => void;
 }
 
 export function SwimLaneMatrix({
@@ -26,6 +27,7 @@ export function SwimLaneMatrix({
   onSelectComponent,
   onDuplicateComponent,
   onAddAtCell,
+  onAddRowType,
 }: Props) {
   const gridTemplateColumns = `max-content repeat(${columns.length}, minmax(160px, 1fr))`;
 
@@ -71,8 +73,77 @@ export function SwimLaneMatrix({
             </Fragment>
           );
         })}
+
+        <AddRowTypeRow
+          columnCount={columns.length}
+          existingTypes={rowTypes}
+          onAdd={onAddRowType}
+        />
       </div>
     </div>
+  );
+}
+
+interface AddRowTypeRowProps {
+  columnCount: number;
+  existingTypes: string[];
+  onAdd: (type: string) => void;
+}
+
+function AddRowTypeRow({ columnCount, existingTypes, onAdd }: AddRowTypeRowProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [value, setValue] = useState('');
+
+  function commit() {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setIsEditing(false);
+      setValue('');
+      return;
+    }
+    const duplicate = existingTypes.some((t) => t.toLowerCase() === trimmed.toLowerCase());
+    if (!duplicate) onAdd(trimmed);
+    setValue('');
+    setIsEditing(false);
+  }
+
+  return (
+    <>
+      <div className="flex items-center px-2 py-1.5">
+        {isEditing ? (
+          <input
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commit();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                setValue('');
+                setIsEditing(false);
+              }
+            }}
+            placeholder="Section name"
+            className="w-full text-[10px] uppercase tracking-wide bg-bg-secondary border border-accent rounded px-1.5 py-1 text-text-primary focus:outline-none"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsEditing(true)}
+            className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-faint hover:text-accent transition-colors"
+          >
+            <span className="shrink-0 text-sm leading-none">+</span>
+            <span className="whitespace-nowrap">Add section</span>
+          </button>
+        )}
+      </div>
+      {Array.from({ length: columnCount }).map((_, i) => (
+        <div key={i} />
+      ))}
+    </>
   );
 }
 

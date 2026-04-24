@@ -1,13 +1,23 @@
 import { useMemo, useState } from 'react';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useStore } from '../../store/store';
+import { SearchInput } from '../SearchInput';
 import { SwimLaneMatrix, type LaneColumn } from './SwimLaneMatrix';
 import { UnassignedSlideout } from './UnassignedSlideout';
 import { PLACEHOLDER_TYPES } from '../../data/component-placeholders';
 import type { Component } from '../../types';
 
-export function ComponentsView({ search }: { search: string }) {
+export function ComponentsView({
+  search,
+  onSearchChange,
+  searchPlaceholder,
+}: {
+  search: string;
+  onSearchChange: (value: string) => void;
+  searchPlaceholder: string;
+}) {
   const [isUnassignedOpen, setIsUnassignedOpen] = useState(false);
+  const [sessionRowTypes, setSessionRowTypes] = useState<string[]>([]);
 
   const components = useStore((s) => s.components);
   const devices = useStore((s) => s.devices);
@@ -52,7 +62,11 @@ export function ComponentsView({ search }: { search: string }) {
         .filter((t) => !PLACEHOLDER_TYPES.some((p) => p.toLowerCase() === t.toLowerCase())),
     ),
   ).sort();
-  const rowTypes = [...PLACEHOLDER_TYPES, ...extraTypes];
+  const baseTypes = [...PLACEHOLDER_TYPES, ...extraTypes];
+  const sessionOnlyTypes = sessionRowTypes.filter(
+    (t) => !baseTypes.some((b) => b.toLowerCase() === t.toLowerCase()),
+  );
+  const rowTypes = [...baseTypes, ...sessionOnlyTypes];
 
   const cells: Record<string, Record<string, Component[]>> = {};
   for (const t of rowTypes) cells[t.toLowerCase()] = {};
@@ -96,61 +110,75 @@ export function ComponentsView({ search }: { search: string }) {
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col relative">
-      <div className="absolute top-4 right-5 z-10 flex items-center gap-3">
-        <button
-          onClick={() => setIsUnassignedOpen((v) => !v)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${
-            isUnassignedOpen
-              ? 'bg-accent/10 border-accent text-accent'
-              : unassignedCount > 0
-                ? 'bg-bg-secondary border-border-primary text-text-primary hover:border-accent hover:text-accent'
-                : 'bg-bg-secondary border-border-primary text-text-faint hover:border-border-secondary'
-          }`}
-        >
-          Unassigned{unassignedCount > 0 ? ` (${unassignedCount})` : ''}
-        </button>
-        {totalCost > 0 && (
-          <div className="flex items-center gap-4 px-3 py-1.5 bg-bg-secondary border border-border-primary rounded-lg text-[11px] shadow-sm">
-            <div>
-              <span className="text-text-muted">Total </span>
-              <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
-            </div>
-            {purchasedCost > 0 && (
-              <div>
-                <span className="text-text-muted">Purchased </span>
-                <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
-              </div>
-            )}
-            {unpurchasedCost > 0 && (
-              <div>
-                <span className="text-text-muted">Unpurchased </span>
-                <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
+    <div className="flex-1 min-h-0 flex flex-col">
       <DragDropProvider onDragEnd={handleDragEnd}>
         <div className="flex-1 min-h-0 flex">
-          <SwimLaneMatrix
-            columns={columns}
-            rowTypes={rowTypes}
-            cells={cells}
-            onSelectComponent={selectComponent}
-            onDuplicateComponent={duplicateComponent}
-            onAddAtCell={(colId, type) => startCreatingComponent(colId, type)}
-          />
-          {isUnassignedOpen && (
-            <UnassignedSlideout
-              components={unassignedComponents}
+          <div className="flex-1 min-w-0 flex flex-col">
+            <div className="flex items-center gap-3 px-4 h-[56px] shrink-0 border-b border-border-primary bg-bg-primary">
+              <SearchInput
+                value={search}
+                onChange={onSearchChange}
+                placeholder={searchPlaceholder}
+              />
+              <div className="ml-auto flex items-center gap-3">
+              {totalCost > 0 && (
+                <div className="flex items-center gap-4 px-3 py-1.5 bg-bg-secondary border border-border-primary rounded-lg text-[11px] shadow-sm">
+                  <div>
+                    <span className="text-text-muted">Total </span>
+                    <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
+                  </div>
+                  {purchasedCost > 0 && (
+                    <div>
+                      <span className="text-text-muted">Purchased </span>
+                      <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
+                    </div>
+                  )}
+                  {unpurchasedCost > 0 && (
+                    <div>
+                      <span className="text-text-muted">Unpurchased </span>
+                      <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
+                    </div>
+                  )}
+                </div>
+              )}
+              <button
+                onClick={() => setIsUnassignedOpen((v) => !v)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-medium shadow-sm transition-colors ${
+                  isUnassignedOpen
+                    ? 'bg-accent/10 border-accent text-accent'
+                    : unassignedCount > 0
+                      ? 'bg-bg-secondary border-border-primary text-text-primary hover:border-accent hover:text-accent'
+                      : 'bg-bg-secondary border-border-primary text-text-faint hover:border-border-secondary'
+                }`}
+              >
+                Unassigned{unassignedCount > 0 ? ` (${unassignedCount})` : ''}
+              </button>
+              </div>
+            </div>
+            <SwimLaneMatrix
+              columns={columns}
               rowTypes={rowTypes}
-              onSelect={selectComponent}
-              onDuplicate={duplicateComponent}
-              onClose={() => setIsUnassignedOpen(false)}
+              cells={cells}
+              onSelectComponent={selectComponent}
+              onDuplicateComponent={duplicateComponent}
+              onAddAtCell={(colId, type) => startCreatingComponent(colId, type)}
+              onAddRowType={(type) =>
+                setSessionRowTypes((prev) =>
+                  prev.some((t) => t.toLowerCase() === type.toLowerCase())
+                    ? prev
+                    : [...prev, type],
+                )
+              }
             />
-          )}
+          </div>
+          <UnassignedSlideout
+            isOpen={isUnassignedOpen}
+            components={unassignedComponents}
+            rowTypes={rowTypes}
+            onSelect={selectComponent}
+            onDuplicate={duplicateComponent}
+            onClose={() => setIsUnassignedOpen(false)}
+          />
         </div>
       </DragDropProvider>
     </div>

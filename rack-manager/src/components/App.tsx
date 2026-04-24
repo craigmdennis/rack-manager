@@ -77,7 +77,7 @@ export function App() {
     <Tabs.Root value={view} onValueChange={handleViewChange} className="flex h-dvh overflow-hidden bg-bg-primary">
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col relative">
-        {view !== 'rack' && view !== 'settings' && (
+        {view === 'games' && (
           <div className="absolute top-4 left-5 z-10">
             <SearchInput
               value={search}
@@ -93,7 +93,11 @@ export function App() {
           <GamesView search={search} />
         </Tabs.Content>
         <Tabs.Content value="components" className="flex-1 min-h-0 flex">
-          <ComponentsView search={search} />
+          <ComponentsView
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={SEARCH_PLACEHOLDERS.components}
+          />
         </Tabs.Content>
         <Tabs.Content value="settings" className="flex-1 min-h-0 flex">
           <SettingsView />
