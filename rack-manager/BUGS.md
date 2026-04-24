@@ -194,3 +194,8 @@
   2. `importData` and `resetData` pass `{ force: true }` to `saveData`, which sends `X-Force-Overwrite: true` so the server-side guard does not block legitimate destructive user actions.
   3. The Vite `/api/data` POST handler now diffs incoming payload entity counts (devices+games+components) against the existing file. If the write would drop 3+ entries, it returns 409 unless the request includes `X-Force-Overwrite: true`. This is defense-in-depth against any future client-side bug that tries to clobber the save file.
 - **Key files:** `store/store.ts` (loadData, saveLocal, saveData with opts, importData, resetData), `vite.config.ts` (validateDataPayload returns parsed data, detectDataLoss helper, POST handler force-header check)
+
+### Shelf shows bordered wrapper when device.type is not 'shelf'
+- **Problem:** `RackDevice` decided wrapper chrome (rounded-sm + inset border shadow) via `device.type === 'shelf'`, but the SVG template is picked by `matchTemplate(productName)`. Existing shelf devices in stored data have `type: "utility"` with `productName: "Shelf"`, so the SVG rendered as a shelf but the wrapper kept drawing a bordered panel — visible as a rounded outline on top/left/right.
+- **Fix:** `isShelf` now ORs `device.type === 'shelf'` with `matchTemplate(device.productName) === 'shelf'`, aligning wrapper detection with SVG detection. Any device that renders as a shelf SVG gets the unframed wrapper.
+- **Key files:** `Rack/RackDevice.tsx` (isShelf), `SVG/matcher.ts` (matchTemplate)
