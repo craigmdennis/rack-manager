@@ -7,10 +7,11 @@
 
 Deploy Rack Manager to an Unraid server so that:
 
-1. The app is reachable from any device on the LAN at `http://<unraid-ip>:8080`.
+1. The app is reachable from any device on the LAN at `http://<unraid-ip>:<host-port>` (default example `8181`; the host port is freely chosen at the Unraid Add Container step).
 2. Rack data persists on the Unraid host (not just browser localStorage), surviving browser cache clears and shared across devices/browsers.
 3. New versions pushed to `main` flow automatically to the running container, with a manual "force update" button also available in the Unraid UI.
-4. A README walks a fresh user from zero to a running container without needing any other doc.
+4. The user can transfer their existing dev-environment data to the deployed instance by importing the dev `data/rack-data.json` from inside the running app (no SSH or file-copy required).
+5. A README walks a fresh user from zero to a running container without needing any other doc.
 
 ## Non-Goals
 
@@ -105,12 +106,12 @@ In **Docker tab → Add Container**:
 | Name | `rack-manager` |
 | Repository | `ghcr.io/<github-username>/rack-manager:latest` |
 | Network Type | `bridge` |
-| Port | Container `8080` → Host `8080` |
+| Port | Container `8080` → Host `8181` (any free host port works; `8181` chosen because `8080` is already in use on this user's Unraid) |
 | Path | Container `/app/data` → Host `/mnt/user/appdata/rack-manager/data` |
 
 The host path `/mnt/user/appdata/rack-manager/data` should be created via the Unraid file manager before starting the container, so the bind mount targets an existing directory.
 
-Access at `http://<unraid-ip>:8080`.
+Access at `http://<unraid-ip>:8181` (substitute whichever host port was chosen).
 
 ### Watchtower (auto-update)
 
@@ -135,6 +136,47 @@ The Unraid Docker tab also shows an "update available" indicator independently o
 - On first container start, if the file does not exist, the server seeds it by copying `src/data/initial-data.json` (baked into the image at build time).
 - Backups: any standard appdata backup tool (e.g., the CA Backup/Restore plugin) covers it automatically.
 
+## Data Management UI (import / export)
+
+To bring an existing dev-environment dataset into the deployed instance — and to give users a clean download/restore path for backups — add a "Data" menu in the app header.
+
+### Coverage
+
+The persisted shape (`AppData` in `src/store/store.ts:194`) is exactly:
+
+```ts
+{ rack, devices, games, components }
+```
+
+Everything else in the Zustand store is ephemeral UI state (`selectedDeviceId`, `activeTab`, `theme`, `creating*` flags). These are intentionally **not** part of import/export — they are session/UI concerns, not user-configurable data.
+
+The `rack` object includes `totalU` and `slots[]`. Each `Device`, `Game`, and `Component` record carries every editable field used by its respective detail sheet (name, productName, type, uSize, system, status, requirements, etc.). The implementation must include a verification step that walks the data model and confirms every field reachable through any editor UI is present in the exported JSON.
+
+### Backend wiring (already in place)
+
+`exportData()` and `importData(json)` already exist in `src/store/store.ts:533-546`:
+- `exportData()` returns a pretty-printed JSON string of the `AppData` shape.
+- `importData(json)` parses, runs `migrateData()` (handles older schemas), calls `saveData()` (writes to localStorage **and** POSTs to `/api/data`), and resets selection state.
+
+No store changes needed — only UI.
+
+### UI
+
+A "Data" button in the app header opens a small menu with three actions:
+
+1. **Export** — calls `exportData()`, triggers a browser download named `rack-data-YYYY-MM-DD.json`.
+2. **Import** — opens a file picker (`<input type="file" accept="application/json">`); on file select, reads the file as text and calls `importData()`. Show a confirmation dialog first ("This replaces all current rack, device, game, and component data. Continue?") because import is destructive.
+3. **Reset to defaults** — calls existing `resetData()` with the same confirmation pattern. (Already implemented in the store; just needs the UI hook.)
+
+After a successful import or reset, show a brief toast/inline confirmation so the user knows it took effect.
+
+### Dev → Prod transfer flow
+
+Documented in the README:
+1. In the dev environment, open the app and click **Data → Export**. (Or copy `data/rack-data.json` from the dev repo directly — both produce the same file.)
+2. In the deployed Unraid instance, open the app at `http://<unraid-ip>:<host-port>` and click **Data → Import**, then select the file.
+3. Done — the server writes the file to the bind-mounted appdata path and all browsers will pick it up on next load.
+
 ## README documentation
 
 Update the root `README.md` (or `rack-manager/README.md` — confirm during implementation) with a new **Deployment** section:
@@ -151,11 +193,15 @@ Update the root `README.md` (or `rack-manager/README.md` — confirm during impl
    - Manual via Unraid UI ("Check for Updates" → "Apply Update" in the Docker tab).
    - Manual via CLI (`docker pull` + `docker restart`) for power users.
 6. **Rolling back** — change the container's Repository field from `:latest` to `:sha-<commit>` to pin a specific build.
-7. **Backing up data** — `/mnt/user/appdata/rack-manager/data/rack-data.json` is the entire app state.
-8. **Troubleshooting** — at minimum:
-   - Container won't start → check port 8080 collision.
+7. **Backing up data** — two options:
+   - **In-app:** click **Data → Export** in the header to download a JSON snapshot.
+   - **On the host:** copy `/mnt/user/appdata/rack-manager/data/rack-data.json` (this is the entire app state).
+8. **Importing dev data into the deployed instance** — open the app at `http://<unraid-ip>:<host-port>`, click **Data → Import**, select the dev environment's `data/rack-data.json` (or a previously exported snapshot). Confirm the destructive replace prompt.
+9. **Troubleshooting** — at minimum:
+   - Container won't start → check port collision (default example uses host port `8181` to avoid the common `8080` clash; pick any free port).
    - Updates not appearing → check Watchtower logs; confirm GHCR package is Public.
    - Data resets on restart → confirm the appdata bind mount path is correct and writable.
+   - Import did nothing → open browser devtools console; the store logs `Invalid import data:` with the parse error if the JSON is malformed.
 
 The implementation plan must include a verification step: walk the README from a fresh user's perspective and confirm it gets them from zero to a running container without needing any other documentation.
 
