@@ -108,6 +108,34 @@ async function handleSteamSearch(req, res) {
   }
 }
 
+async function handleSteamBackfill(req, res) {
+  if (req.method !== 'POST') return send(res, 405, '');
+  let games;
+  try {
+    games = JSON.parse(await readBody(req));
+  } catch {
+    return send(res, 400, JSON.stringify({ error: 'Invalid request body' }), { 'content-type': 'application/json; charset=utf-8' });
+  }
+  const results = [];
+  for (const game of games) {
+    try {
+      let appId = game.steamAppId;
+      if (!appId) {
+        const r = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(game.name)}&l=english&cc=US`);
+        if (!r.ok) continue;
+        const data = await r.json();
+        if (!data.items || data.items.length === 0) continue;
+        appId = data.items[0].id;
+      }
+      const requirementsHtml = await fetchSteamRequirements(appId);
+      results.push({ id: game.id, steamAppId: appId, requirementsHtml });
+    } catch {
+      // skip
+    }
+  }
+  return send(res, 200, JSON.stringify(results), { 'content-type': 'application/json; charset=utf-8' });
+}
+
 export async function createServer({ dataDir, distDir, seedFile, port = 8080 }) {
   const dataFile = join(dataDir, 'rack-data.json');
 
@@ -119,6 +147,9 @@ export async function createServer({ dataDir, distDir, seedFile, port = 8080 }) 
       }
       if (url === '/api/steam-search' || url.startsWith('/api/steam-search?')) {
         return await handleSteamSearch(req, res);
+      }
+      if (url === '/api/steam-backfill') {
+        return await handleSteamBackfill(req, res);
       }
       if (url.startsWith('/api/')) {
         return send(res, 404, '');

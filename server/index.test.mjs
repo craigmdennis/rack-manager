@@ -104,3 +104,32 @@ test('GET /api/steam-search returns appId/name/coverUrl for a known term', async
     globalThis.fetch = realFetch;
   }
 });
+
+test('POST /api/steam-backfill returns enriched requirements per game', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/api/storesearch/')) {
+      return new Response(JSON.stringify({ items: [{ id: 999 }] }), { status: 200 });
+    }
+    if (u.includes('/api/appdetails')) {
+      return new Response(JSON.stringify({ '999': { success: true, data: { pc_requirements: { minimum: 'm', recommended: 'r' } } } }), { status: 200 });
+    }
+    return realFetch(url, init);
+  };
+  try {
+    const res = await fetch(`${baseUrl}/api/steam-backfill`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify([{ id: 'g1', name: 'Some Game', steamAppId: null }]),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.length, 1);
+    assert.equal(body[0].id, 'g1');
+    assert.equal(body[0].steamAppId, 999);
+    assert.equal(body[0].requirementsHtml.minimum, 'm');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
