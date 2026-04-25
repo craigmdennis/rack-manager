@@ -3,6 +3,9 @@ import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { getComponentTypeIcon } from './component-icons';
 import { CloseIcon } from '../icons';
+import { useCachedImage } from '../../lib/useCachedImage';
+import { deleteCached } from '../../lib/image-cache';
+import { ComponentImage } from './ComponentImage';
 
 export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedComponentId = useStore((s) => s.selectedComponentId);
@@ -23,6 +26,10 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
   const [priceSek, setPriceSek] = useState('');
   const [owned, setOwned] = useState(false);
   const [systemId, setSystemId] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState('');
+  const trimmedImageUrl = imageUrl.trim();
+  const previewUrl = /^https?:\/\//i.test(trimmedImageUrl) ? trimmedImageUrl : null;
+  const cached = useCachedImage(previewUrl);
 
   const existingTypes = [...new Set(Object.values(components).map((c) => c.type).filter(Boolean))].sort();
   const allSystems = Object.values(devices).filter((d) => d.type === 'system');
@@ -37,6 +44,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
         setPriceSek(c.priceSek?.toString() || '');
         setOwned(c.owned);
         setSystemId(c.systemId);
+        setImageUrl(c.imageUrl || '');
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,11 +58,17 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
       setPriceSek('');
       setOwned(false);
       setSystemId(creatingComponentSystemId);
+      setImageUrl('');
     }
   }, [creatingComponent, creatingComponentSystemId, creatingComponentType]);
 
   function handleSave() {
     if (!name.trim()) return;
+
+    const newImageUrl = trimmedImageUrl || null;
+    if (component && component.imageUrl && component.imageUrl !== newImageUrl) {
+      deleteCached(component.imageUrl).catch(() => {});
+    }
 
     const componentData = {
       name: name.trim(),
@@ -62,6 +76,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
       priceSek: priceSek ? parseInt(priceSek, 10) : null,
       owned,
       systemId,
+      imageUrl: newImageUrl,
     };
 
     if (creatingComponent) {
@@ -79,6 +94,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
 
   function handleDelete() {
     if (component && confirm(`Remove "${component.name}" from the catalog?`)) {
+      if (component.imageUrl) deleteCached(component.imageUrl).catch(() => {});
       removeComponent(component.id);
       selectComponent(null);
     }
@@ -142,6 +158,16 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
               <ScrollArea.Viewport className="h-full w-full">
                 <div className="p-5">
                   <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <ComponentImage imageUrl={previewUrl} size={80} className="rounded-lg" />
+                      <div className="flex-1 min-w-0">
+                        <label className={labelCls}>Image URL</label>
+                        <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputCls} placeholder="https://..." />
+                        {previewUrl && cached.error && (
+                          <p className="text-[10px] text-status-amber-text mt-1">Could not fetch — using direct URL</p>
+                        )}
+                      </div>
+                    </div>
                     <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} autoFocus className={inputCls} placeholder="e.g. ASUS TUF RTX 3070" /></div>
                     <div>
                       <label className={labelCls}>Type</label>

@@ -70,6 +70,7 @@ export function migrateData(data: AppData): AppData {
             priceSek: null,
             owned: (sys.status as string) === 'active',
             systemId: deviceId,
+            imageUrl: null,
           };
         }
       }
@@ -84,6 +85,7 @@ export function migrateData(data: AppData): AppData {
           priceSek: null,
           owned: (sys.status as string) === 'active',
           systemId: deviceId,
+          imageUrl: null,
         };
       }
       devices[deviceId] = {
@@ -108,6 +110,7 @@ export function migrateData(data: AppData): AppData {
               priceSek: null,
               owned: (sys2.status as string) === 'active',
               systemId: deviceId,
+              imageUrl: null,
             };
           }
         }

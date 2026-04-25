@@ -1,6 +1,7 @@
 import type { Component } from '../../types';
 import { useDraggable } from '@dnd-kit/react';
 import { CopyIcon } from '../icons';
+import { ComponentImage } from './ComponentImage';
 
 interface Props {
   component: Component;
@@ -33,6 +34,7 @@ export function ComponentCard({ component, onClick, onDuplicate }: Props) {
       tabIndex={0}
       aria-label={`View ${component.name}`}
     >
+      <ComponentImage imageUrl={component.imageUrl} size={28} />
       <div className="flex-1 min-w-0">
         <div className="text-[11px] font-medium text-text-primary leading-tight truncate">
           {component.name}

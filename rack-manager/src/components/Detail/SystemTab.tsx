@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useStore } from '../../store/store';
 import { getComponentTypeIcon } from '../Components/component-icons';
 import { RemoveIcon } from '../icons';
+import { ComponentImage } from '../Components/ComponentImage';
+import type { Component } from '../../types';
 
 interface Props {
   deviceId: string;
@@ -40,36 +42,22 @@ export function SystemTab({ deviceId }: Props) {
       {/* Assigned Components */}
       <div className="text-[10px] uppercase tracking-widest text-text-muted mb-2">Components</div>
       {assignedComponents.length === 0 && <p className="text-text-muted text-xs mb-3">No components assigned</p>}
-      {sortedTypes.map((type) => (
-        <div key={type} className="mb-3">
-          <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-widest text-text-faint mb-1"><span className="shrink-0">{getComponentTypeIcon(type)}</span>{type}</div>
-          <div className="flex flex-col gap-1">
-            {groupedComponents[type].map((comp) => (
-              <div
+      {assignedComponents.length > 0 && (
+        <div className="mb-3 rounded-lg bg-bg-secondary overflow-hidden">
+          {sortedTypes.flatMap((type) =>
+            groupedComponents[type].map((comp, i) => (
+              <ComponentRow
                 key={comp.id}
-                className="flex items-center gap-2 px-3 py-2 bg-bg-secondary rounded-lg cursor-pointer hover:bg-bg-primary transition-colors"
-                role="button"
-                tabIndex={0}
-                onClick={() => selectComponent(comp.id)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectComponent(comp.id); } }}
-              >
-                <div className="flex-1 min-w-0">
-                  <span className="text-xs text-text-primary">{comp.name}</span>
-                </div>
-                {comp.priceSek !== null && (
-                  <span className="text-[10px] text-text-muted shrink-0">{comp.priceSek.toLocaleString()} SEK</span>
-                )}
-                <span className={`w-2 h-2 rounded-full shrink-0 ${comp.owned ? 'bg-green-500' : 'bg-gray-400'}`} title={comp.owned ? 'Owned' : 'Not owned'} />
-                <button
-                  className="bg-transparent border-none text-text-faint text-lg px-1 leading-none hover:text-status-red-text transition-colors shrink-0"
-                  aria-label={`Remove ${comp.name} from this system`}
-                  onClick={(e) => { e.stopPropagation(); moveComponent(comp.id, null); }}
-                ><RemoveIcon /></button>
-              </div>
-            ))}
-          </div>
+                comp={comp}
+                type={type}
+                showTypeLabel={i === 0}
+                onSelect={() => selectComponent(comp.id)}
+                onRemove={() => moveComponent(comp.id, null)}
+              />
+            )),
+          )}
         </div>
-      ))}
+      )}
 
       {/* Totals */}
       {assignedComponents.length > 0 && totalCost > 0 && (
@@ -137,6 +125,47 @@ export function SystemTab({ deviceId }: Props) {
         </>
       )}
 
+    </div>
+  );
+}
+
+interface ComponentRowProps {
+  comp: Component;
+  type: string;
+  showTypeLabel: boolean;
+  onSelect: () => void;
+  onRemove: () => void;
+}
+
+function ComponentRow({ comp, type, showTypeLabel, onSelect, onRemove }: ComponentRowProps) {
+  return (
+    <div
+      className="group grid items-center gap-2 px-2.5 py-1.5 text-xs cursor-pointer border-b border-border-secondary last:border-b-0 hover:bg-bg-primary transition-colors"
+      style={{ gridTemplateColumns: '72px 28px 1fr auto auto auto' }}
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }}
+    >
+      <div className="flex items-center gap-1.5 text-[9px] uppercase tracking-widest text-text-faint min-w-0">
+        {showTypeLabel ? (
+          <>
+            <span className="shrink-0">{getComponentTypeIcon(type)}</span>
+            <span className="truncate">{type}</span>
+          </>
+        ) : null}
+      </div>
+      <ComponentImage imageUrl={comp.imageUrl} size={28} />
+      <span className="text-text-primary truncate">{comp.name}</span>
+      <span className="text-[10px] text-text-muted tabular-nums text-right min-w-[4ch]">
+        {comp.priceSek !== null ? `${comp.priceSek.toLocaleString()}` : ''}
+      </span>
+      <span className={`w-2 h-2 rounded-full shrink-0 ${comp.owned ? 'bg-green-500' : 'bg-gray-400'}`} title={comp.owned ? 'Owned' : 'Not owned'} />
+      <button
+        className="bg-transparent border-none text-text-faint p-0 leading-none opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-status-red-text transition-opacity shrink-0"
+        aria-label={`Remove ${comp.name} from this system`}
+        onClick={(e) => { e.stopPropagation(); onRemove(); }}
+      ><RemoveIcon /></button>
     </div>
   );
 }

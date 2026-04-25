@@ -8,6 +8,7 @@ export interface Component {
   priceSek: number | null;
   owned: boolean;
   systemId: string | null;
+  imageUrl: string | null;
 }
 
 export interface SystemInfo {
