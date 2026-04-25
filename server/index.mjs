@@ -71,6 +71,43 @@ async function serveStatic(req, res, distDir) {
   return send(res, 200, buf, { 'content-type': MIME[ext] ?? 'application/octet-stream' });
 }
 
+async function fetchSteamRequirements(appId) {
+  try {
+    const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}`);
+    if (!r.ok) return { minimum: null, recommended: null };
+    const data = await r.json();
+    const appData = data[String(appId)];
+    if (!appData?.success || !appData.data?.pc_requirements) return { minimum: null, recommended: null };
+    if (Array.isArray(appData.data.pc_requirements)) return { minimum: null, recommended: null };
+    const reqs = appData.data.pc_requirements;
+    return { minimum: reqs.minimum || null, recommended: reqs.recommended || null };
+  } catch {
+    return { minimum: null, recommended: null };
+  }
+}
+
+async function handleSteamSearch(req, res) {
+  if (req.method !== 'GET') return send(res, 405, '');
+  const u = new URL(req.url, 'http://localhost');
+  const term = u.searchParams.get('term');
+  if (!term) return send(res, 200, 'null', { 'content-type': 'application/json; charset=utf-8' });
+  try {
+    const r = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=english&cc=US`);
+    if (!r.ok) return send(res, 200, 'null', { 'content-type': 'application/json; charset=utf-8' });
+    const data = await r.json();
+    if (!data.items || data.items.length === 0) {
+      return send(res, 200, 'null', { 'content-type': 'application/json; charset=utf-8' });
+    }
+    const appId = data.items[0].id;
+    const name = data.items[0].name;
+    const coverUrl = `https://steamcdn-a.akamaihd.net/steam/apps/${appId}/library_600x900_2x.jpg`;
+    const requirementsHtml = await fetchSteamRequirements(appId);
+    return send(res, 200, JSON.stringify({ appId, name, coverUrl, requirementsHtml }), { 'content-type': 'application/json; charset=utf-8' });
+  } catch {
+    return send(res, 502, JSON.stringify({ error: 'Steam API request failed' }), { 'content-type': 'application/json; charset=utf-8' });
+  }
+}
+
 export async function createServer({ dataDir, distDir, seedFile, port = 8080 }) {
   const dataFile = join(dataDir, 'rack-data.json');
 
@@ -79,6 +116,9 @@ export async function createServer({ dataDir, distDir, seedFile, port = 8080 }) 
       const url = req.url ?? '/';
       if (url === '/api/data' || url.startsWith('/api/data?')) {
         return await handleApiData(req, res, dataFile, seedFile);
+      }
+      if (url === '/api/steam-search' || url.startsWith('/api/steam-search?')) {
+        return await handleSteamSearch(req, res);
       }
       if (url.startsWith('/api/')) {
         return send(res, 404, '');

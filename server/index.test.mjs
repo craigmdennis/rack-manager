@@ -73,3 +73,34 @@ test('unknown /api/ path returns 404', async () => {
   const res = await fetch(`${baseUrl}/api/does-not-exist`);
   assert.equal(res.status, 404);
 });
+
+test('GET /api/steam-search returns null when term missing', async () => {
+  const res = await fetch(`${baseUrl}/api/steam-search`);
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), 'null');
+});
+
+test('GET /api/steam-search returns appId/name/coverUrl for a known term', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/api/storesearch/')) {
+      return new Response(JSON.stringify({ items: [{ id: 12345, name: 'Test Game' }] }), { status: 200 });
+    }
+    if (u.includes('/api/appdetails')) {
+      return new Response(JSON.stringify({ '12345': { success: true, data: { pc_requirements: { minimum: 'min', recommended: 'rec' } } } }), { status: 200 });
+    }
+    return realFetch(url);
+  };
+  try {
+    const res = await fetch(`${baseUrl}/api/steam-search?term=test`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.appId, 12345);
+    assert.equal(body.name, 'Test Game');
+    assert.equal(body.requirementsHtml.minimum, 'min');
+    assert.match(body.coverUrl, /12345/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
