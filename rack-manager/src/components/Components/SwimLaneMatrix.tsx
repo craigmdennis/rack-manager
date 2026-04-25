@@ -18,6 +18,7 @@ interface Props {
   onDuplicateComponent: (id: string) => void;
   onAddAtCell: (colId: string, type: string) => void;
   onAddRowType: (type: string) => void;
+  onRenameRowType: (oldType: string, newType: string) => void;
 }
 
 export function SwimLaneMatrix({
@@ -28,6 +29,7 @@ export function SwimLaneMatrix({
   onDuplicateComponent,
   onAddAtCell,
   onAddRowType,
+  onRenameRowType,
 }: Props) {
   const gridTemplateColumns = `max-content repeat(${columns.length}, minmax(160px, 1fr))`;
 
@@ -55,10 +57,11 @@ export function SwimLaneMatrix({
           const typeKey = type.toLowerCase();
           return (
             <Fragment key={type}>
-              <div className="flex items-center gap-1.5 px-2 py-1.5 text-text-muted">
-                <span className="shrink-0">{getComponentTypeIcon(type)}</span>
-                <span className="text-[10px] uppercase tracking-wide whitespace-nowrap">{type}</span>
-              </div>
+              <RowTypeLabel
+                type={type}
+                existingTypes={rowTypes}
+                onRename={(newType) => onRenameRowType(type, newType)}
+              />
               {columns.map((col) => (
                 <LaneCell
                   key={`${col.id}::${typeKey}`}
@@ -81,6 +84,80 @@ export function SwimLaneMatrix({
         />
       </div>
     </div>
+  );
+}
+
+interface RowTypeLabelProps {
+  type: string;
+  existingTypes: string[];
+  onRename: (newType: string) => void;
+}
+
+function RowTypeLabel({ type, existingTypes, onRename }: RowTypeLabelProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [value, setValue] = useState(type);
+
+  function commit() {
+    const trimmed = value.trim();
+    setIsEditing(false);
+    if (!trimmed || trimmed.toLowerCase() === type.toLowerCase()) {
+      setValue(type);
+      return;
+    }
+    const collides = existingTypes.some(
+      (t) => t.toLowerCase() !== type.toLowerCase() && t.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (collides) {
+      setValue(type);
+      return;
+    }
+    onRename(trimmed);
+  }
+
+  if (isEditing) {
+    return (
+      <div className="flex items-center px-1 py-1">
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commit();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              setValue(type);
+              setIsEditing(false);
+            }
+          }}
+          className="w-full text-[10px] uppercase tracking-wide bg-bg-secondary border border-accent rounded px-1.5 py-1 text-text-primary focus:outline-none"
+          aria-label={`Rename ${type}`}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onDoubleClick={() => {
+        setValue(type);
+        setIsEditing(true);
+      }}
+      onClick={(e) => {
+        if (e.detail === 0) {
+          setValue(type);
+          setIsEditing(true);
+        }
+      }}
+      className="flex items-center gap-1.5 px-2 py-1.5 text-text-muted hover:text-text-primary transition-colors text-left"
+      title="Double-click to rename"
+    >
+      <span className="shrink-0">{getComponentTypeIcon(type)}</span>
+      <span className="text-[10px] uppercase tracking-wide whitespace-nowrap">{type}</span>
+    </button>
   );
 }
 

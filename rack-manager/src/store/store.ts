@@ -226,6 +226,7 @@ interface AppStore extends AppData {
   selectedComponentId: string | null;
   activeTab: 'system' | 'games' | 'components';
   theme: 'light' | 'dark';
+  placeholderRenames: Record<string, string>;
   creatingDevice: boolean;
   creatingGame: boolean;
   creatingComponent: boolean;
@@ -265,6 +266,7 @@ interface AppStore extends AppData {
   removeComponent: (id: string) => void;
   duplicateComponent: (id: string) => string | null;
   moveComponent: (componentId: string, systemId: string | null) => void;
+  renameComponentType: (oldType: string, newType: string) => void;
 
   // Data management
   exportData: () => string;
@@ -293,6 +295,13 @@ export const useStore = create<AppStore>((set, get) => {
     selectedComponentId: null,
     activeTab: 'system',
     theme: (localStorage.getItem('rack-manager-theme') as 'light' | 'dark') || 'light',
+    placeholderRenames: (() => {
+      try {
+        return JSON.parse(localStorage.getItem('rack-manager-placeholder-renames') || '{}') as Record<string, string>;
+      } catch {
+        return {};
+      }
+    })(),
     creatingDevice: false,
     creatingGame: false,
     creatingComponent: false,
@@ -555,6 +564,39 @@ export const useStore = create<AppStore>((set, get) => {
         };
         const next = { ...state, components };
         saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        return next;
+      });
+    },
+
+    renameComponentType: (oldType, newType) => {
+      const trimmed = newType.trim();
+      if (!trimmed || trimmed.toLowerCase() === oldType.toLowerCase()) return;
+      set((state) => {
+        const oldKey = oldType.toLowerCase();
+        const components = { ...state.components };
+        let changed = false;
+        for (const [id, comp] of Object.entries(state.components)) {
+          if (comp.type.toLowerCase() === oldKey) {
+            components[id] = { ...comp, type: trimmed };
+            changed = true;
+          }
+        }
+
+        const placeholderRenames = { ...state.placeholderRenames };
+        const existingMappedFrom = Object.entries(placeholderRenames).find(
+          ([, v]) => v.toLowerCase() === oldKey,
+        )?.[0];
+        if (existingMappedFrom) {
+          placeholderRenames[existingMappedFrom] = trimmed;
+        } else {
+          placeholderRenames[oldKey] = trimmed;
+        }
+        localStorage.setItem('rack-manager-placeholder-renames', JSON.stringify(placeholderRenames));
+
+        const next = { ...state, components, placeholderRenames };
+        if (changed) {
+          saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        }
         return next;
       });
     },

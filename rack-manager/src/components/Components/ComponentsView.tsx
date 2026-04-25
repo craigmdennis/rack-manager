@@ -26,6 +26,8 @@ export function ComponentsView({
   const startCreatingComponent = useStore((s) => s.startCreatingComponent);
   const duplicateComponent = useStore((s) => s.duplicateComponent);
   const moveComponent = useStore((s) => s.moveComponent);
+  const renameComponentType = useStore((s) => s.renameComponentType);
+  const placeholderRenames = useStore((s) => s.placeholderRenames);
 
   const allComponents = Object.values(components);
 
@@ -55,14 +57,17 @@ export function ComponentsView({
     (c) => !c.systemId || !devices[c.systemId],
   ).length;
 
+  const placeholders = PLACEHOLDER_TYPES.map(
+    (p) => placeholderRenames[p.toLowerCase()] || p,
+  );
   const extraTypes = Array.from(
     new Set(
       allComponents
         .map((c) => c.type)
-        .filter((t) => !PLACEHOLDER_TYPES.some((p) => p.toLowerCase() === t.toLowerCase())),
+        .filter((t) => !placeholders.some((p) => p.toLowerCase() === t.toLowerCase())),
     ),
   ).sort();
-  const baseTypes = [...PLACEHOLDER_TYPES, ...extraTypes];
+  const baseTypes = [...placeholders, ...extraTypes];
   const sessionOnlyTypes = sessionRowTypes.filter(
     (t) => !baseTypes.some((b) => b.toLowerCase() === t.toLowerCase()),
   );
@@ -169,6 +174,12 @@ export function ComponentsView({
                     : [...prev, type],
                 )
               }
+              onRenameRowType={(oldType, newType) => {
+                renameComponentType(oldType, newType);
+                setSessionRowTypes((prev) =>
+                  prev.map((t) => (t.toLowerCase() === oldType.toLowerCase() ? newType : t)),
+                );
+              }}
             />
           </div>
           <UnassignedSlideout
