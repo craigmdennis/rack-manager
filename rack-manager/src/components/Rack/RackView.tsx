@@ -116,7 +116,9 @@ export function RackView({ search }: { search: string }) {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
+  const selectedComponentId = useStore((s) => s.selectedComponentId);
   const creatingDevice = useStore((s) => s.creatingDevice);
+  const creatingComponent = useStore((s) => s.creatingComponent);
   const startCreatingDevice = useStore((s) => s.startCreatingDevice);
   const setTotalU = useStore((s) => s.setTotalU);
   const moveDevice = useStore((s) => s.moveDevice);
@@ -200,10 +202,13 @@ export function RackView({ search }: { search: string }) {
         <div
           className="flex flex-col items-center px-4 py-8 md:px-6 md:py-12 min-h-full before:flex-1 after:flex-1 before:content-[''] after:content-[''] transition-transform duration-300 ease-out"
           style={{
-            transform:
-              selectedDeviceId || creatingDevice
-                ? 'translateX(-220px)'
-                : 'translateX(0)',
+            transform: (() => {
+              const detailOpen = selectedDeviceId || creatingDevice;
+              const componentOpen = selectedComponentId || creatingComponent;
+              if (detailOpen && componentOpen) return 'translateX(-260px)';
+              if (detailOpen) return 'translateX(-220px)';
+              return 'translateX(0)';
+            })(),
           }}
         >
           <div className="w-full max-w-125">

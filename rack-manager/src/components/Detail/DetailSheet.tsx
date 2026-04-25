@@ -9,8 +9,10 @@ type TabId = 'device' | 'system';
 
 export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean }) {
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
+  const selectedComponentId = useStore((s) => s.selectedComponentId);
   const selectDevice = useStore((s) => s.selectDevice);
   const creatingDevice = useStore((s) => s.creatingDevice);
+  const creatingComponent = useStore((s) => s.creatingComponent);
   const creatingAtU = useStore((s) => s.creatingAtU);
   const stopCreating = useStore((s) => s.stopCreating);
   const devices = useStore((s) => s.devices);
@@ -26,6 +28,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
   const device = selectedDeviceId ? devices[selectedDeviceId] : null;
   const isSystem = device?.type === 'system';
   const isOpen = !!selectedDeviceId || creatingDevice;
+  const isComponentSheetOpen = !!selectedComponentId || creatingComponent;
 
   // Edit state for device tab
   const [name, setName] = useState('');
@@ -242,13 +245,13 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
         />
       )}
       <div
-        className={`fixed z-50 inset-x-0 bottom-0 h-[85vh] rounded-t-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-auto md:w-110 md:h-full md:rounded-none bg-bg-card md:shadow-[-4px_0_24px_rgba(0,0,0,0.15)] md:border-l md:border-border-primary flex flex-col ${
+        className={`fixed z-50 inset-x-0 bottom-0 h-[85vh] rounded-t-2xl md:inset-y-0 md:right-0 md:left-auto md:bottom-auto md:w-110 md:h-full md:rounded-none bg-bg-card md:shadow-[-4px_0_24px_rgba(0,0,0,0.15)] md:border-l md:border-border-primary flex flex-col md:transition-transform md:duration-200 md:ease-out ${
           suppressAnimation
             ? isOpen ? '' : 'hidden'
             : isOpen
               ? 'animate-slide-up md:animate-slide-in-right'
               : 'translate-y-full md:translate-y-0 md:translate-x-full'
-        } ${!isOpen && !suppressAnimation ? 'pointer-events-none' : ''}`}
+        } ${isOpen && isComponentSheetOpen ? 'md:-translate-x-[80px]' : ''} ${!isOpen && !suppressAnimation ? 'pointer-events-none' : ''}`}
         role="complementary"
         aria-label={panelTitle}
       >
