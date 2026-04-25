@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+rack-manager/dist
+data
+.git
+.github
+.worktrees
+.claude
+docs
+inspiration
+*.md
+!rack-manager/README.md
+.env*
+.DS_Store
