@@ -23,10 +23,65 @@ async function exists(path) {
   try { await stat(path); return true; } catch { return false; }
 }
 
-async function readBody(req) {
+const MAX_DATA_BYTES = 5 * 1024 * 1024; // 5 MB
+const REQUIRED_KEYS = ['rack', 'devices', 'components', 'games'];
+
+async function readBody(req, maxBytes = Infinity) {
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > maxBytes) {
+      const err = new Error('payload too large');
+      err.code = 'PAYLOAD_TOO_LARGE';
+      throw err;
+    }
+    chunks.push(chunk);
+  }
   return Buffer.concat(chunks).toString('utf-8');
+}
+
+function validateDataPayload(raw) {
+  if (raw.length > MAX_DATA_BYTES) return { ok: false, error: 'Payload exceeds 5MB limit' };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'Body is not valid JSON' };
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: 'Body must be a JSON object' };
+  }
+  for (const key of REQUIRED_KEYS) {
+    if (!(key in parsed)) return { ok: false, error: `Missing required key: ${key}` };
+  }
+  if (!parsed.rack || typeof parsed.rack !== 'object') return { ok: false, error: 'rack must be an object' };
+  if (!Array.isArray(parsed.rack.slots)) return { ok: false, error: 'rack.slots must be an array' };
+  if (typeof parsed.devices !== 'object' || parsed.devices === null) return { ok: false, error: 'devices must be an object' };
+  if (typeof parsed.games !== 'object' || parsed.games === null) return { ok: false, error: 'games must be an object' };
+  if (typeof parsed.components !== 'object' || parsed.components === null) return { ok: false, error: 'components must be an object' };
+  return { ok: true, data: parsed };
+}
+
+// Mirrors the Vite plugin guard added on 2026-04-17 after a fresh-origin boot
+// clobbered populated server data with the in-memory seed. Refuses any write
+// that would silently drop 3+ entries unless the caller sets
+// X-Force-Overwrite: true (sent by deliberate import/reset actions).
+function detectDataLoss(incoming, existingRaw) {
+  let existing;
+  try {
+    existing = JSON.parse(existingRaw);
+  } catch {
+    return null;
+  }
+  if (!existing.devices || !existing.games || !existing.components) return null;
+  const before = Object.keys(existing.devices).length + Object.keys(existing.games).length + Object.keys(existing.components).length;
+  const after = Object.keys(incoming.devices).length + Object.keys(incoming.games).length + Object.keys(incoming.components).length;
+  const dropped = before - after;
+  if (dropped >= 3) {
+    return `Refusing write: would drop ${dropped} entries (devices+games+components). Send X-Force-Overwrite: true to override.`;
+  }
+  return null;
 }
 
 function send(res, status, body, headers = {}) {
@@ -47,8 +102,40 @@ async function handleApiData(req, res, dataFile, seedFile) {
     return send(res, 200, body, { 'content-type': 'application/json; charset=utf-8' });
   }
   if (req.method === 'POST') {
-    const body = await readBody(req);
+    let body;
+    try {
+      body = await readBody(req, MAX_DATA_BYTES);
+    } catch (err) {
+      if (err.code === 'PAYLOAD_TOO_LARGE') {
+        return send(res, 413, JSON.stringify({ ok: false, error: 'Payload exceeds 5MB limit' }), { 'content-type': 'application/json; charset=utf-8' });
+      }
+      throw err;
+    }
+    const result = validateDataPayload(body);
+    if (!result.ok) {
+      return send(res, 400, JSON.stringify({ ok: false, error: result.error }), { 'content-type': 'application/json; charset=utf-8' });
+    }
+    const force = req.headers['x-force-overwrite'] === 'true';
+    if (!force && await exists(dataFile)) {
+      try {
+        const existingRaw = await readFile(dataFile, 'utf-8');
+        const lossError = detectDataLoss(result.data, existingRaw);
+        if (lossError) {
+          console.warn('[api/data] refused write:', lossError);
+          return send(res, 409, JSON.stringify({ ok: false, error: lossError }), { 'content-type': 'application/json; charset=utf-8' });
+        }
+      } catch (err) {
+        console.warn('[api/data] data-loss check failed:', err);
+      }
+    }
     await mkdir(dirname(dataFile), { recursive: true });
+    if (await exists(dataFile)) {
+      try {
+        await copyFile(dataFile, dataFile + '.bak');
+      } catch (err) {
+        console.warn('[api/data] backup failed:', err);
+      }
+    }
     await writeFile(dataFile, body, 'utf-8');
     return send(res, 200, JSON.stringify({ ok: true }), { 'content-type': 'application/json; charset=utf-8' });
   }

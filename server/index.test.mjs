@@ -55,6 +55,86 @@ test('POST /api/data writes the body to disk', async () => {
   assert.equal(body.rack.totalU, 25);
 });
 
+test('POST /api/data rejects malformed JSON with 400', async () => {
+  const res = await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: 'not json',
+  });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.error, /not valid JSON/);
+});
+
+test('POST /api/data rejects payload missing required keys with 400', async () => {
+  const res = await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ rack: { totalU: 1, slots: [] }, devices: {} }),
+  });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.error, /Missing required key/);
+});
+
+test('POST /api/data refuses a write that would drop 3+ entries (409) without force header', async () => {
+  // Seed disk with 4 devices first, using force header to bypass any guard.
+  const seeded = {
+    rack: { totalU: 12, slots: [] },
+    devices: { a: {}, b: {}, c: {}, d: {} },
+    games: {},
+    components: {},
+  };
+  const seed = await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-force-overwrite': 'true' },
+    body: JSON.stringify(seeded),
+  });
+  assert.equal(seed.status, 200);
+
+  // Now try to overwrite with a payload that drops all 4 — should be refused.
+  const empty = {
+    rack: { totalU: 12, slots: [] },
+    devices: {},
+    games: {},
+    components: {},
+  };
+  const refused = await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(empty),
+  });
+  assert.equal(refused.status, 409);
+  const refusedBody = await refused.json();
+  assert.match(refusedBody.error, /would drop 4 entries/);
+
+  // Same payload with force header succeeds.
+  const forced = await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-force-overwrite': 'true' },
+    body: JSON.stringify(empty),
+  });
+  assert.equal(forced.status, 200);
+});
+
+test('POST /api/data writes a .bak file alongside the data file', async () => {
+  // Re-seed with non-trivial content so there is something to back up.
+  await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-force-overwrite': 'true' },
+    body: JSON.stringify({ rack: { totalU: 12, slots: [] }, devices: { x: {} }, games: {}, components: {} }),
+  });
+  // Second write triggers backup.
+  await fetch(`${baseUrl}/api/data`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-force-overwrite': 'true' },
+    body: JSON.stringify({ rack: { totalU: 12, slots: [] }, devices: { x: {}, y: {} }, games: {}, components: {} }),
+  });
+  const bak = await readFile(join(dataDir, 'rack-data.json.bak'), 'utf-8');
+  const parsed = JSON.parse(bak);
+  assert.deepEqual(Object.keys(parsed.devices), ['x']);
+});
+
 test('GET /asset.js serves static file with correct content-type', async () => {
   const res = await fetch(`${baseUrl}/asset.js`);
   assert.equal(res.status, 200);
