@@ -29,7 +29,7 @@ function game(id: string, systemIds: string[] = []): Game {
 }
 
 function component(id: string, systemId: string | null = null): Component {
-  return { id, name: id, type: 'CPU', priceSek: null, owned: false, systemId };
+  return { id, name: id, type: 'CPU', priceSek: null, owned: false, systemId, imageUrl: null };
 }
 
 beforeEach(() => {
