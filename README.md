@@ -77,15 +77,15 @@ Three options, pick whichever you prefer:
 
 ### Importing your existing dev data
 
-1. In your dev environment, click the **Data** icon in the sidebar → **Export**. (Or copy `rack-manager/data/rack-data.json` from the dev repo directly — both produce the same file.)
-2. In the deployed instance, click the **Data** icon → **Import** → select the file → confirm. The server writes the file to `/mnt/user/appdata/rack-manager/data/rack-data.json` and all other browsers will pick it up on next reload.
+1. In your dev environment, open the **Settings** tab from the sidebar and click **Export JSON**. (Or copy `rack-manager/data/rack-data.json` from the dev repo directly — both produce the same file.)
+2. In the deployed instance, open **Settings** → **Import JSON** → select the file → confirm. The server writes the file to `/mnt/user/appdata/rack-manager/data/rack-data.json` and all other browsers will pick it up on next reload.
 
 ### Backing up
 
 Either:
 
-- **In-app:** Sidebar → **Data** → **Export** downloads a complete JSON snapshot.
-- **On the host:** `/mnt/user/appdata/rack-manager/data/rack-data.json` is the entire app state. Any standard appdata backup tool (e.g., the CA Backup/Restore plugin) covers it.
+- **In-app:** Sidebar → **Settings** → **Export JSON** downloads a complete snapshot.
+- **On the host:** `/mnt/user/appdata/rack-manager/data/rack-data.json` is the entire app state (and `rack-data.json.bak` holds the previous version, written automatically before each save). Any standard appdata backup tool (e.g., the CA Backup/Restore plugin) covers both.
 
 ### Rolling back
 
@@ -98,6 +98,7 @@ In the Unraid container template, change Repository from `ghcr.io/<your-username
 - **Updates not appearing** — Check Watchtower logs (Docker tab → Watchtower → Logs). Confirm the rack-manager container's tag is `:latest`, not a pinned `:sha-*`.
 - **Data resets on container restart** — Confirm the bind mount path under Path is `/app/data` → `/mnt/user/appdata/rack-manager/data` and that the host directory exists and is writable.
 - **Import did nothing** — Open the browser devtools console. The store logs `Invalid import data:` with the JSON parse error if the file is malformed.
+- **Server returned 409 on save** — A safety guard refuses any write that would silently drop 3+ entries. This usually means a fresh browser tried to overwrite real data with the seed. Use Settings → Import JSON (or Reset) to perform a deliberate, force-confirmed write.
 
 ## Project layout
 
