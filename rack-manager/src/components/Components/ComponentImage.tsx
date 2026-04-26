@@ -11,7 +11,7 @@ export function ComponentImage({ imageUrl, size, className = '' }: Props) {
 
   return (
     <div
-      className={`shrink-0 rounded bg-bg-secondary border border-border-secondary overflow-hidden flex items-center justify-center ${className}`}
+      className={`shrink-0 rounded border border-border-secondary overflow-hidden flex items-center justify-center ${src ? 'bg-white' : 'bg-bg-secondary'} ${className}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
