@@ -1,4 +1,4 @@
-import React, { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
@@ -28,9 +28,11 @@ interface RackGridProps {
   onDetach: () => void;
   onGhost: (ghost: DragGhost | null) => void;
   onSelect: (id: string) => void;
+  /** A rack device started or stopped being dragged. */
+  onDragging: (active: boolean) => void;
 }
 
-function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSelect }: RackGridProps) {
+function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSelect, onDragging }: RackGridProps) {
   const totalU = useStore((s) => s.rack.totalU);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -42,6 +44,8 @@ function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSe
   const { drag, handlersFor } = useRackDrag({ layout, totalU, gridRef, onCommit: setLayout, onSelect, locked: exploded, onDetach, onGhost, onStore: (id) => updateDevice(id, { startU: null }) });
 
   const previewStartU = new Map(drag?.preview.map((d) => [d.id, d.startU]));
+  const dragging = drag != null;
+  useEffect(() => onDragging(dragging), [dragging, onDragging]);
   const dragged = drag && devices[drag.id];
   // The dashed outline: where the dragged device lands, from the rack or from the drawer.
   const landing = drag && dragged && !drag.detached ? { startU: previewStartU.get(drag.id) ?? dragged.startU, uSize: dragged.uSize } : incoming;
@@ -172,6 +176,7 @@ export function RackView({ search, onSearchChange }: { search: string; onSearchC
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The drawing that follows the pointer during a drag between the rack and the Equipment drawer.
   const [ghost, setGhost] = useState<DragGhost | null>(null);
+  const [rackDragging, setRackDragging] = useState(false);
   const [incoming, setIncoming] = useState<{ startU: number; uSize: number } | null>(null);
   const [editingU, setEditingU] = useState(false);
   const [uInput, setUInput] = useState(String(rack.totalU));
@@ -328,7 +333,7 @@ export function RackView({ search, onSearchChange }: { search: string; onSearchC
         >
           {/* A container, so the exploded gaps can be a fraction of the rack's width (cqw). */}
           <div ref={rackRef} className="max-w-full" style={{ containerType: 'inline-size', width: !zoomedIn ? fitWidth : selectedDeviceId || creatingDevice ? `max(280px, calc(100cqw - ${SIDE_PANEL_W_PX}px - 48px - ${reserve}px))` : `calc(100cqw - 48px - ${reserve}px)` }}>
-            <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} onSelect={(id) => { selectDevice(id); setExploded(false); }} />
+            <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} onSelect={(id) => { selectDevice(id); setExploded(false); }} onDragging={setRackDragging} />
           </div>
         </div>
       </ScrollArea.Viewport>
@@ -343,6 +348,7 @@ export function RackView({ search, onSearchChange }: { search: string; onSearchC
       open={drawerOpen}
       onClose={() => setDrawerOpen(false)}
       devices={stored}
+      armed={rackDragging}
       receiving={ghost != null && devices[ghost.id]?.startU != null}
       locked={exploded}
       layout={layout}

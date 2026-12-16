@@ -10,6 +10,7 @@ import type { Component } from '../../types';
 
 export function ComponentsView({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
   const [isUnassignedOpen, setIsUnassignedOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [sessionRowTypes, setSessionRowTypes] = useState<string[]>([]);
 
   const components = useStore((s) => s.components);
@@ -93,6 +94,7 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
       target: { id: string | number } | null;
     };
   }) {
+    setDragging(false);
     if (event.canceled) return;
     const { source, target } = event.operation;
     if (!source || !target) return;
@@ -108,7 +110,7 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
 
   return (
     <div className="relative flex-1 min-w-0 min-h-0 flex overflow-hidden">
-      <DragDropProvider onDragEnd={handleDragEnd}>
+      <DragDropProvider onDragStart={() => setDragging(true)} onDragEnd={handleDragEnd}>
           {/* The open drawer covers the right edge, so the header and the matrix move clear of it. */}
           <div className={`flex-1 min-w-0 flex flex-col transition-[margin] ${SIDE_PANEL_MOTION}`} style={{ marginRight: isUnassignedOpen ? SIDE_PANEL_W_PX : 0 }}>
             <ViewHeader
@@ -152,6 +154,7 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
           </div>
           <UnassignedSlideout
             isOpen={isUnassignedOpen}
+            armed={dragging}
             components={unassignedComponents}
             rowTypes={rowTypes}
             onSelect={selectComponent}

@@ -13,7 +13,9 @@ interface EquipmentDrawerProps {
   onClose: () => void;
   /** Devices in storage. */
   devices: Device[];
-  /** A rack device is being dragged toward the drawer. */
+  /** A rack device is being dragged. */
+  armed: boolean;
+  /** The dragged rack device has left the rack: releasing it stores it. */
   receiving: boolean;
   /** Devices can be opened but not dragged into the rack. */
   locked: boolean;
@@ -31,7 +33,7 @@ interface EquipmentDrawerProps {
  * Devices that are not in the rack, each with its drawing. Drag one onto the rack to place it at the
  * nearest free position; drag a rack device to the right to put it here.
  */
-export function EquipmentDrawer({ open, onClose, devices, receiving, locked, layout, totalU, gridRef, onSelect, onGhost, onTarget, onPlace }: EquipmentDrawerProps) {
+export function EquipmentDrawer({ open, onClose, devices, armed, receiving, locked, layout, totalU, gridRef, onSelect, onGhost, onTarget, onPlace }: EquipmentDrawerProps) {
   const session = useRef<{ id: string; startX: number; startY: number; moved: boolean; target: number | null } | null>(null);
 
   const end = () => {
@@ -85,7 +87,7 @@ export function EquipmentDrawer({ open, onClose, devices, receiving, locked, lay
   });
 
   return (
-    <SideDrawer open={open} onClose={onClose} title="Equipment" count={devices.length} highlighted={receiving}>
+    <SideDrawer open={open} onClose={onClose} title="Equipment" count={devices.length} armed={armed} highlighted={receiving} dropHint="Drag a rack device here to store it">
       {devices.length === 0 ? (
         <p className="text-[11px] text-text-muted">Nothing in storage. Drag a device from the rack to the right to put it here.</p>
       ) : (

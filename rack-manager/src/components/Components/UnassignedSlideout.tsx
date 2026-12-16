@@ -7,6 +7,8 @@ import { getComponentTypeIcon } from './component-icons';
 
 interface Props {
   isOpen: boolean;
+  /** A part is being dragged. */
+  armed: boolean;
   components: Component[];
   rowTypes: string[];
   onSelect: (id: string) => void;
@@ -14,7 +16,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function UnassignedSlideout({ isOpen, components, rowTypes, onSelect, onDuplicate, onClose }: Props) {
+export function UnassignedSlideout({ isOpen, armed, components, rowTypes, onSelect, onDuplicate, onClose }: Props) {
   const { ref, isDropTarget } = useDroppable({ id: 'cell::unassigned', type: 'cell' });
 
   const byType = useMemo(() => {
@@ -32,7 +34,7 @@ export function UnassignedSlideout({ isOpen, components, rowTypes, onSelect, onD
   }, [components, rowTypes]);
 
   return (
-    <SideDrawer ref={ref} open={isOpen} onClose={onClose} title="Unassigned" count={components.length} highlighted={isDropTarget}>
+    <SideDrawer ref={ref} open={isOpen} onClose={onClose} title="Unassigned" count={components.length} armed={armed} highlighted={isDropTarget} dropHint="Drag a part here to unassign it">
       {components.length === 0 ? (
         <p className="text-[11px] text-text-muted">No unassigned parts. Drag a part here to unassign it.</p>
       ) : (
