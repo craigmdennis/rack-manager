@@ -168,7 +168,7 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
             ? isOpen ? '' : 'hidden'
             : isOpen
               ? 'animate-slide-up md:animate-slide-in-right'
-              : 'translate-y-full md:translate-y-0 md:translate-x-full'
+              : 'translate-y-full md:translate-y-0 md:translate-x-[calc(100%+32px)]'
         } ${!isOpen && !suppressAnimation ? 'pointer-events-none' : ''}`}
         role="complementary"
         aria-label={panelTitle}

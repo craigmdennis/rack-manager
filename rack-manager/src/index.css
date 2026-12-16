@@ -4,8 +4,6 @@
   --color-bg-primary: var(--bg-primary);
   --color-bg-secondary: var(--bg-secondary);
   --color-bg-card: var(--bg-card);
-  --color-bg-rack: var(--bg-rack);
-  --color-rack-bg: var(--rack-bg);
   --color-bg-input: var(--bg-input);
 
   --color-text-primary: var(--text-primary);
@@ -15,7 +13,6 @@
 
   --color-border-primary: var(--border-primary);
   --color-border-secondary: var(--border-secondary);
-  --color-border-rack: var(--border-rack);
   --color-border-dashed: var(--border-dashed);
 
   --color-accent: var(--accent);
@@ -76,7 +73,6 @@
     --bg-primary: #f0f2f7;
     --bg-secondary: #e8ebf0;
     --bg-card: #ffffff;
-    --bg-rack: #d8d8d8;
     --bg-input: #ffffff;
 
     --text-primary: #1a1a2e;
@@ -86,7 +82,6 @@
 
     --border-primary: #d1d5e0;
     --border-secondary: #e4e7ed;
-    --border-rack: #999999;
     --border-dashed: #c8ccd6;
 
     --accent: #006fff;
@@ -101,8 +96,7 @@
     --status-grey-bg: #eceff1;
     --status-grey-text: #607d8b;
 
-    --rack-bg: var(--bg-primary);
-    --rack-rail-bg: #2a2a2a;
+    --rack-rail-bg: #34363b;
     --rack-hole-fill: #f0f2f7;
 
     --button-bg: #ffffff;
@@ -127,7 +121,6 @@
     --bg-primary: #12141a;
     --bg-secondary: #181a22;
     --bg-card: #1e2028;
-    --bg-rack: #1e1e1e;
     --bg-input: #252830;
 
     --text-primary: #e8eaed;
@@ -137,7 +130,6 @@
 
     --border-primary: #2a2d36;
     --border-secondary: #252830;
-    --border-rack: #555555;
     --border-dashed: #33363f;
 
     --accent: #006fff;
@@ -152,8 +144,7 @@
     --status-grey-bg: rgba(96, 125, 139, 0.15);
     --status-grey-text: #90a4ae;
 
-    --rack-bg: var(--bg-primary);
-    --rack-rail-bg: #1a1a1a;
+    --rack-rail-bg: #26282d;
     --rack-hole-fill: #12141a;
 
     --button-bg: #252830;

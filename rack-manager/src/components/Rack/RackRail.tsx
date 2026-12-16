@@ -22,7 +22,8 @@ export function RailCell({ uSize, startU, side, style }: RailCellProps) {
 
   return (
     <div
-      className="bg-rack-rail-bg shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]"
+      // A dark line on the side toward the interior marks the rail's inner edge.
+      className={`bg-rack-rail-bg ${isLeft ? 'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),inset_-1px_0_0_0_rgba(0,0,0,0.7)]' : 'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),inset_1px_0_0_0_rgba(0,0,0,0.7)]'}`}
       aria-hidden="true"
       style={style}
     >

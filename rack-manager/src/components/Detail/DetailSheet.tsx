@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
+import { templateKey } from '../../store/migrate';
 import { SystemTab } from './SystemTab';
 import type { DeviceType, SystemStatus, SvgTemplate } from '../../types';
 import { CloseIcon } from '../icons';
@@ -292,7 +293,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
             ? isOpen ? '' : 'hidden'
             : isOpen
               ? 'animate-slide-up md:animate-slide-in-right'
-              : 'translate-y-full md:translate-y-0 md:translate-x-full'
+              : 'translate-y-full md:translate-y-0 md:translate-x-[calc(100%+32px)]'
         } ${isOpen && isComponentSheetOpen ? 'md:-translate-x-[80px]' : ''} ${!isOpen && !suppressAnimation ? 'pointer-events-none' : ''}`}
         role="complementary"
         aria-label={panelTitle}
@@ -353,6 +354,16 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                 {/* Device tab / Create form */}
                 {(activeTab === 'device' || creatingDevice) && (
                   <div id="tabpanel-device" role="tabpanel" aria-labelledby="tab-device" className="p-5">
+                    {/* The drawing, first in the panel: the saved one when viewing, the pending one when editing. */}
+                    {(editing || device) && (
+                      <div className="mb-4 rounded-sm overflow-hidden [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
+                        {!editing && device
+                          ? <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} />
+                          : generated && generated.id === shownTemplateId
+                            ? <GeneratedSVG svg={generated.svg} name={name || generated.productName} />
+                            : <DeviceSVG name={name || 'Name'} productName={productName || name || 'Product'} uSize={uSize} templateId={shownTemplateId} />}
+                      </div>
+                    )}
                     {editing ? (
                       <div className="space-y-3">
                         <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoFocus className={inputCls} /></div>
@@ -385,7 +396,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                         )}
                         <div>
                           <label className={labelCls}>Front Panel</label>
-                          {/* Two ways to set the drawing: pick one, or generate one. The preview below shows the result of either. */}
+                          {/* Two ways to set the drawing: pick one, or generate one. The drawing at the top of the panel shows the result of either. */}
                           <div className="rounded-lg border border-border-secondary p-2.5">
                             <select
                               aria-label="Choose a front panel drawing"
@@ -395,7 +406,8 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                             >
                               <option value="">Generic</option>
                               {Object.entries(BUILT_IN_TEMPLATES).map(([id, t]) => <option key={id} value={id}>{t.label}</option>)}
-                              {[...Object.values(templates), ...(generated ? [generated] : [])]
+                              {/* A pending drawing replaces the stored one of the same product when saved, so only the pending one is listed. */}
+                              {[...Object.values(templates).filter((t) => !generated || (t.id !== generated.id && templateKey(t) !== templateKey(generated))), ...(generated ? [generated] : [])]
                                 .filter((t) => t.uSize === uSize)
                                 .map((t) => <option key={t.id} value={t.id}>{t.productName}</option>)}
                             </select>
@@ -433,20 +445,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                               </div>
                             )}
                           </div>
-                          <div className="mt-2 rounded-sm overflow-hidden [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
-                            {generated && generated.id === shownTemplateId
-                              ? <GeneratedSVG svg={generated.svg} name={name || generated.productName} />
-                              : <DeviceSVG name={name || 'Name'} productName={productName || name || 'Product'} uSize={uSize} templateId={shownTemplateId} />}
-                          </div>
-                        </div>
-                        {errorBox}
-                        <div className="flex gap-2 justify-end pt-2">
-                          {creatingDevice ? (
-                            <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
-                          ) : (
-                            <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
-                          )}
-                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingDevice ? 'Add' : 'Save'}</button>
                         </div>
                       </div>
                     ) : (
@@ -490,13 +488,6 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                               </>
                             )}
                           </div>
-                          {errorBox}
-                          <div className="flex gap-2 pt-2">
-                            <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
-                            <div className="flex-1" />
-                            <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleToggleRacked}>{device.startU != null ? 'Remove from rack' : 'Add to rack'}</button>
-                            <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(true)}>Edit</button>
-                          </div>
                         </div>
                       )
                     )}
@@ -508,6 +499,33 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                 <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
               </ScrollArea.Scrollbar>
             </ScrollArea.Root>
+
+            {/* Actions stay visible while the content above scrolls */}
+            {(activeTab === 'device' || creatingDevice) && (editing || device) && (
+              <div className="px-5 py-3 shrink-0 border-t border-border-secondary bg-bg-card space-y-2">
+                {errorBox}
+                <div className="flex gap-2">
+                  {editing ? (
+                    <>
+                      <div className="flex-1" />
+                      {creatingDevice ? (
+                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
+                      ) : (
+                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
+                      )}
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingDevice ? 'Add' : 'Save'}</button>
+                    </>
+                  ) : device && (
+                    <>
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
+                      <div className="flex-1" />
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleToggleRacked}>{device.startU != null ? 'Remove from rack' : 'Add to rack'}</button>
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(true)}>Edit</button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

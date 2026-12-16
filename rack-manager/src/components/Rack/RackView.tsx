@@ -29,7 +29,7 @@ function RackGrid({ search }: { search: string }) {
   return (
     <div
       ref={gridRef}
-      className={`grid overflow-hidden border-y-2 border-rack-rail-bg rounded select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none] ${drag ? 'cursor-grabbing' : ''}`}
+      className={`grid overflow-hidden rounded select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none] ${drag ? 'cursor-grabbing' : ''}`}
       style={{
         gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
         gridTemplateRows: `repeat(${totalU}, minmax(0, 1fr))`,
@@ -79,7 +79,7 @@ function RackGrid({ search }: { search: string }) {
             role="button"
             aria-label={`${device.name} - ${device.productName}, ${device.uSize}U at U${device.startU}. Arrow keys move it.`}
             aria-pressed={selectedDeviceId === device.id}
-            className={`group relative touch-none rounded-sm [&:focus-visible:not([data-pointer])]:outline-2 [&:focus-visible:not([data-pointer])]:outline-accent ${drag ? '' : 'cursor-grab'}`}
+            className={`group relative touch-none rounded-sm [&[data-pointer]]:outline-hidden [&:focus-visible:not([data-pointer])]:outline-2 [&:focus-visible:not([data-pointer])]:outline-accent ${drag ? '' : 'cursor-grab'}`}
             style={{
               gridRow: `${device.startU} / span ${device.uSize}`,
               gridColumn: 2,

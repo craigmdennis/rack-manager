@@ -128,7 +128,7 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
             ? isOpen ? '' : 'hidden'
             : isOpen
               ? 'animate-slide-up md:animate-slide-in-right'
-              : 'translate-y-full md:translate-y-0 md:translate-x-full'
+              : 'translate-y-full md:translate-y-0 md:translate-x-[calc(100%+32px)]'
         } ${!isOpen && !suppressAnimation ? 'pointer-events-none' : ''}`}
         role="complementary"
         aria-label={panelTitle}
@@ -194,14 +194,6 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                       <input type="checkbox" id="comp-owned" checked={owned} onChange={(e) => setOwned(e.target.checked)} className="accent-accent" />
                       <label htmlFor="comp-owned" className="text-xs text-text-primary cursor-pointer">Purchased</label>
                     </div>
-                    <div className="flex gap-2 justify-end pt-2">
-                      {!creatingComponent && (
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
-                      )}
-                      <div className="flex-1" />
-                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
-                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingComponent ? 'Add' : 'Save'}</button>
-                    </div>
                   </div>
                 </div>
               </ScrollArea.Viewport>
@@ -209,6 +201,16 @@ export function ComponentDetailSheet({ suppressAnimation }: { suppressAnimation?
                 <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
               </ScrollArea.Scrollbar>
             </ScrollArea.Root>
+
+            {/* Actions stay visible while the content above scrolls */}
+            <div className="flex gap-2 px-5 py-3 shrink-0 border-t border-border-secondary bg-bg-card">
+              {!creatingComponent && (
+                <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
+              )}
+              <div className="flex-1" />
+              <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
+              <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingComponent ? 'Add' : 'Save'}</button>
+            </div>
           </>
         )}
       </div>

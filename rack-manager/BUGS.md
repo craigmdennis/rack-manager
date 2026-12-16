@@ -277,3 +277,18 @@
 - **Problem:** `useRackDrag` focuses a device on pointer down so the arrow keys work. Browsers can treat that scripted focus as `:focus-visible`, so the wrapper's `focus-visible:outline-accent` drew a blue ring on a device selected by click.
 - **Fix:** Pointer down sets `data-pointer` on the wrapper; blur removes it. The focus ring applies only to `:focus-visible:not([data-pointer])`, so keyboard focus still shows it.
 - **Key files:** `Rack/useRackDrag.ts`, `Rack/RackView.tsx`
+
+### Clicked rack device still showed the browser's own focus ring
+- **Problem:** After a key press (for example Escape to close the panel), the next click on a device drew a blue ring. The earlier fix removed only the app's accent outline for a pointer focus. The browser's default `:focus-visible` outline still applied, because a scripted `focus()` after keyboard use matches `:focus-visible`.
+- **Fix:** A device with the `data-pointer` mark gets `outline-hidden`, which overrides the browser's default outline as well.
+- **Key files:** `src/components/Rack/RackView.tsx`
+
+### Shadow on the right edge of the screen with every panel closed
+- **Problem:** A closed detail panel sat exactly one panel width off screen. Its left shadow (24px blur) and left border still reached into the window.
+- **Fix:** A closed panel moves 32px further (`md:translate-x-[calc(100%+32px)]`), so the shadow is off screen too.
+- **Key files:** `src/components/Detail/DetailSheet.tsx`, `src/components/Components/ComponentDetailSheet.tsx`, `src/components/Games/GameDetailSheet.tsx`
+
+### Duplicate entries in the Front Panel dropdown
+- **Problem:** A generated drawing that no device used stayed in the data forever and appeared in the dropdown beside the drawing in use. The store removed a drawing only when a device stopped using it, so one that became unused another way (a direct edit of the data file, a full save from stale browser state) was never removed.
+- **Fix:** One generated drawing may exist for each product and U size (`templateKey`). `migrateData`, which runs on every load, drops every drawing that no device refers to, then keeps the most recent of two drawings of one product and moves every device to it. `saveTemplate` applies the same rule when a new drawing is saved.
+- **Key files:** `src/store/migrate.ts`, `src/store/store.ts`, `src/components/Detail/DetailSheet.tsx`
