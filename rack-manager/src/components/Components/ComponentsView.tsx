@@ -1,21 +1,14 @@
 import { useMemo, useState } from 'react';
 import { DragDropProvider } from '@dnd-kit/react';
 import { useStore } from '../../store/store';
-import { SearchInput } from '../SearchInput';
+import { ViewHeader, headerBtn } from '../ViewHeader';
+import { SIDE_PANEL_W_PX, SIDE_PANEL_MOTION } from '../SideDrawer';
 import { SwimLaneMatrix, type LaneColumn } from './SwimLaneMatrix';
 import { UnassignedSlideout } from './UnassignedSlideout';
 import { PLACEHOLDER_TYPES } from '../../data/component-placeholders';
 import type { Component } from '../../types';
 
-export function ComponentsView({
-  search,
-  onSearchChange,
-  searchPlaceholder,
-}: {
-  search: string;
-  onSearchChange: (value: string) => void;
-  searchPlaceholder: string;
-}) {
+export function ComponentsView({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
   const [isUnassignedOpen, setIsUnassignedOpen] = useState(false);
   const [sessionRowTypes, setSessionRowTypes] = useState<string[]>([]);
 
@@ -114,51 +107,27 @@ export function ComponentsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="relative flex-1 min-w-0 min-h-0 flex overflow-hidden">
       <DragDropProvider onDragEnd={handleDragEnd}>
-        <div className="flex-1 min-h-0 flex">
-          <div className="flex-1 min-w-0 flex flex-col">
-            <div className="flex items-center gap-3 px-4 h-[56px] shrink-0 border-b border-border-primary bg-bg-primary">
-              <SearchInput
-                value={search}
-                onChange={onSearchChange}
-                placeholder={searchPlaceholder}
-              />
-              <div className="ml-auto flex items-center gap-3">
+          {/* The open drawer covers the right edge, so the header and the matrix move clear of it. */}
+          <div className={`flex-1 min-w-0 flex flex-col transition-[margin] ${SIDE_PANEL_MOTION}`} style={{ marginRight: isUnassignedOpen ? SIDE_PANEL_W_PX : 0 }}>
+            <ViewHeader
+              label={`${search ? `${filteredComponents.length}/${allComponents.length}` : allComponents.length} Parts`}
+              search={search}
+              onSearchChange={onSearchChange}
+              searchPlaceholder="Filter by name or type..."
+            >
               {totalCost > 0 && (
-                <div className="flex items-center gap-4 px-3 py-1.5 bg-bg-secondary border border-border-primary rounded-lg text-[11px] shadow-sm">
-                  <div>
-                    <span className="text-text-muted">Total </span>
-                    <span className="text-text-primary font-medium">{totalCost.toLocaleString()} SEK</span>
-                  </div>
-                  {purchasedCost > 0 && (
-                    <div>
-                      <span className="text-text-muted">Purchased </span>
-                      <span className="text-status-green-text font-medium">{purchasedCost.toLocaleString()} SEK</span>
-                    </div>
-                  )}
-                  {unpurchasedCost > 0 && (
-                    <div>
-                      <span className="text-text-muted">Unpurchased </span>
-                      <span className="text-status-amber-text font-medium">{unpurchasedCost.toLocaleString()} SEK</span>
-                    </div>
-                  )}
-                </div>
+                <span className="truncate text-[11px] text-text-muted">
+                  Total <span className="font-medium text-text-primary">{totalCost.toLocaleString()} SEK</span>
+                  {purchasedCost > 0 && <> · Purchased <span className="font-medium text-status-green-text">{purchasedCost.toLocaleString()} SEK</span></>}
+                  {unpurchasedCost > 0 && <> · Unpurchased <span className="font-medium text-status-amber-text">{unpurchasedCost.toLocaleString()} SEK</span></>}
+                </span>
               )}
-              <button
-                onClick={() => setIsUnassignedOpen((v) => !v)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-medium shadow-sm transition-colors ${
-                  isUnassignedOpen
-                    ? 'bg-accent/10 border-accent text-accent'
-                    : unassignedCount > 0
-                      ? 'bg-bg-secondary border-border-primary text-text-primary hover:border-accent hover:text-accent'
-                      : 'bg-bg-secondary border-border-primary text-text-faint hover:border-border-secondary'
-                }`}
-              >
-                Unassigned{unassignedCount > 0 ? ` (${unassignedCount})` : ''}
+              <button type="button" className={headerBtn} aria-pressed={isUnassignedOpen} onClick={() => setIsUnassignedOpen((v) => !v)}>
+                Unassigned · {unassignedCount}
               </button>
-              </div>
-            </div>
+            </ViewHeader>
             <SwimLaneMatrix
               columns={columns}
               rowTypes={rowTypes}
@@ -189,7 +158,6 @@ export function ComponentsView({
             onDuplicate={duplicateComponent}
             onClose={() => setIsUnassignedOpen(false)}
           />
-        </div>
       </DragDropProvider>
     </div>
   );

@@ -5,7 +5,7 @@ import { templateKey } from '../../store/migrate';
 import { SystemTab } from './SystemTab';
 import type { DeviceType, SystemStatus, SvgTemplate } from '../../types';
 import { CloseIcon } from '../icons';
-import { fitsAt, firstFit, racked } from '../../lib/rack-layout';
+import { fitsAt, firstFit, racked, labelU } from '../../lib/rack-layout';
 import { matchTemplate } from '../SVG/matcher';
 import { BUILT_IN_TEMPLATES } from '../SVG/templates';
 import { DeviceSVG, GeneratedSVG } from '../SVG/generator';
@@ -203,7 +203,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
 
     if (!device) return;
     if (device.startU != null && !fitsAt(layout, rack.totalU, device.startU, uSize, device.id)) {
-      setError(`${uSize}U does not fit at U${device.startU}. Move the device or free the space below it first.`);
+      setError(`${uSize}U does not fit at U${labelU(rack.totalU, device.startU, device.uSize)}. Move the device or free the space below it first.`);
       return;
     }
     if (pending) saveTemplate(pending);
@@ -465,7 +465,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                             </div>
                             <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
                               <span className="text-[11px] text-text-muted">Location</span>
-                              <span className="text-[11px] text-text-primary font-medium">{device.startU != null ? `Rack, U${device.startU}` : 'In storage'}</span>
+                              <span className="text-[11px] text-text-primary font-medium">{device.startU != null ? `Rack, U${labelU(rack.totalU, device.startU, device.uSize)}` : 'In storage'}</span>
                             </div>
                             <div className="flex justify-between px-3 py-2 bg-bg-secondary rounded-lg">
                               <span className="text-[11px] text-text-muted">Type</span>

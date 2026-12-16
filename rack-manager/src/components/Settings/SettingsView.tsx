@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useStore } from '../../store/store';
+import { ViewHeader } from '../ViewHeader';
 
 const primaryBtn =
   'px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition-opacity shrink-0';
@@ -67,12 +68,8 @@ export function SettingsView() {
 
   return (
     <div className="flex-1 min-h-0 overflow-auto bg-bg-primary">
-      <div className="max-w-2xl mx-auto px-8 py-10 space-y-8">
-        <header className="space-y-1">
-          <h1 className="text-[20px] font-semibold text-text-primary tracking-tight">Settings</h1>
-          <p className="text-[12px] text-text-secondary">Manage appearance and your rack data.</p>
-        </header>
-
+      <ViewHeader label="Settings" />
+      <div className="max-w-2xl mx-auto px-8 py-6 space-y-8">
         <section className="space-y-2">
           <h2 className="text-[10px] font-semibold text-text-muted uppercase tracking-[0.08em] px-1">Appearance</h2>
           <div className="rounded-xl border border-border-secondary bg-bg-card shadow-sm">

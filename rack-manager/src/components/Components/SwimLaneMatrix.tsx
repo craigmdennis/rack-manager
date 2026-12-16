@@ -34,7 +34,7 @@ export function SwimLaneMatrix({
   const gridTemplateColumns = `max-content repeat(${columns.length}, minmax(160px, 1fr))`;
 
   return (
-    <div className="flex-1 min-h-0 overflow-auto px-5 pb-5 pt-14">
+    <div className="flex-1 min-h-0 overflow-auto px-5 pb-5 pt-4">
       <div className="grid gap-x-1.5 gap-y-1 items-stretch" style={{ gridTemplateColumns }}>
         <div />
         {columns.map((col) => (

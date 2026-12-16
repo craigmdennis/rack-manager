@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { GameCard } from './GameCard';
+import { ViewHeader, headerPrimaryBtn } from '../ViewHeader';
 
-export function GamesView({ search }: { search: string }) {
+export function GamesView({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
   const { games } = useStore();
   const selectGame = useStore((s) => s.selectGame);
   const startCreatingGame = useStore((s) => s.startCreatingGame);
@@ -18,13 +19,10 @@ export function GamesView({ search }: { search: string }) {
   return (
     <ScrollArea.Root className="flex-1 min-h-0">
       <ScrollArea.Viewport className="h-full w-full">
-        <div className="px-5 pt-14 pb-20">
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-[10px] uppercase tracking-widest text-text-muted">
-              {search ? `${filtered.length}/${gameList.length}` : gameList.length} Games
-            </span>
-            <button className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity" onClick={() => startCreatingGame()}>+ Add Game</button>
-          </div>
+        <ViewHeader label={`${search ? `${filtered.length}/${gameList.length}` : gameList.length} Games`} search={search} onSearchChange={onSearchChange} searchPlaceholder="Filter games...">
+          <button type="button" className={headerPrimaryBtn} onClick={() => startCreatingGame()}>+ Add Game</button>
+        </ViewHeader>
+        <div className="px-5 pt-4 pb-20">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4">
             {filtered.map((game) => (
               <GameCard key={game.id} game={game} onClick={() => selectGame(game.id)} />

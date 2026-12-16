@@ -16,5 +16,26 @@ export function contentHeight(uSize: number): number {
   return uSize * U_H;
 }
 
-/** Padding around each device inside its rack cell: a hairline between devices, 4px beside the rails. */
-export const RACK_CELL_PADDING = '0.5px 4px';
+/**
+ * Padding around each device inside its rack cell, as a fraction of the rack's width (cqw) so it
+ * scales with the zoom: about a 1px gap between devices and 4px beside the rails at the fit size.
+ */
+export const RACK_CELL_PADDING = 'max(0.5px, 0.15cqw) 1.2cqw';
+
+/** Exploded view (the Devices tab): gap between devices as a percentage of the rack's width. */
+export const EXPLODE_GAP_CQW = 4;
+/** Exploded view: width kept free to the right of the rack for the device labels, in px. */
+export const CALLOUT_RESERVE_PX = 190;
+/** Duration and easing shared by every rack motion. */
+export const RACK_EASE = '450ms cubic-bezier(0.45, 0, 0.15, 1)';
+
+/** Width of the drawing that follows the pointer between the rack and the Equipment drawer, in px. */
+export const GHOST_W_PX = 260;
+/**
+ * A rack device moves only up and down until the pointer is DETACH_PX to the right of where the
+ * drag began; then it leaves the rack and follows the pointer. It returns to the rack when the
+ * pointer comes back within REATTACH_PX. Before that, it gives way sideways by PULL_RATIO.
+ */
+export const DETACH_PX = 110;
+export const REATTACH_PX = 60;
+export const PULL_RATIO = 0.25;

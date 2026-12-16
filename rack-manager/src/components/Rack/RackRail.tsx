@@ -6,12 +6,13 @@ const LABEL_SIZE = '35cqw';
 
 interface RailCellProps {
   uSize: number;
-  startU: number;
+  /** Number printed on the cell's first U; numbers count down the rack. */
+  firstLabel: number;
   side: 'left' | 'right';
   style?: React.CSSProperties;
 }
 
-export function RailCell({ uSize, startU, side, style }: RailCellProps) {
+export function RailCell({ uSize, firstLabel, side, style }: RailCellProps) {
   const isLeft = side === 'left';
   const textCenterPct = isLeft
     ? '32%'
@@ -53,7 +54,7 @@ export function RailCell({ uSize, startU, side, style }: RailCellProps) {
                   transform: 'translate(-50%, -50%)',
                 }}
               >
-                {startU + i}
+                {firstLabel - i}
               </span>
               {[1 / 7, 1 / 2, 6 / 7].map((f) => topPct + heightPct * f).map((holePct) => (
                 <div

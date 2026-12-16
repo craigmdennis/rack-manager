@@ -1,58 +1,90 @@
-import React, { memo, useLayoutEffect, useRef, useState } from 'react';
+import React, { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
-import { RAIL_W, SVG_W, U_H, RACK_CELL_PADDING } from './rack-constants';
-import { lastUsedU, racked } from '../../lib/rack-layout';
-import { useRackDrag } from './useRackDrag';
+import { RAIL_W, SVG_W, U_H, RACK_CELL_PADDING, EXPLODE_GAP_CQW, CALLOUT_RESERVE_PX, RACK_EASE, GHOST_W_PX, contentHeight } from './rack-constants';
+import { ViewHeader, headerBtn, headerPrimaryBtn } from '../ViewHeader';
+import { SIDE_PANEL_W_PX, SIDE_PANEL_MOTION } from '../SideDrawer';
+import { labelU, racked } from '../../lib/rack-layout';
+import { useRackDrag, type DragGhost } from './useRackDrag';
+import { EquipmentDrawer } from './EquipmentDrawer';
+import { DeviceSVG } from '../SVG/generator';
 
 // Dragging re-renders the grid on every pointer move; unchanged devices skip their SVG.
 const MemoRackDevice = memo(RackDevice);
 
-function RackGrid({ search }: { search: string }) {
+/**
+ * The rack. Exploded (the Devices tab): the rails slide out and fade, the devices spread apart, and
+ * each device gets a label joined to it by an angled line that ends in a ring on the device.
+ */
+interface RackGridProps {
+  search: string;
+  exploded: boolean;
+  gridRef: RefObject<HTMLDivElement | null>;
+  /** Where a device dragged from the Equipment drawer would land. */
+  incoming: { startU: number; uSize: number } | null;
+  /** A device was pulled out of the rack toward the Equipment drawer. */
+  onDetach: () => void;
+  onGhost: (ghost: DragGhost | null) => void;
+}
+
+function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost }: RackGridProps) {
   const totalU = useStore((s) => s.rack.totalU);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
   const selectDevice = useStore((s) => s.selectDevice);
   const setLayout = useStore((s) => s.setLayout);
+  const updateDevice = useStore((s) => s.updateDevice);
 
-  const gridRef = useRef<HTMLDivElement>(null);
   // Top-to-bottom order, so Tab walks the rack in the order it is drawn.
   const layout = racked(devices).sort((a, b) => a.startU - b.startU);
-  const { drag, handlersFor } = useRackDrag({ layout, totalU, gridRef, onCommit: setLayout, onSelect: selectDevice });
+  const { drag, handlersFor } = useRackDrag({ layout, totalU, gridRef, onCommit: setLayout, onSelect: selectDevice, locked: exploded, onDetach, onGhost, onStore: (id) => updateDevice(id, { startU: null }) });
 
   const previewStartU = new Map(drag?.preview.map((d) => [d.id, d.startU]));
   const dragged = drag && devices[drag.id];
+  // The dashed outline: where the dragged device lands, from the rack or from the drawer.
+  const landing = drag && dragged && !drag.detached ? { startU: previewStartU.get(drag.id) ?? dragged.startU, uSize: dragged.uSize } : incoming;
   const q = search.trim().toLowerCase();
 
   return (
     <div
       ref={gridRef}
-      className={`grid overflow-hidden rounded select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none] ${drag ? 'cursor-grabbing' : ''}`}
+      className={`grid select-none [&_svg]:select-none [&_svg]:pointer-events-none [-webkit-touch-callout:none] ${drag ? 'cursor-grabbing' : ''}`}
       style={{
         gridTemplateColumns: `${RAIL_W}fr ${SVG_W}fr ${RAIL_W}fr`,
         gridTemplateRows: `repeat(${totalU}, minmax(0, 1fr))`,
         aspectRatio: `${2 * RAIL_W + SVG_W} / ${totalU * U_H}`,
+        // Room for the gaps: the devices spread by translate, which takes no space of its own.
+        marginBottom: `${exploded ? Math.max(0, layout.length - 1) * EXPLODE_GAP_CQW : 0}cqw`,
       }}
     >
       {Array.from({ length: totalU }, (_, i) => {
         const u = i + 1;
+        const radius = u === 1 ? '4px 4px 0 0' : u === totalU ? '0 0 4px 4px' : undefined;
+        const rail = (side: -1 | 1): React.CSSProperties => ({
+          gridRow: u,
+          gridColumn: side < 0 ? 1 : 3,
+          borderRadius: radius,
+          opacity: exploded ? 0 : 1,
+          transform: exploded ? `translateX(${side * 150}%)` : undefined,
+          transition: `transform ${RACK_EASE}, opacity ${RACK_EASE}`,
+        });
         return (
           <React.Fragment key={`rail-${u}`}>
-            <RailCell uSize={1} startU={u} side="left" style={{ gridRow: u, gridColumn: 1 }} />
-            <RailCell uSize={1} startU={u} side="right" style={{ gridRow: u, gridColumn: 3 }} />
+            <RailCell uSize={1} firstLabel={labelU(totalU, u)} side="left" style={rail(-1)} />
+            <RailCell uSize={1} firstLabel={labelU(totalU, u)} side="right" style={rail(1)} />
           </React.Fragment>
         );
       })}
 
       {/* Where the dragged device lands on release. */}
-      {drag && dragged && (
+      {landing && (
         <div
           aria-hidden="true"
           className="pointer-events-none rounded-sm outline-2 outline-dashed outline-accent -outline-offset-2"
           style={{
-            gridRow: `${previewStartU.get(drag.id)} / span ${dragged.uSize}`,
+            gridRow: `${landing.startU} / span ${landing.uSize}`,
             gridColumn: 2,
             margin: RACK_CELL_PADDING,
           }}
@@ -61,7 +93,7 @@ function RackGrid({ search }: { search: string }) {
 
       {/* Devices stay at their committed grid rows during a drag and move by transform only, so
           the grid never reflows mid-drag. */}
-      {layout.map((device) => {
+      {layout.map((device, index) => {
         const isDragged = drag?.id === device.id;
         const offsetY = !drag
           ? 0
@@ -77,21 +109,38 @@ function RackGrid({ search }: { search: string }) {
             key={device.id}
             tabIndex={0}
             role="button"
-            aria-label={`${device.name} - ${device.productName}, ${device.uSize}U at U${device.startU}. Arrow keys move it.`}
+            aria-label={`${device.name} - ${device.productName}, ${device.uSize}U at U${labelU(totalU, device.startU, device.uSize)}. Arrow keys move it.`}
             aria-pressed={selectedDeviceId === device.id}
-            className={`group relative touch-none rounded-sm [&[data-pointer]]:outline-hidden [&:focus-visible:not([data-pointer])]:outline-2 [&:focus-visible:not([data-pointer])]:outline-accent ${drag ? '' : 'cursor-grab'}`}
+            className={`group relative touch-none rounded-sm [&[data-pointer]]:outline-hidden [&:focus-visible:not([data-pointer])]:outline-2 [&:focus-visible:not([data-pointer])]:outline-accent ${drag ? '' : exploded ? 'cursor-pointer' : 'cursor-grab'}`}
             style={{
               gridRow: `${device.startU} / span ${device.uSize}`,
               gridColumn: 2,
-              opacity: matchesSearch ? 1 : 0.25,
+              // A detached device is drawn by the ghost at the pointer.
+              opacity: isDragged && drag.detached ? 0 : matchesSearch ? 1 : 0.25,
               padding: RACK_CELL_PADDING,
-              transform: offsetY ? `translateY(${offsetY}px)` : undefined,
-              transition: drag && !isDragged ? 'transform 200ms ease-out' : undefined,
+              transform: offsetY || (isDragged && drag.pullX) ? `translate(${isDragged ? drag.pullX : 0}px, ${offsetY}px)` : undefined,
+              // The spread uses `translate`, so it animates apart from the drag's `transform`.
+              translate: `0 ${exploded ? index * EXPLODE_GAP_CQW : 0}cqw`,
+              transition: `translate ${RACK_EASE}${drag && !isDragged ? ', transform 200ms ease-out' : ''}`,
               zIndex: isDragged ? 2 : 1,
             }}
             {...handlersFor(device.id)}
           >
             <MemoRackDevice device={device} dimmed={selectedDeviceId !== device.id && layout.some((d) => d.id === selectedDeviceId)} />
+            {/* Label, underline, angled line and ring. The ring sits 24px inside the cell's right
+                edge; the line leaves it at 35 degrees and meets the underline 6px inside that edge. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{ opacity: exploded ? 1 : 0, transition: exploded ? 'opacity 300ms 250ms' : 'opacity 150ms' }}
+            >
+              <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-accent bg-accent/25" style={{ left: 'calc(100% - 24px)', top: '50%' }} />
+              <span className="absolute h-px w-4 origin-left bg-accent" style={{ left: 'calc(100% - 19.1px)', top: 'calc(50% - 3.9px)', rotate: '-35deg' }} />
+              <span className="absolute min-w-40 whitespace-nowrap border-b border-accent pb-0.5 pl-4 leading-tight" style={{ left: 'calc(100% - 6px)', bottom: 'calc(50% + 12.6px)' }}>
+                <span className="block max-w-44 truncate text-[12px] font-semibold text-text-primary">{device.name}</span>
+                <span className="block max-w-44 truncate text-[10px] text-text-muted">{device.productName} · {device.uSize}U · U{labelU(totalU, device.startU, device.uSize)}</span>
+              </span>
+            </div>
           </div>
         );
       })}
@@ -99,7 +148,7 @@ function RackGrid({ search }: { search: string }) {
   );
 }
 
-export function RackView({ search }: { search: string }) {
+export function RackView({ search, onSearchChange, exploded = false }: { search: string; onSearchChange: (value: string) => void; exploded?: boolean }) {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -109,6 +158,12 @@ export function RackView({ search }: { search: string }) {
   const startCreatingDevice = useStore((s) => s.startCreatingDevice);
   const setTotalU = useStore((s) => s.setTotalU);
 
+  const updateDevice = useStore((s) => s.updateDevice);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // The drawing that follows the pointer during a drag between the rack and the Equipment drawer.
+  const [ghost, setGhost] = useState<DragGhost | null>(null);
+  const [incoming, setIncoming] = useState<{ startU: number; uSize: number } | null>(null);
   const [editingU, setEditingU] = useState(false);
   const [uInput, setUInput] = useState(String(rack.totalU));
   // Fit shows the whole rack in the visible height; zoomed uses the full 500px width and scrolls.
@@ -132,7 +187,7 @@ export function RackView({ search }: { search: string }) {
     const viewport = viewportRef.current;
     const el = rackRef.current;
     if (!viewport || !el?.parentElement) return;
-    const key = `${zoomedIn}:${focusedId}`;
+    const key = `${zoomedIn}:${focusedId}:${exploded}:${drawerOpen}`;
     const prev = resting.current;
     const changed = prev != null && prev.key !== key;
     // Where an animation still running has the rack right now, so a new one starts from there.
@@ -155,18 +210,20 @@ export function RackView({ search }: { search: string }) {
     resting.current = now;
   });
   // A selected device widens the rack to the space left of the detail panel (440px, md:w-110), with 24px each side.
-  const fitWidth = `clamp(200px, calc((100cqh - 88px) * ${(2 * RAIL_W + SVG_W) / (rack.totalU * U_H)}), 500px)`;
-
   const layout = racked(devices);
+  // Exploded, the rack is taller by its gaps and leaves room on the right for the labels.
+  const heightPerWidth = (rack.totalU * U_H) / (2 * RAIL_W + SVG_W) + (exploded ? (Math.max(0, layout.length - 1) * EXPLODE_GAP_CQW) / 100 : 0);
+  const detailOpen = Boolean(selectedDeviceId || creatingDevice);
+  // The device panel covers the drawer, so the drawer takes no extra room while the panel is open.
+  const reserve = (exploded ? CALLOUT_RESERVE_PX : 0) + (drawerOpen && !detailOpen ? SIDE_PANEL_W_PX : 0);
+  const fitWidth = `clamp(200px, min(calc((100cqh - 88px) / ${heightPerWidth}), calc(100cqw - 48px - ${reserve}px)), 500px)`;
   const stored = Object.values(devices).filter((d) => d.startU == null);
   const selectDevice = useStore((s) => s.selectDevice);
   const usedU = layout.reduce((sum, d) => sum + d.uSize, 0);
-  // The rack cannot shrink past its lowest occupied U.
-  const minTotalU = Math.max(1, lastUsedU(layout));
 
   function handleUSubmit() {
     const val = parseInt(uInput, 10);
-    if (!isNaN(val) && val >= minTotalU && val <= 50) {
+    if (!isNaN(val) && val >= 1 && val <= 50) {
       setTotalU(val);
     } else {
       setUInput(String(rack.totalU));
@@ -175,11 +232,18 @@ export function RackView({ search }: { search: string }) {
   }
 
   return (
+    <div className="relative flex-1 min-w-0 min-h-0 flex overflow-hidden">
     <ScrollArea.Root className="flex-1 min-h-0" style={{ containerType: 'size' }}>
       <ScrollArea.Viewport ref={viewportRef} className="h-full w-full" onScroll={(e) => { if (resting.current) resting.current.scroll = e.currentTarget.scrollTop; }}>
-        <div className="px-5 pt-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] uppercase tracking-widest text-text-muted">
+        {/* The open drawer covers the right edge, so the header moves clear of it. */}
+        <ViewHeader
+          className={`transition-[margin] ${SIDE_PANEL_MOTION}`}
+          style={{ marginRight: drawerOpen ? SIDE_PANEL_W_PX : 0 }}
+          search={search}
+          onSearchChange={onSearchChange}
+          searchPlaceholder="Filter devices..."
+          label={
+            <>
               {editingU ? (
                 <form
                   className="inline-flex items-center gap-0.5"
@@ -190,7 +254,7 @@ export function RackView({ search }: { search: string }) {
                 >
                   <input
                     type="number"
-                    min={minTotalU}
+                    min="1"
                     max="50"
                     value={uInput}
                     onChange={(e) => setUInput(e.target.value)}
@@ -220,57 +284,32 @@ export function RackView({ search }: { search: string }) {
                   {rack.totalU}U Rack — {usedU}U Used
                 </button>
               )}
-            </span>
-            <button
-              type="button"
-              className="ml-auto px-3 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors"
-              aria-pressed={zoomed}
-              onClick={toggleZoom}
-            >
-              {zoomed ? 'Fit rack to window' : 'Zoom in'}
-            </button>
-            <button
-              type="button"
-              className="px-4 py-1.5 bg-accent border-none rounded-full text-white text-[11px] font-semibold hover:opacity-90 transition-opacity"
-              onClick={() => startCreatingDevice()}
-            >
-              + Add Device
-            </button>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <button type="button" className={headerBtn} aria-pressed={zoomed} onClick={toggleZoom}>
+            {zoomed ? 'Fit rack to window' : 'Zoom in'}
+          </button>
+          <button type="button" className={headerBtn} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
+            Equipment · {stored.length}
+          </button>
+          <button type="button" className={headerPrimaryBtn} onClick={() => startCreatingDevice()}>
+            + Add Device
+          </button>
+        </ViewHeader>
         <div
           className={`flex flex-col items-center px-4 md:px-6 min-h-[calc(100%-46px)] before:flex-1 after:flex-1 before:content-[''] after:content-[''] transition-transform duration-[450ms] ease-[cubic-bezier(0.45,0,0.15,1)] ${zoomedIn ? 'py-8 md:py-12' : 'py-4'}`}
           style={{
             transform: (() => {
-              const detailOpen = selectedDeviceId || creatingDevice;
               const componentOpen = selectedComponentId || creatingComponent;
-              if (detailOpen && componentOpen) return 'translateX(-260px)';
-              if (detailOpen) return 'translateX(-220px)';
-              return 'translateX(0)';
+              // Half the reserved width, so the rack stays centred in the room left of the labels and the drawer.
+              return `translateX(${-(detailOpen ? (componentOpen ? 260 : 220) : 0) - reserve / 2}px)`;
             })(),
           }}
         >
-          <div ref={rackRef} className="max-w-full" style={{ width: !zoomedIn ? fitWidth : selectedDeviceId || creatingDevice ? 'max(280px, calc(100cqw - 440px - 48px))' : 'calc(100cqw - 48px)' }}>
-            <RackGrid search={search} />
-            {stored.length > 0 && (
-              <section className="mt-8" aria-label="Devices in storage">
-                <h2 className="text-[10px] uppercase tracking-widest text-text-muted font-medium mb-2">In Storage</h2>
-                <ul className="space-y-1.5">
-                  {stored.map((d) => (
-                    <li key={d.id}>
-                      <button
-                        type="button"
-                        className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-bg-secondary text-left hover:bg-bg-card transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selectedDeviceId === d.id ? 'outline-2 outline-accent' : ''}`}
-                        onClick={() => selectDevice(d.id)}
-                      >
-                        <span className="text-[12px] font-medium text-text-primary truncate">{d.name}</span>
-                        <span className="text-[11px] text-text-muted shrink-0">{d.productName} · {d.uSize}U</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+          {/* A container, so the exploded gaps can be a fraction of the rack's width (cqw). */}
+          <div ref={rackRef} className="max-w-full" style={{ containerType: 'inline-size', width: !zoomedIn ? fitWidth : selectedDeviceId || creatingDevice ? `max(280px, calc(100cqw - ${SIDE_PANEL_W_PX}px - 48px - ${reserve}px))` : `calc(100cqw - 48px - ${reserve}px)` }}>
+            <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} />
           </div>
         </div>
       </ScrollArea.Viewport>
@@ -281,5 +320,35 @@ export function RackView({ search }: { search: string }) {
         <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
       </ScrollArea.Scrollbar>
     </ScrollArea.Root>
+    <EquipmentDrawer
+      open={drawerOpen}
+      onClose={() => setDrawerOpen(false)}
+      devices={stored}
+      receiving={ghost != null && devices[ghost.id]?.startU != null}
+      locked={exploded}
+      layout={layout}
+      totalU={rack.totalU}
+      gridRef={gridRef}
+      onSelect={selectDevice}
+      onGhost={setGhost}
+      onTarget={setIncoming}
+      onPlace={(id, startU) => updateDevice(id, { startU })}
+    />
+    {/* Fixed and outside the rack's transformed wrappers, so it is positioned in the viewport. */}
+    {ghost && devices[ghost.id] && (() => {
+      const d = devices[ghost.id];
+      const h = (GHOST_W_PX * contentHeight(d.uSize)) / SVG_W;
+      return (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed left-0 top-0 z-50 overflow-hidden rounded-sm shadow-[0_8px_24px_rgba(0,0,0,0.35)] [&_svg]:block [&_svg]:w-full [&_svg]:h-full"
+          // The short transition makes the drawing trail the pointer slightly, as if it had weight.
+          style={{ width: GHOST_W_PX, height: h, transform: `translate(${ghost.cx - GHOST_W_PX / 2}px, ${ghost.cy - h / 2}px) scale(${ghost.scale}) rotate(${ghost.rotate}deg)`, transition: 'transform 160ms ease-out' }}
+        >
+          <DeviceSVG name={d.name} productName={d.productName} uSize={d.uSize} templateId={d.templateId} />
+        </div>
+      );
+    })()}
+    </div>
   );
 }
