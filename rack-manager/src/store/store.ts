@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AppData, Device, Game, Component, SvgTemplate } from '../types';
 import { CURRENT_SCHEMA_VERSION } from '../types';
-import { type Layout, racked, isValidLayout, compactLayout, fitsAt, lastUsedU } from '../lib/rack-layout';
+import { type Layout, racked, isValidLayout, compactLayout, fitsAt } from '../lib/rack-layout';
 import { migrateData, templateKey } from './migrate';
 import { loadData, saveData, loadFromServer, seedData } from './persistence';
 
@@ -124,10 +124,19 @@ export const useStore = create<AppStore>((set, get) => {
       });
     },
 
+    // The rack grows and shrinks at the top, so every device keeps its printed U number (U1 is the
+    // bottom). startU counts rows from the top, so it shifts by the change. A device that no longer
+    // fits goes to storage.
     setTotalU: (totalU) => {
       set((state) => {
-        if (totalU < Math.max(1, lastUsedU(racked(state.devices)))) return state;
-        const next = { ...state, rack: { totalU } };
+        if (totalU < 1) return state;
+        const shift = totalU - state.rack.totalU;
+        const devices = Object.fromEntries(Object.entries(state.devices).map(([id, d]) => {
+          if (d.startU == null) return [id, d];
+          const startU = d.startU + shift;
+          return [id, { ...d, startU: startU >= 1 ? startU : null }];
+        }));
+        const next = { ...state, rack: { totalU }, devices };
         saveData(next);
         return next;
       });

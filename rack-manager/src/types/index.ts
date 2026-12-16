@@ -22,7 +22,10 @@ export interface Device {
   productName: string;
   type: DeviceType;
   uSize: number;
-  /** First rack unit the device occupies (U1 is the top), or null while the device is in storage. */
+  /**
+   * First grid row the device occupies, counted from the top, or null while the device is in storage.
+   * The rack's printed U numbers count from the bottom: see labelU in lib/rack-layout.ts.
+   */
   startU: number | null;
   /** A built-in template id, a generated template id, or null for the generic drawing. */
   templateId: string | null;

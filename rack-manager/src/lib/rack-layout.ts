@@ -127,6 +127,15 @@ export function firstFit(layout: Layout, totalU: number, uSize: number): number 
   return null;
 }
 
+/** The free position for a new device of `uSize` nearest to `desiredU`, or null. Nothing else moves. */
+export function nearestFit(layout: Layout, totalU: number, uSize: number, desiredU: number): number | null {
+  let best: number | null = null;
+  for (let u = 1; u <= totalU - uSize + 1; u++) {
+    if (fitsAt(layout, totalU, u, uSize) && (best == null || Math.abs(u - desiredU) < Math.abs(best - desiredU))) best = u;
+  }
+  return best;
+}
+
 /** The last occupied U, or 0 for an empty rack. */
 export function lastUsedU(layout: Layout): number {
   return Math.max(0, ...layout.map((d) => d.startU + d.uSize - 1));
@@ -135,4 +144,12 @@ export function lastUsedU(layout: Layout): number {
 /** Pointer position to the start U the user is asking for (unclamped; nearestMove clamps). */
 export function pointerToU(clientY: number, grabOffsetY: number, gridTop: number, gridHeight: number, totalU: number): number {
   return Math.round((clientY - grabOffsetY - gridTop) / (gridHeight / totalU)) + 1;
+}
+
+/**
+ * The U number printed on the rack. `startU` counts rows from the top; the printed numbers count
+ * from the bottom, and a device is named by its lowest U.
+ */
+export function labelU(totalU: number, startU: number, uSize = 1): number {
+  return totalU - startU - uSize + 2;
 }

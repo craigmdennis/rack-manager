@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "rack": {
-    "totalU": 25
+    "totalU": 18
   },
   "devices": {
     "patch-panel-1": {
@@ -11,7 +11,7 @@
       "type": "utility",
       "uSize": 1,
       "system": null,
-      "startU": 1,
+      "startU": 4,
       "templateId": "patch-panel"
     },
     "udm-pro": {
@@ -21,7 +21,7 @@
       "type": "network",
       "uSize": 1,
       "system": null,
-      "startU": 2,
+      "startU": 5,
       "templateId": "ubiquiti-udm"
     },
     "patch-panel-2": {
@@ -31,7 +31,7 @@
       "type": "utility",
       "uSize": 1,
       "system": null,
-      "startU": 3,
+      "startU": 6,
       "templateId": "patch-panel"
     },
     "poe-switch": {
@@ -41,7 +41,7 @@
       "type": "network",
       "uSize": 1,
       "system": null,
-      "startU": 4,
+      "startU": 7,
       "templateId": "ubiquiti"
     },
     "shelf": {
@@ -51,7 +51,7 @@
       "type": "utility",
       "uSize": 1,
       "system": null,
-      "startU": 5,
+      "startU": 8,
       "templateId": "shelf"
     },
     "gaming-pc": {
@@ -64,7 +64,7 @@
         "user": "Craig",
         "status": "active"
       },
-      "startU": 6,
+      "startU": 9,
       "templateId": "silverstone-rm44"
     },
     "fan-unit": {
@@ -74,7 +74,7 @@
       "type": "cooling",
       "uSize": 2,
       "system": null,
-      "startU": 10,
+      "startU": 13,
       "templateId": "ac-infinity-cloudplate"
     },
     "unraid-server": {
@@ -87,7 +87,7 @@
         "user": "Craig",
         "status": "active"
       },
-      "startU": 12,
+      "startU": 15,
       "templateId": "silverstone-rm21"
     },
     "apc-battery": {
@@ -97,7 +97,7 @@
       "type": "power",
       "uSize": 2,
       "system": null,
-      "startU": 14,
+      "startU": 17,
       "templateId": "ups"
     }
   },

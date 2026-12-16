@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   type Layout, moveTo, validMoves, nearestMove, stepMove, normalizeLayout, compactLayout,
-  fitsAt, firstFit, lastUsedU, isValidLayout, pointerToU,
-} from './rack-layout';
+  fitsAt, firstFit, lastUsedU, isValidLayout, pointerToU, labelU, nearestFit } from './rack-layout';
 
 /** Every valid layout of a rack of `totalU` with devices of 1U to 3U. */
 function allLayouts(totalU: number): Layout[] {
@@ -233,4 +232,19 @@ describe('pointerToU', () => {
     expect(pointerToU(250, 30, 100, 400, 10)).toBe(4); // grabbed 30px below the device's top
     expect(pointerToU(0, 0, 100, 400, 10)).toBeLessThan(1); // nearestMove clamps
   });
+});
+
+it('labelU numbers the rack from the bottom and names a device by its lowest U', () => {
+  expect(labelU(18, 18)).toBe(1);
+  expect(labelU(18, 1)).toBe(18);
+  expect(labelU(18, 17, 2)).toBe(1);
+  expect(labelU(18, 5, 4)).toBe(11);
+});
+
+it('nearestFit finds the free position nearest to the pointer and moves nothing', () => {
+  const layout = [{ id: 'a', startU: 3, uSize: 2 }]; // rows 3-4 of 6
+  expect(nearestFit(layout, 6, 1, 3)).toBe(2);
+  expect(nearestFit(layout, 6, 2, 4)).toBe(5);
+  expect(nearestFit(layout, 6, 2, -9)).toBe(1);
+  expect(nearestFit(layout, 6, 3, 1)).toBeNull();
 });

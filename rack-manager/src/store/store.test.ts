@@ -162,16 +162,16 @@ describe('rack device actions', () => {
     expect(state.games.g1.systemIds).toEqual(['a']);
 
     // Its old position is free for others, and a stored device takes no rack space.
-    useStore.getState().setLayout([{ id: 'b', startU: 1, uSize: 2 }]);
+    useStore.getState().setLayout([{ id: 'b', startU: 9, uSize: 2 }]); // the bottom two rows of 10
     useStore.getState().setTotalU(2);
     expect(useStore.getState().rack.totalU).toBe(2);
 
     useStore.getState().updateDevice('a', { startU: 1 }); // occupied by b now
     expect(useStore.getState().devices.a.startU).toBeNull();
     useStore.getState().setTotalU(4);
-    useStore.getState().updateDevice('a', { startU: 3 });
+    useStore.getState().updateDevice('a', { startU: 1 });
     state = useStore.getState();
-    expect(startUs()).toEqual({ a: 3, b: 1 });
+    expect(startUs()).toEqual({ a: 1, b: 3 });
   });
 
   it('a stored device can be resized, added and compacted around', () => {
@@ -183,12 +183,16 @@ describe('rack device actions', () => {
     expect(useStore.getState().devices.s.uSize).toBe(40);
   });
 
-  it('setTotalU refuses a rack shorter than its lowest occupied U', () => {
-    useStore.setState({ devices: { a: device('a', 1, { startU: 6 }) } });
+  it('setTotalU resizes at the top: devices keep their printed U, and one that no longer fits is stored', () => {
+    // In a 10U rack: a on row 6 is printed U5, c on rows 1-2 is printed U9-U10.
+    useStore.setState({ devices: { a: device('a', 1, { startU: 6 }), c: device('c', 2, { startU: 1 }) } });
     useStore.getState().setTotalU(5);
-    expect(useStore.getState().rack.totalU).toBe(10);
-    useStore.getState().setTotalU(6);
-    expect(useStore.getState().rack.totalU).toBe(6);
+    expect(useStore.getState().rack.totalU).toBe(5);
+    expect(startUs()).toEqual({ a: 1, c: null }); // a is still U5; U9-U10 no longer exist
+    useStore.getState().setTotalU(8);
+    expect(startUs()).toEqual({ a: 4, c: null }); // a is still U5
+    useStore.getState().setTotalU(0);
+    expect(useStore.getState().rack.totalU).toBe(8);
   });
 });
 
