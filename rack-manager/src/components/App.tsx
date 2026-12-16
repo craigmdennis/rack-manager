@@ -38,6 +38,14 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  // The data file can change outside this tab: another tab, or an edit to the file itself. Read it
+  // again when the window regains focus, so this tab's next save does not write an old copy over it.
+  useEffect(() => {
+    const sync = () => void useStore.getState().syncFromServer();
+    window.addEventListener('focus', sync);
+    return () => window.removeEventListener('focus', sync);
+  }, []);
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {

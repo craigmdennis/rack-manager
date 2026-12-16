@@ -297,3 +297,9 @@
 - **Problem:** Going from the Devices view back to the rack view, the rack took its new size and place at once while the devices and rails still animated, so the motion juddered. The view change renders the rack twice, one frame apart. The second render ran while the size animation was one frame old and recorded the rack's animated position as its resting position. The next view change then animated from that wrong position, which was almost the target, so no animation was visible.
 - **Fix:** The measurement removes the running animation's own transform, so a render during an animation records the resting position. The rack also no longer shifts or narrows for the labels.
 - **Key files:** `src/components/Rack/RackView.tsx`
+
+### An open tab wrote its old copy over changes made to the data file
+
+- **Problem:** The app read `/api/data` once, at load. A tab left open kept its own copy of the whole document and POSTed that copy on its next edit. A part removed from `data/rack-data.json` outside the tab (by another tab or by editing the file) came back as soon as the open tab saved anything.
+- **Fix:** `App.tsx` calls `syncFromServer()` each time the window regains focus, so the tab holds the server's copy before the user can edit.
+- **Key files:** `components/App.tsx` (focus effect), `store/store.ts` (`syncFromServer`)
