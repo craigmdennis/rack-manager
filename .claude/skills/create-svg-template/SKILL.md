@@ -18,7 +18,7 @@ digraph svg_template {
   study [label="2. Study reference image\nIdentify visual elements"];
   read [label="3. Read existing templates\nfor conventions"];
   create [label="4. Create template file\nin templates/ directory"];
-  register [label="5. Register in matcher\nand generator"];
+  register [label="5. Register in\ntemplates/index.ts"];
   verify [label="6. Verify in browser"];
 
   ask -> study;
@@ -48,9 +48,9 @@ Identify visual elements from the reference photo:
 
 Before writing, read these files for current patterns:
 - `rack-manager/src/components/SVG/templates/shared.tsx` -- shared components and port constants
-- `rack-manager/src/components/Rack/rack-constants.ts` -- SVG_W (400), U_H (44), contentHeight()
-- `rack-manager/src/components/SVG/matcher.ts` -- existing TemplateType union and patterns
-- `rack-manager/src/components/SVG/generator.tsx` -- switch statement and imports
+- `rack-manager/src/components/Rack/rack-constants.ts` -- SVG_W (400), U_H (40.5), contentHeight()
+- `rack-manager/src/components/SVG/templates/index.ts` -- the `BUILT_IN_TEMPLATES` table
+- `rack-manager/src/components/SVG/matcher.ts` -- product-name patterns that suggest a template
 - One or two existing templates similar to the target device
 
 ### Step 4: Create Template File
@@ -106,21 +106,17 @@ export function MyDeviceSVG({ width, height, name }: Props) {
 
 ### Step 5: Register the Template
 
-**5a. matcher.ts** -- Add to TemplateType union and patterns array:
+**5a. templates/index.ts** -- Import the component and add one line to `BUILT_IN_TEMPLATES`:
 ```typescript
-// Add to TemplateType union
-type TemplateType = '...' | 'my-device' | '...';
+import { MyDeviceSVG } from './my-device';
 
-// Add pattern (position by specificity -- specific models before generic brands)
-[/my-brand.*my-model/i, 'my-device'],
+'my-device': { label: 'My Device', Component: MyDeviceSVG },
 ```
+The key is the template id stored in `device.templateId`. The label appears in the device form's Front Panel picker. Every template receives `width`, `height`, `name` and `productName`.
 
-**5b. generator.tsx** -- Import and add switch case:
+**5b. matcher.ts** (optional) -- Add a pattern so the device form suggests the template from a product name. Position by specificity: specific models before generic brands.
 ```typescript
-import { MyDeviceSVG } from './templates/my-device';
-
-case 'my-device':
-  return <MyDeviceSVG width={width} height={height} name={name} />;
+[/my-brand.*my-model/i, 'my-device'],
 ```
 
 ### Step 6: Verify
@@ -135,8 +131,8 @@ Ask the user to check the device in the browser. Common issues:
 | Constant | Value | Source |
 |----------|-------|--------|
 | SVG width | 400 | rack-constants.ts SVG_W |
-| Height per U | 48 (44 content + 4 gap) | rack-constants.ts CELL_H |
-| Content height | uSize * 48 - 4 | contentHeight() |
+| Height per U | 40.5 (no gap) | rack-constants.ts U_H |
+| Content height | uSize * 40.5 | contentHeight() |
 | RJ45 port | 8 x 6 | shared.tsx PORT_W/PORT_H |
 | Port gap | 2 x 2 | shared.tsx PORT_GAP_X/PORT_GAP_Y |
 
@@ -150,3 +146,7 @@ Ask the user to check the device in the browser. Common issues:
 | Forgetting aria-label and title | Every template needs both for accessibility |
 | Adding productName prop unnecessarily | Only pass it if the template varies behavior by model |
 | Placing pattern too low in matcher priority | Specific models go before generic brand matches |
+
+## In-app generation
+
+The device form's "Generate with Claude" button produces a one-off SVG stored as data (`server/generate-svg.mjs`). Use this skill instead when the drawing should be a reviewed, reusable built-in template that scales to any U size.

@@ -2,36 +2,25 @@ import { useEffect, useState } from 'react';
 import { fetchAndCache } from './image-cache';
 
 export function useCachedImage(url: string | null | undefined): { src: string | null; loading: boolean; error: boolean } {
-  const [src, setSrc] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  // The result is tagged with the url it belongs to, so a changed url reads as "loading" without
+  // resetting state inside the effect.
+  const [result, setResult] = useState<{ url: string; src: string; error: boolean } | null>(null);
 
   useEffect(() => {
-    if (!url) {
-      setSrc(null);
-      setError(false);
-      setLoading(false);
-      return;
-    }
+    if (!url) return;
 
     let cancelled = false;
     let objectUrl: string | null = null;
-
-    setLoading(true);
-    setError(false);
 
     fetchAndCache(url)
       .then((blob) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
-        setSrc(objectUrl);
-        setLoading(false);
+        setResult({ url, src: objectUrl, error: false });
       })
       .catch(() => {
         if (cancelled) return;
-        setSrc(url);
-        setError(true);
-        setLoading(false);
+        setResult({ url, src: url, error: true });
       });
 
     return () => {
@@ -40,5 +29,6 @@ export function useCachedImage(url: string | null | undefined): { src: string | 
     };
   }, [url]);
 
-  return { src, loading, error };
+  const current = url && result?.url === url ? result : null;
+  return { src: current?.src ?? null, loading: !!url && !current, error: current?.error ?? false };
 }

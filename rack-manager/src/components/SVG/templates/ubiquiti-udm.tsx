@@ -1,4 +1,4 @@
-import { UnifiDisplay, PORT_W, PORT_H, RJ45Port } from './shared';
+import { UnifiDisplay, UNIFI_CHASSIS, UNIFI_DISPLAY_SIZE, UNIFI_DISPLAY_X, PORT_W, PORT_H, SFP_W, SFP_H, RJ45Port, SFPPort } from './shared';
 
 interface Props {
   width: number;
@@ -10,8 +10,8 @@ export function UbiquitiUdmSVG({ width, height, name }: Props) {
   const midY = height / 2;
 
   // Display
-  const displaySize = Math.min(height - 10, 34);
-  const displayX = 10;
+  const displaySize = UNIFI_DISPLAY_SIZE;
+  const displayX = UNIFI_DISPLAY_X;
   const displayY = midY - displaySize / 2;
 
   // HDD bay door (center)
@@ -23,32 +23,26 @@ export function UbiquitiUdmSVG({ width, height, name }: Props) {
   // RJ45 ports - 8 in 2x4 grid (canonical size)
   const portW = PORT_W;
   const portH = PORT_H;
-  const portGapX = 3;
-  const portGapY = 2;
+  const portGapX = 0;
+  const portGapY = 3; // room for the link LEDs under the top row
   const portsStartX = bayX + bayW + 20;
   const portsStartY = midY - portH - portGapY / 2;
 
   // SFP+ ports
   const sfpStartX = portsStartX + 4 * (portW + portGapX) + 8;
-  const sfpW = 12;
-  const sfpH = portH * 2 + portGapY;
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
 
       {/* Silver chassis */}
-      <rect x="0" y="0" width={width} height={height} rx="1" fill="#d4d4d4" />
+      <rect x="0" y="0" width={width} height={height} rx="1" fill={UNIFI_CHASSIS} />
       <line x1="0" y1="1" x2={width} y2="1" stroke="#b0b0b0" strokeWidth="0.5" />
       <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="#aaa" strokeWidth="0.5" />
 
       {/* Square LED display */}
       <UnifiDisplay x={displayX} y={displayY} size={displaySize} />
 
-      {/* "UDM Pro" label */}
-      <text x={displayX + displaySize / 2} y={displayY + displaySize + 9} fill="#888" fontSize="4.5" fontFamily="system-ui" fontWeight="500" textAnchor="middle">
-        UDM Pro
-      </text>
 
       {/* Horizontal divider line */}
       <line x1={displayX + displaySize + 12} y1={midY - 1} x2={bayX - 4} y2={midY - 1} stroke="#b0b0b0" strokeWidth="0.5" />
@@ -66,32 +60,17 @@ export function UbiquitiUdmSVG({ width, height, name }: Props) {
         const y = portsStartY + row * (portH + portGapY);
         return (
           <g key={i}>
-            <RJ45Port x={x} y={y} variant="light" />
+            <RJ45Port x={x} y={y} variant="light" notch={row === 0 ? 'up' : 'down'} />
             <circle cx={x + portW / 2} cy={y + portH + 2} r="0.8" fill="#5a5" />
           </g>
         );
       })}
 
       {/* SFP+ ports */}
-      {[0, 1].map((i) => (
-        <rect
-          key={`sfp${i}`}
-          x={sfpStartX + i * (sfpW + 4)}
-          y={midY - sfpH / 2}
-          width={sfpW}
-          height={sfpH}
-          rx="1"
-          fill="#222"
-          stroke="#333"
-          strokeWidth="0.5"
-        />
-      ))}
+      {[0, 1].map((i) => <SFPPort key={`sfp${i}`} x={sfpStartX + i * (SFP_W + 4)} y={midY - SFP_H / 2} variant="light" />)}
 
       {/* Reset button */}
       <circle cx={width - 16} cy={midY} r="2" fill="#ccc" stroke="#999" strokeWidth="0.5" />
-      <text x={width - 16} y={midY + 8} fill="#999" fontSize="3.5" fontFamily="system-ui" textAnchor="middle">
-        RESET
-      </text>
     </svg>
   );
 }

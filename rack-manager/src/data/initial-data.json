@@ -1,44 +1,7 @@
 {
+  "schemaVersion": 2,
   "rack": {
-    "totalU": 25,
-    "slots": [
-      {
-        "startU": 1,
-        "deviceId": "patch-panel-1"
-      },
-      {
-        "startU": 2,
-        "deviceId": "udm-pro"
-      },
-      {
-        "startU": 3,
-        "deviceId": "patch-panel-2"
-      },
-      {
-        "startU": 4,
-        "deviceId": "poe-switch"
-      },
-      {
-        "startU": 5,
-        "deviceId": "shelf"
-      },
-      {
-        "startU": 6,
-        "deviceId": "gaming-pc"
-      },
-      {
-        "startU": 10,
-        "deviceId": "fan-unit"
-      },
-      {
-        "startU": 12,
-        "deviceId": "unraid-server"
-      },
-      {
-        "startU": 14,
-        "deviceId": "apc-battery"
-      }
-    ]
+    "totalU": 25
   },
   "devices": {
     "patch-panel-1": {
@@ -47,7 +10,9 @@
       "productName": "Patch Panel",
       "type": "utility",
       "uSize": 1,
-      "system": null
+      "system": null,
+      "startU": 1,
+      "templateId": "patch-panel"
     },
     "udm-pro": {
       "id": "udm-pro",
@@ -55,7 +20,9 @@
       "productName": "Ubiquiti UDM Pro",
       "type": "network",
       "uSize": 1,
-      "system": null
+      "system": null,
+      "startU": 2,
+      "templateId": "ubiquiti-udm"
     },
     "patch-panel-2": {
       "id": "patch-panel-2",
@@ -63,7 +30,9 @@
       "productName": "Patch Panel",
       "type": "utility",
       "uSize": 1,
-      "system": null
+      "system": null,
+      "startU": 3,
+      "templateId": "patch-panel"
     },
     "poe-switch": {
       "id": "poe-switch",
@@ -71,7 +40,9 @@
       "productName": "Ubiquiti POE Pro 24 Switch",
       "type": "network",
       "uSize": 1,
-      "system": null
+      "system": null,
+      "startU": 4,
+      "templateId": "ubiquiti"
     },
     "shelf": {
       "id": "shelf",
@@ -79,7 +50,9 @@
       "productName": "Shelf",
       "type": "utility",
       "uSize": 1,
-      "system": null
+      "system": null,
+      "startU": 5,
+      "templateId": "shelf"
     },
     "gaming-pc": {
       "id": "gaming-pc",
@@ -89,20 +62,10 @@
       "uSize": 4,
       "system": {
         "user": "Craig",
-        "status": "active",
-        "components": {
-          "cpu": "Intel i5-10500",
-          "gpu": "ASUS TUF RTX 3070",
-          "motherboard": null,
-          "ram": null,
-          "psu": "Corsair RM850x (2024)",
-          "cooler": "Noctua NH-D15",
-          "storage": "NVMe 1TB"
-        },
-        "peripherals": [
-          "8BitDo Ultimate Wireless 2.4G"
-        ]
-      }
+        "status": "active"
+      },
+      "startU": 6,
+      "templateId": "silverstone-rm44"
     },
     "fan-unit": {
       "id": "fan-unit",
@@ -110,7 +73,9 @@
       "productName": "AC Infinity CLOUDPLATE T7-N",
       "type": "cooling",
       "uSize": 2,
-      "system": null
+      "system": null,
+      "startU": 10,
+      "templateId": "ac-infinity-cloudplate"
     },
     "unraid-server": {
       "id": "unraid-server",
@@ -120,18 +85,10 @@
       "uSize": 2,
       "system": {
         "user": "Craig",
-        "status": "active",
-        "components": {
-          "cpu": "Intel i7-11700K",
-          "gpu": null,
-          "motherboard": null,
-          "ram": "32GB DDR4",
-          "psu": null,
-          "cooler": null,
-          "storage": "40TB HDD"
-        },
-        "peripherals": []
-      }
+        "status": "active"
+      },
+      "startU": 12,
+      "templateId": "silverstone-rm21"
     },
     "apc-battery": {
       "id": "apc-battery",
@@ -139,10 +96,11 @@
       "productName": "APC Smart-UPS",
       "type": "power",
       "uSize": 2,
-      "system": null
+      "system": null,
+      "startU": 14,
+      "templateId": "ups"
     }
   },
-  "components": {},
   "games": {
     "cyberpunk-2077": {
       "id": "cyberpunk-2077",
@@ -150,17 +108,11 @@
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/library_600x900.jpg",
       "resolution": "1440p",
       "storageGb": 70,
-      "requirements": {
-        "minGpu": "GTX 1060",
-        "recGpu": "RTX 2060 Super",
-        "minCpu": "Intel i7-6700",
-        "recCpu": "Intel i7-12700",
-        "minRam": 12,
-        "recRam": 16
-      },
       "systemIds": [
         "gaming-pc"
-      ]
+      ],
+      "steamAppId": null,
+      "requirementsHtml": null
     },
     "warzone": {
       "id": "warzone",
@@ -168,17 +120,11 @@
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1962663/library_600x900.jpg",
       "resolution": "1440p",
       "storageGb": 125,
-      "requirements": {
-        "minGpu": "GTX 970",
-        "recGpu": "GTX 1060",
-        "minCpu": "Intel i5-2500K",
-        "recCpu": "Intel i7-4770",
-        "minRam": 8,
-        "recRam": 12
-      },
       "systemIds": [
         "gaming-pc"
-      ]
+      ],
+      "steamAppId": null,
+      "requirementsHtml": null
     },
     "hogwarts-legacy": {
       "id": "hogwarts-legacy",
@@ -186,15 +132,9 @@
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/990080/library_600x900.jpg",
       "resolution": "1440p",
       "storageGb": 85,
-      "requirements": {
-        "minGpu": "GTX 960",
-        "recGpu": "GTX 1080 Ti",
-        "minCpu": "Intel i5-6600",
-        "recCpu": "Intel i7-8700",
-        "minRam": 16,
-        "recRam": 32
-      },
-      "systemIds": []
+      "systemIds": [],
+      "steamAppId": null,
+      "requirementsHtml": null
     },
     "fable": {
       "id": "fable",
@@ -202,15 +142,9 @@
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/2769570/library_600x900.jpg",
       "resolution": "1440p",
       "storageGb": 75,
-      "requirements": {
-        "minGpu": "",
-        "recGpu": "",
-        "minCpu": "",
-        "recCpu": "",
-        "minRam": 0,
-        "recRam": 0
-      },
-      "systemIds": []
+      "systemIds": [],
+      "steamAppId": null,
+      "requirementsHtml": null
     },
     "indiana-jones": {
       "id": "indiana-jones",
@@ -218,17 +152,11 @@
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/2677660/library_600x900.jpg",
       "resolution": "1440p",
       "storageGb": 120,
-      "requirements": {
-        "minGpu": "RTX 2060 Super",
-        "recGpu": "RTX 3080 Ti",
-        "minCpu": "Intel i7-10700K",
-        "recCpu": "Intel i7-12700K",
-        "minRam": 16,
-        "recRam": 32
-      },
       "systemIds": [
         "gaming-pc"
-      ]
+      ],
+      "steamAppId": null,
+      "requirementsHtml": null
     },
     "mass-effect": {
       "id": "mass-effect",
@@ -236,17 +164,95 @@
       "coverArt": "https://cdn.cloudflare.steamstatic.com/steam/apps/1328670/library_600x900.jpg",
       "resolution": "1440p",
       "storageGb": 120,
-      "requirements": {
-        "minGpu": "GTX 760",
-        "recGpu": "GTX 1070",
-        "minCpu": "Intel i5-3570",
-        "recCpu": "Intel i7-7700",
-        "minRam": 8,
-        "recRam": 16
-      },
       "systemIds": [
         "gaming-pc"
-      ]
+      ],
+      "steamAppId": null,
+      "requirementsHtml": null
     }
-  }
+  },
+  "components": {
+    "comp-gaming-pc-cpu": {
+      "id": "comp-gaming-pc-cpu",
+      "name": "Intel i5-10500",
+      "type": "CPU",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "gaming-pc",
+      "imageUrl": null
+    },
+    "comp-gaming-pc-gpu": {
+      "id": "comp-gaming-pc-gpu",
+      "name": "ASUS TUF RTX 3070",
+      "type": "GPU",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "gaming-pc",
+      "imageUrl": null
+    },
+    "comp-gaming-pc-psu": {
+      "id": "comp-gaming-pc-psu",
+      "name": "Corsair RM850x (2024)",
+      "type": "PSU",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "gaming-pc",
+      "imageUrl": null
+    },
+    "comp-gaming-pc-cooler": {
+      "id": "comp-gaming-pc-cooler",
+      "name": "Noctua NH-D15",
+      "type": "Cooler",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "gaming-pc",
+      "imageUrl": null
+    },
+    "comp-gaming-pc-storage": {
+      "id": "comp-gaming-pc-storage",
+      "name": "NVMe 1TB",
+      "type": "Storage",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "gaming-pc",
+      "imageUrl": null
+    },
+    "comp-gaming-pc-peripheral-0": {
+      "id": "comp-gaming-pc-peripheral-0",
+      "name": "8BitDo Ultimate Wireless 2.4G",
+      "type": "Peripheral",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "gaming-pc",
+      "imageUrl": null
+    },
+    "comp-unraid-server-cpu": {
+      "id": "comp-unraid-server-cpu",
+      "name": "Intel i7-11700K",
+      "type": "CPU",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "unraid-server",
+      "imageUrl": null
+    },
+    "comp-unraid-server-ram": {
+      "id": "comp-unraid-server-ram",
+      "name": "32GB DDR4",
+      "type": "RAM",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "unraid-server",
+      "imageUrl": null
+    },
+    "comp-unraid-server-storage": {
+      "id": "comp-unraid-server-storage",
+      "name": "40TB HDD",
+      "type": "Storage",
+      "priceSek": null,
+      "owned": true,
+      "systemId": "unraid-server",
+      "imageUrl": null
+    }
+  },
+  "templates": {}
 }

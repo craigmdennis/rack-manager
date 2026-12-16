@@ -21,7 +21,6 @@ export function ComponentsView({
 
   const components = useStore((s) => s.components);
   const devices = useStore((s) => s.devices);
-  const rack = useStore((s) => s.rack);
   const selectComponent = useStore((s) => s.selectComponent);
   const startCreatingComponent = useStore((s) => s.startCreatingComponent);
   const duplicateComponent = useStore((s) => s.duplicateComponent);
@@ -39,9 +38,9 @@ export function ComponentsView({
     );
   }, [allComponents, search]);
 
-  const systemDevices = rack.slots
-    .map((slot) => devices[slot.deviceId])
-    .filter((d) => d && d.type === 'system');
+  const systemDevices = Object.values(devices)
+    .filter((d) => d.type === 'system')
+    .sort((a, b) => (a.startU ?? Infinity) - (b.startU ?? Infinity)); // stored systems last
 
   const columns: LaneColumn[] = systemDevices.map((d) => ({
     id: d.id,

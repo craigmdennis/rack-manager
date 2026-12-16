@@ -23,7 +23,7 @@ export function PatchPanelSVG({ width, height, name }: Props) {
   const numberY = portY + PORT_H + 5;
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
 
       {/* Dark chassis */}

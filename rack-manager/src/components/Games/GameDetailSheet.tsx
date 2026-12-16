@@ -195,8 +195,8 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                 <div className="p-5">
                   {/* Cover art (view mode only) */}
                   {!creatingGame && game?.coverArt && !editing && (
-                    <div className="mb-4 rounded-lg overflow-hidden">
-                      <img src={game.coverArt} alt={game.name} className="w-full aspect-[2/1] object-cover" />
+                    <div className="mb-4 rounded-lg overflow-hidden bg-bg-secondary">
+                      <img src={game.coverArt} alt={game.name} className="w-full aspect-[2/3] object-cover" />
                     </div>
                   )}
 
@@ -238,21 +238,13 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                         <div>
                           <div className="text-[10px] uppercase tracking-widest text-text-muted mt-1 mb-1">Requirements (from Steam)</div>
                           {/* Steam HTML is sanitized with DOMPurify before rendering to prevent XSS */}
-                          <div className="text-[11px] text-text-secondary bg-bg-secondary rounded-lg p-2 max-h-40 overflow-y-auto steam-requirements"
+                          <div className="text-[11px] text-text-secondary bg-bg-secondary rounded-lg p-2 steam-requirements"
                             dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(
                               (requirementsHtml.recommended || requirementsHtml.minimum) ?? ''
                             ) }}
                           />
                         </div>
                       )}
-                      <div className="flex gap-2 justify-end pt-2">
-                        {creatingGame ? (
-                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
-                        ) : (
-                          <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
-                        )}
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingGame ? 'Add' : 'Save'}</button>
-                      </div>
                     </div>
                   ) : game ? (
                     /* View mode */
@@ -306,7 +298,7 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                             {assignedSystems.map((device) => (
                               <div key={device.id} className="bg-bg-secondary rounded-lg overflow-hidden">
                                 <div className="w-full [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
-                                  <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} />
+                                  <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} />
                                 </div>
                                 <div className="px-3 py-2 flex items-center justify-between">
                                   <span className="text-xs font-medium text-text-primary">{device.name}</span>
@@ -324,12 +316,6 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                         </div>
                       )}
 
-                      {/* Actions */}
-                      <div className="flex gap-2 pt-2">
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
-                        <div className="flex-1" />
-                        <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(true)}>Edit</button>
-                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -338,6 +324,29 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                 <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
               </ScrollArea.Scrollbar>
             </ScrollArea.Root>
+
+            {/* Actions stay visible while the content above scrolls */}
+            {(editing || game) && (
+              <div className="flex gap-2 px-5 py-3 shrink-0 border-t border-border-secondary bg-bg-card">
+                {editing ? (
+                  <>
+                    <div className="flex-1" />
+                    {creatingGame ? (
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={handleClose}>Cancel</button>
+                    ) : (
+                      <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(false)}>Cancel</button>
+                    )}
+                    <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent border-none text-white hover:opacity-90 transition-opacity" onClick={handleSave}>{creatingGame ? 'Add' : 'Save'}</button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-status-red-text text-status-red-text hover:bg-status-red-bg transition-colors" onClick={handleDelete}>Delete</button>
+                    <div className="flex-1" />
+                    <button type="button" className="px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors" onClick={() => setEditing(true)}>Edit</button>
+                  </>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

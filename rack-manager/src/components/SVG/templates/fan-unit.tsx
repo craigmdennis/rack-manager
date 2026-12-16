@@ -10,7 +10,7 @@ export function FanUnitSVG({ width, height, name }: Props) {
   const spacing = width / (fanCount + 1);
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
       <rect x="0" y="0" width={width} height={height} fill="#e0e0e0" />
       {Array.from({ length: fanCount }, (_, i) => {

@@ -1,38 +1,55 @@
-/** Shared UniFi square LED display */
+/**
+ * UniFi touchscreen, simplified: a black square with a blue ring, the same on every UniFi device.
+ * About 22 mm across, 5.5 mm from the left edge of the face, centred vertically (measured from a
+ * product photo of the UDM Pro; units are about 1.1 mm). No text and no status dots.
+ * The generation prompt in server/generate-svg.mjs carries the same markup; keep the two equal.
+ */
+/** Panel colour of every Ubiquiti device; the generation prompt carries the same value. */
+export const UNIFI_CHASSIS = '#d4d4d4';
+export const UNIFI_DISPLAY_SIZE = 20;
+export const UNIFI_DISPLAY_X = 5;
+
 export function UnifiDisplay({ x, y, size }: { x: number; y: number; size: number }) {
-  const cx = x + size / 2;
-  const cy = y + size / 2;
   return (
-    <g>
-      <rect x={x} y={y} width={size} height={size} rx="3" fill="#1a2744" stroke="#2a3a5a" strokeWidth="0.7" />
-      <rect x={x + 2} y={y + 2} width={size - 4} height={size - 4} rx="2" fill="#1e2d4d" />
-      <circle cx={cx} cy={cy + 2} r={size * 0.18} fill="none" stroke="#4488ff" strokeWidth="1" opacity="0.8" />
-      <circle cx={cx} cy={cy + 2} r="1.5" fill="#4488ff" opacity="0.9" />
-      <rect x={x + 5} y={y + 5} width="4" height="3" rx="0.5" fill="#4488ff" opacity="0.5" />
-      <rect x={x + 5} y={y + 10} width="4" height="3" rx="0.5" fill="#4488ff" opacity="0.4" />
-      <circle cx={x + size - 7} cy={y + 7} r="1.5" fill="#4488ff" opacity="0.4" />
+    <g transform={`translate(${x},${y})`}>
+      <rect width={size} height={size} rx={size * 0.08} fill="#16171c" />
+      <circle cx={size / 2} cy={size / 2} r={size * 0.2} fill="none" stroke="#5b9bff" strokeWidth={size * 0.035} />
+      <circle cx={size / 2} cy={size / 2} r={size * 0.1} fill="#3a3f4d" />
     </g>
   );
 }
 
-/** Standardized RJ45 port dimensions */
-export const PORT_W = 8;
-export const PORT_H = 6;
-export const PORT_GAP_X = 2;
-export const PORT_GAP_Y = 2;
+/**
+ * Fixed connector sizes, in drawing units of about 1.1 mm. RJ45: 13.97 mm pitch. SFP: 16.25 mm pitch.
+ * The generation prompt in server/generate-svg.mjs carries the same markup; keep the two equal.
+ * Adjacent ports touch, so the gaps are 0; a template may add its own gap between rows for LEDs.
+ */
+export const PORT_W = 12.7;
+export const PORT_H = 10.5;
+export const PORT_GAP_X = 0;
+export const PORT_GAP_Y = 0;
+export const SFP_W = 14.8;
+export const SFP_H = 10.2;
 
-/** Canonical RJ45 jack with housing, opening, and tab notch */
-export function RJ45Port({ x, y, variant = 'dark' }: { x: number; y: number; variant?: 'dark' | 'light' }) {
-  const housing = variant === 'dark'
-    ? { fill: '#1e1e1e', stroke: '#555' }
-    : { fill: '#222', stroke: '#444' };
-  const opening = variant === 'dark' ? '#111' : '#1a1a1a';
-  const tab = variant === 'dark' ? '#333' : '#2a2a2a';
+const PORT_OPENING = '#16171a';
+const frameFill = (variant: 'dark' | 'light') => (variant === 'dark' ? '#3a3a3d' : '#b8bbc0');
+
+/** RJ45 jack: frame, opening and latch notch. `variant` is the frame colour, for dark or light chassis. */
+export function RJ45Port({ x, y, variant = 'dark', notch = 'up' }: { x: number; y: number; variant?: 'dark' | 'light'; notch?: 'up' | 'down' }) {
   return (
-    <g>
-      <rect x={x} y={y} width={PORT_W} height={PORT_H} rx={0.5} fill={housing.fill} stroke={housing.stroke} strokeWidth={0.6} />
-      <rect x={x + 1.5} y={y + 0.8} width={PORT_W - 3} height={PORT_H - 2} rx={0.3} fill={opening} />
-      <rect x={x + 2.5} y={y + PORT_H - 2} width={3} height={1} rx={0.2} fill={tab} />
+    <g transform={`translate(${x},${y})`}>
+      <rect width={PORT_W} height={PORT_H} fill={frameFill(variant)} />
+      <path d={notch === 'up' ? 'M1 2.2h2.5v-1.4h5.7v1.4h2.5v7.6H1z' : 'M1 0.7h10.7v7.6h-2.5v1.4h-5.7v-1.4H1z'} fill={PORT_OPENING} />
+    </g>
+  );
+}
+
+/** SFP / SFP+ cage. */
+export function SFPPort({ x, y, variant = 'dark' }: { x: number; y: number; variant?: 'dark' | 'light' }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <rect width={SFP_W} height={SFP_H} fill={frameFill(variant)} />
+      <rect x={1} y={1} width={SFP_W - 2} height={SFP_H - 2} fill={PORT_OPENING} />
     </g>
   );
 }

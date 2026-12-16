@@ -8,7 +8,7 @@ export function ShelfSVG({ width, height, name }: Props) {
   const shelfThickness = 4;
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
       <text x={width / 2} y={(height - shelfThickness) / 2 + 3} fill="#888" fontSize="8" fontFamily="system-ui" textAnchor="middle">
         {name.toUpperCase()}

@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
 
 # User rack data (persisted at runtime, bootstraps from src/data/initial-data.json)
 data/rack-data.json

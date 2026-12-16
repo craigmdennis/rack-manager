@@ -11,6 +11,9 @@ export function SettingsView() {
   const toggleTheme = useStore((s) => s.toggleTheme);
   const exportData = useStore((s) => s.exportData);
   const importData = useStore((s) => s.importData);
+  const syncSteamLibrary = useStore((s) => s.syncSteamLibrary);
+  const [steamId, setSteamId] = useState(() => localStorage.getItem('rack-manager-steam-id') ?? '');
+  const [syncing, setSyncing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
@@ -45,6 +48,20 @@ export function SettingsView() {
       setStatus({ type: 'success', message: `Imported ${file.name}.` });
     } catch {
       setStatus({ type: 'error', message: 'File is not valid JSON.' });
+    }
+  }
+
+  async function handleSteamSync() {
+    setSyncing(true);
+    setStatus(null);
+    try {
+      localStorage.setItem('rack-manager-steam-id', steamId.trim());
+      const { added, owned } = await syncSteamLibrary(steamId.trim());
+      setStatus({ type: 'success', message: `Steam library synced: ${added} new of ${owned} owned games.` });
+    } catch (e) {
+      setStatus({ type: 'error', message: e instanceof Error ? e.message : 'Steam sync failed.' });
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -98,6 +115,25 @@ export function SettingsView() {
                     onChange={handleFileSelected}
                     className="hidden"
                   />
+                </>
+              }
+            />
+            <Row
+              title="Steam library"
+              description="Add every game your Steam account owns. Existing games are kept. Needs your 17-digit Steam ID and a public game list."
+              action={
+                <>
+                  <input
+                    value={steamId}
+                    onChange={(e) => setSteamId(e.target.value)}
+                    placeholder="7656119..."
+                    inputMode="numeric"
+                    aria-label="Steam ID"
+                    className="w-40 px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent"
+                  />
+                  <button onClick={handleSteamSync} disabled={syncing || !steamId.trim()} className={`${primaryBtn} disabled:opacity-50`}>
+                    {syncing ? 'Syncing...' : 'Sync'}
+                  </button>
                 </>
               }
             />

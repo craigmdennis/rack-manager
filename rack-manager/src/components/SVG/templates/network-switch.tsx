@@ -15,7 +15,7 @@ export function NetworkSwitchSVG({ width, height, name }: Props) {
   const gridY = (height - gridH) / 2;
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
       <rect x="0" y="0" width={width} height={height} fill="#2a3a5a" />
       <circle cx="16" cy={height / 2} r="3" fill="#4af" />
@@ -33,6 +33,7 @@ export function NetworkSwitchSVG({ width, height, name }: Props) {
               x={col * (PORT_W + PORT_GAP_X)}
               y={row * (PORT_H + PORT_GAP_Y)}
               variant="light"
+              notch={row === 0 ? 'up' : 'down'}
             />
           );
         })}

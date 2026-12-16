@@ -35,7 +35,7 @@ export function AcInfinityCloudplateSVG({ width, height, name }: Props) {
   const fanPositions = [0.3, 0.7];
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
 
       {/* Brushed dark chassis */}

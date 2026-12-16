@@ -1,43 +1,20 @@
 /**
- * Rack layout constants — single source of truth.
- *
- * Everything is in SVG coordinate units so proportions hold at any viewport width.
- *
- *   CELL_H  = U_H + U_GAP
- *   ┌─────────────────────┐
- *   │  device content (U_H)│  ← SVG viewBox height per U
- *   ├─────────────────────┤
- *   │  gap (U_GAP)         │  ← proportional spacing
- *   └─────────────────────┘
- *
- * Rail viewBox height  = totalU × CELL_H
- * Device SVG viewBox   = SVG_W × (uSize × U_H)     ← set by templates, unchanged
- * Device wrapper gap    = gapPct(uSize) padding-bottom
- *
- * The gap is a CSS padding-bottom expressed as a percentage of the element's
- * width.  Because %-padding is always relative to width, it scales with the
- * container and stays proportional to the SVG coordinate system.
- *
- * Multi-U devices get uSize × the base gap so that every U in the device
- * maps to one CELL_H in the rail — keeping alignment perfect.
+ * Rack drawing constants, in SVG coordinate units so proportions hold at any viewport width.
+ * One unit is about 1.1 mm. They follow the 19-inch standard: 482.6 mm across the rails, about
+ * 440 mm of device face between the mounting ears, and 44.45 mm per U. So the rack is
+ * 2 * RAIL_W + SVG_W = 440 units wide, and a device face of n U is SVG_W by contentHeight(n):
+ * the shape of the real front panel without its ears.
+ * server/generate-svg.mjs repeats SVG_W and contentHeight; keep them equal.
  */
 
-export const RAIL_W = 28;        // rail width (SVG units)
-export const SVG_W = 400;       // device SVG coordinate width
-export const U_H = 44;          // device content height per U (SVG units)
-export const U_GAP = 4;         // gap per U (SVG units)  — 1% of width
-export const CELL_H = U_H + U_GAP;
+export const RAIL_W = 20;       // one rail, covering a device's mounting ear
+export const SVG_W = 400;       // device face width
+export const U_H = 40.5;        // height of one U
 
-/** Device content height including internal gaps between U positions */
+/** Height of an n-U device drawing. */
 export function contentHeight(uSize: number): number {
-  return uSize * CELL_H - U_GAP;
+  return uSize * U_H;
 }
 
-/** Uniform spacing (px) used for gap between items and inset padding around the device column */
-export const RACK_SPACING_PX = 4;
-
-/** Trailing gap as CSS padding-bottom percentage (always 1 × U_GAP, between devices) */
-export const TRAILING_GAP_PCT = `${(U_GAP / SVG_W) * 100}%`;
-
-/** Equal inset padding for the device column (top, bottom, left, right) */
-export const RACK_INSET_PCT = TRAILING_GAP_PCT;
+/** Padding around each device inside its rack cell: a hairline between devices, 4px beside the rails. */
+export const RACK_CELL_PADDING = '0.5px 4px';

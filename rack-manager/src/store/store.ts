@@ -1,226 +1,21 @@
 import { create } from 'zustand';
-import type { AppData, Device, Game, Component, SystemStatus } from '../types';
+import type { AppData, Device, Game, Component, SvgTemplate } from '../types';
 import { CURRENT_SCHEMA_VERSION } from '../types';
-import { computePreview } from '../lib/rack-preview';
-import initialData from '../data/initial-data.json';
+import { type Layout, racked, isValidLayout, compactLayout, fitsAt, lastUsedU } from '../lib/rack-layout';
+import { migrateData } from './migrate';
+import { loadData, saveData, loadFromServer, seedData } from './persistence';
 
-const STORAGE_KEY = 'rack-manager-data';
+export { migrateData };
 
-const COMPONENT_TYPE_LABELS: Record<string, string> = {
-  cpu: 'CPU', gpu: 'GPU', motherboard: 'Motherboard',
-  ram: 'RAM', psu: 'PSU', cooler: 'Cooler', storage: 'Storage',
-};
-
-export function migrateData(data: AppData): AppData {
-  if (data.schemaVersion === CURRENT_SCHEMA_VERSION) return data;
-  if (data.components && typeof data.components === 'object') {
-    let needsMigration = false;
-    for (const device of Object.values(data.devices)) {
-      const sys = device.system as Record<string, unknown> | null;
-      if (sys && sys.components && typeof sys.components === 'object' && !Array.isArray(sys.components)) {
-        const comps = sys.components as Record<string, unknown>;
-        const firstValue = Object.values(comps)[0];
-        if (firstValue === null || typeof firstValue === 'string') {
-          needsMigration = true;
-          break;
-        }
-      }
-    }
-    if (!needsMigration) {
-      // Second migration pass: convert any remaining systemIds arrays to systemId
-      const components = { ...(data.components || {}) };
-      let hasSystemIdsToConvert = false;
-      for (const comp of Object.values(components)) {
-        const c = comp as unknown as Record<string, unknown>;
-        if (Array.isArray(c.systemIds)) {
-          hasSystemIdsToConvert = true;
-          break;
-        }
-      }
-      // Third migration pass: normalise games with legacy `requirements` or
-      // missing canonical steamAppId / requirementsHtml keys.
-      let gamesNeedMigration = false;
-      for (const g of Object.values(data.games || {})) {
-        const o = g as unknown as Record<string, unknown>;
-        if ('requirements' in o || !('steamAppId' in o) || !('requirementsHtml' in o)) {
-          gamesNeedMigration = true;
-          break;
-        }
-      }
-      if (!hasSystemIdsToConvert && !gamesNeedMigration) {
-        return { ...data, schemaVersion: CURRENT_SCHEMA_VERSION };
-      }
-    }
-  }
-
-  const components: Record<string, Component> = { ...(data.components || {}) };
-  const devices: Record<string, Device> = {};
-
-  for (const [deviceId, device] of Object.entries(data.devices)) {
-    const sys = device.system as Record<string, unknown> | null;
-    if (sys && sys.components && typeof sys.components === 'object' && !Array.isArray(sys.components)) {
-      const oldComponents = sys.components as Record<string, string | null>;
-      for (const [key, value] of Object.entries(oldComponents)) {
-        if (value) {
-          const compId = `comp-${deviceId}-${key}`;
-          components[compId] = {
-            id: compId,
-            name: value,
-            type: COMPONENT_TYPE_LABELS[key] || key,
-            priceSek: null,
-            owned: (sys.status as string) === 'active',
-            systemId: deviceId,
-            imageUrl: null,
-          };
-        }
-      }
-      // Migrate peripherals to components
-      const peripherals = (sys.peripherals as string[]) || [];
-      for (let i = 0; i < peripherals.length; i++) {
-        const pId = `comp-${deviceId}-peripheral-${i}`;
-        components[pId] = {
-          id: pId,
-          name: peripherals[i],
-          type: 'Peripheral',
-          priceSek: null,
-          owned: (sys.status as string) === 'active',
-          systemId: deviceId,
-          imageUrl: null,
-        };
-      }
-      devices[deviceId] = {
-        ...device,
-        system: {
-          user: (sys.user as string) || '',
-          status: (sys.status as SystemStatus) || 'planning',
-        },
-      };
-    } else {
-      // Migrate peripherals from devices that didn't need component migration
-      const sys2 = device.system as Record<string, unknown> | null;
-      if (sys2 && Array.isArray(sys2.peripherals) && (sys2.peripherals as string[]).length > 0) {
-        const peripherals = sys2.peripherals as string[];
-        for (let i = 0; i < peripherals.length; i++) {
-          const pId = `comp-${deviceId}-peripheral-${i}`;
-          if (!components[pId]) {
-            components[pId] = {
-              id: pId,
-              name: peripherals[i],
-              type: 'Peripheral',
-              priceSek: null,
-              owned: (sys2.status as string) === 'active',
-              systemId: deviceId,
-              imageUrl: null,
-            };
-          }
-        }
-        devices[deviceId] = {
-          ...device,
-          system: {
-            user: (sys2.user as string) || '',
-            status: (sys2.status as SystemStatus) || 'planning',
-          },
-        };
-      } else {
-        devices[deviceId] = device;
-      }
-    }
-  }
-
-  // Second migration pass: convert any remaining systemIds arrays to systemId
-  const migratedComponents: Record<string, Component> = {};
-  for (const [id, comp] of Object.entries(components)) {
-    const c = comp as unknown as Record<string, unknown>;
-    if (Array.isArray(c.systemIds)) {
-      migratedComponents[id] = {
-        ...comp,
-        systemId: c.systemIds.length > 0 ? (c.systemIds[0] as string) : null,
-      };
-    } else {
-      migratedComponents[id] = comp;
-    }
-  }
-
-  // Migrate games: convert old structured requirements to new requirementsHtml format
-  const migratedGames: Record<string, Game> = {};
-  for (const [id, game] of Object.entries(data.games)) {
-    const g = game as unknown as Record<string, unknown>;
-    if ('requirements' in g && !('requirementsHtml' in g)) {
-      const { requirements: _, ...rest } = g;
-      migratedGames[id] = {
-        ...rest,
-        steamAppId: (g.steamAppId as number) ?? null,
-        requirementsHtml: null,
-      } as Game;
-    } else {
-      migratedGames[id] = {
-        ...game,
-        steamAppId: game.steamAppId ?? null,
-        requirementsHtml: game.requirementsHtml ?? null,
-      };
-    }
-  }
-
-  return {
-    schemaVersion: CURRENT_SCHEMA_VERSION,
-    rack: data.rack,
-    devices,
-    games: migratedGames,
-    components: migratedComponents,
-  };
-}
-
-function loadData(): AppData {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      const data = migrateData(JSON.parse(stored) as AppData);
-      // Cache migrated data locally so migrations don't re-run on every reload.
-      // We deliberately do NOT POST to the server here — that would race with
-      // the server-fetch on startup and could overwrite authoritative data
-      // with stale or seed values when localStorage is empty for this origin.
-      saveLocal(data);
-      return data;
-    } catch {
-      // Fall through to initial data
-    }
-  }
-  // First boot for this origin: use the in-memory seed but do NOT persist it
-  // anywhere. The async server fetch will replace this if real data exists.
-  return migrateData(initialData as unknown as AppData);
-}
-
-function saveLocal(data: AppData) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-function saveData(data: AppData, opts: { force?: boolean } = {}) {
-  saveLocal(data);
-  // Fire-and-forget save to server for cross-device sync
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (opts.force) headers['X-Force-Overwrite'] = 'true';
-  fetch('/api/data', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(data),
-  }).catch(() => {
-    // Server not available — localStorage still works as fallback
-  });
-}
-
-// Load from server, falling back to localStorage/initial data
-async function loadFromServer(): Promise<AppData | null> {
-  try {
-    const res = await fetch('/api/data');
-    if (res.ok) {
-      const data = migrateData(await res.json() as AppData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      return data;
-    }
-  } catch {
-    // Server not available
-  }
-  return null;
+/** Drops the generated template `id` once no device uses it. */
+function withoutUnused(
+  templates: Record<string, SvgTemplate>,
+  devices: Record<string, Device>,
+  id: string | null | undefined,
+): Record<string, SvgTemplate> {
+  if (!id || !templates[id] || Object.values(devices).some((d) => d.templateId === id)) return templates;
+  const { [id]: _unused, ...rest } = templates;
+  return rest;
 }
 
 interface AppStore extends AppData {
@@ -245,11 +40,12 @@ interface AppStore extends AppData {
 
   // Rack
   setTotalU: (totalU: number) => void;
-  addDevice: (device: Device, startU: number) => void;
+  addDevice: (device: Device) => void;
   removeDevice: (id: string) => void;
   updateDevice: (id: string, updates: Partial<Device>) => void;
   compactRack: () => void;
-  moveDevice: (deviceId: string, targetStartU: number, pushDirection: 'up' | 'down') => boolean;
+  setLayout: (layout: Layout) => void;
+  saveTemplate: (template: SvgTemplate) => void;
   // Creating
   startCreatingDevice: (atU?: number) => void;
   startCreatingGame: () => void;
@@ -277,6 +73,8 @@ interface AppStore extends AppData {
   resetData: () => void;
   syncFromServer: () => Promise<void>;
   backfillSteamRequirements: () => Promise<void>;
+  /** Adds every game the Steam account owns that is not here yet. Never removes a game. Throws with the server's message. */
+  syncSteamLibrary: (steamId: string) => Promise<{ added: number; owned: number }>;
 }
 
 export const useStore = create<AppStore>((set, get) => {
@@ -328,56 +126,40 @@ export const useStore = create<AppStore>((set, get) => {
 
     setTotalU: (totalU) => {
       set((state) => {
-        const next = { ...state, rack: { ...state.rack, totalU } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        if (totalU < Math.max(1, lastUsedU(racked(state.devices)))) return state;
+        const next = { ...state, rack: { totalU } };
+        saveData(next);
         return next;
       });
     },
 
-    addDevice: (device, startU) => {
+    addDevice: (device) => {
       set((state) => {
-        const devices = { ...state.devices, [device.id]: device };
-        const slots = [...state.rack.slots, { startU, deviceId: device.id }].sort(
-          (a, b) => a.startU - b.startU
-        );
-        const next = { ...state, devices, rack: { ...state.rack, slots } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        if (device.startU != null && !fitsAt(racked(state.devices), state.rack.totalU, device.startU, device.uSize)) return state;
+        const next = { ...state, devices: { ...state.devices, [device.id]: device } };
+        saveData(next);
         return next;
       });
     },
 
-    compactRack: () => {
-      set((state) => {
-        const sorted = [...state.rack.slots].sort((a, b) => a.startU - b.startU);
-        let nextU = 1;
-        const slots = sorted.map((slot) => {
-          const dev = state.devices[slot.deviceId];
-          const startU = nextU;
-          nextU += dev ? dev.uSize : 1;
-          return { ...slot, startU };
-        });
-        const next = { ...state, rack: { ...state.rack, slots } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
-        return next;
-      });
-    },
+    compactRack: () => get().setLayout(compactLayout(racked(get().devices))),
 
-    moveDevice: (deviceId, targetStartU, pushDirection) => {
-      const { rack, devices } = get();
-      const newSlots = computePreview(rack.slots, devices, rack.totalU, deviceId, targetStartU, pushDirection);
-      if (!newSlots) return false;
+    setLayout: (layout) => {
       set((state) => {
-        const next = { ...state, rack: { ...state.rack, slots: newSlots } };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        const devices = { ...state.devices };
+        for (const { id, startU } of layout) {
+          if (devices[id] && devices[id].startU !== startU) devices[id] = { ...devices[id], startU };
+        }
+        if (!isValidLayout(racked(devices), state.rack.totalU)) return state;
+        const next = { ...state, devices };
+        saveData(next);
         return next;
       });
-      return true;
     },
 
     removeDevice: (id) => {
       set((state) => {
-        const { [id]: _, ...devices } = state.devices;
-        const slots = state.rack.slots.filter((s) => s.deviceId !== id);
+        const { [id]: removed, ...devices } = state.devices;
         const games = { ...state.games };
         for (const [gid, game] of Object.entries(games)) {
           if (game.systemIds.includes(id)) {
@@ -395,10 +177,10 @@ export const useStore = create<AppStore>((set, get) => {
           devices,
           games,
           components,
-          rack: { ...state.rack, slots },
+          templates: withoutUnused(state.templates, devices, removed?.templateId),
           selectedDeviceId: state.selectedDeviceId === id ? null : state.selectedDeviceId,
         };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -407,13 +189,26 @@ export const useStore = create<AppStore>((set, get) => {
       set((state) => {
         const device = state.devices[id];
         if (!device) return state;
-        const devices = { ...state.devices, [id]: { ...device, ...updates } };
-        const next = { ...state, devices };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        const updated = { ...device, ...updates };
+        // startU null puts the device in storage; a number racks it, and must fit.
+        if (updated.startU != null && !fitsAt(racked(state.devices), state.rack.totalU, updated.startU, updated.uSize, id)) return state;
+        // A generated SVG is drawn for one U size.
+        const generated = updated.templateId ? state.templates[updated.templateId] : undefined;
+        if (generated && generated.uSize !== updated.uSize) updated.templateId = null;
+        const devices = { ...state.devices, [id]: updated };
+        const next = { ...state, devices, templates: withoutUnused(state.templates, devices, device.templateId) };
+        saveData(next);
         return next;
       });
     },
 
+    saveTemplate: (template) => {
+      set((state) => {
+        const next = { ...state, templates: { ...state.templates, [template.id]: template } };
+        saveData(next);
+        return next;
+      });
+    },
 
     startCreatingDevice: (atU?: number) => set({
       creatingDevice: true,
@@ -453,7 +248,7 @@ export const useStore = create<AppStore>((set, get) => {
       set((state) => {
         const games = { ...state.games, [game.id]: game };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -464,7 +259,7 @@ export const useStore = create<AppStore>((set, get) => {
         if (!game) return state;
         const games = { ...state.games, [id]: { ...game, ...updates } };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -473,7 +268,7 @@ export const useStore = create<AppStore>((set, get) => {
       set((state) => {
         const { [id]: _, ...games } = state.games;
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -487,7 +282,7 @@ export const useStore = create<AppStore>((set, get) => {
           [gameId]: { ...game, systemIds: [...game.systemIds, systemId] },
         };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -501,7 +296,7 @@ export const useStore = create<AppStore>((set, get) => {
           [gameId]: { ...game, systemIds: game.systemIds.filter((s) => s !== systemId) },
         };
         const next = { ...state, games };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -510,7 +305,7 @@ export const useStore = create<AppStore>((set, get) => {
       set((state) => {
         const components = { ...state.components, [component.id]: component };
         const next = { ...state, components };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -521,7 +316,7 @@ export const useStore = create<AppStore>((set, get) => {
         if (!component) return state;
         const components = { ...state.components, [id]: { ...component, ...updates } };
         const next = { ...state, components };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -534,7 +329,7 @@ export const useStore = create<AppStore>((set, get) => {
           components,
           selectedComponentId: state.selectedComponentId === id ? null : state.selectedComponentId,
         };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -552,7 +347,7 @@ export const useStore = create<AppStore>((set, get) => {
       };
       const components = { ...state.components, [newId]: clone };
       const next = { ...state, components };
-      saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+      saveData(next);
       set({ components });
       return newId;
     },
@@ -566,7 +361,7 @@ export const useStore = create<AppStore>((set, get) => {
           [componentId]: { ...component, systemId },
         };
         const next = { ...state, components };
-        saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+        saveData(next);
         return next;
       });
     },
@@ -598,15 +393,15 @@ export const useStore = create<AppStore>((set, get) => {
 
         const next = { ...state, components, placeholderRenames };
         if (changed) {
-          saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+          saveData(next);
         }
         return next;
       });
     },
 
     exportData: () => {
-      const { rack, devices, games, components } = get();
-      return JSON.stringify({ rack, devices, games, components }, null, 2);
+      const { rack, devices, games, components, templates } = get();
+      return JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, rack, devices, games, components, templates }, null, 2);
     },
 
     importData: (json) => {
@@ -621,7 +416,7 @@ export const useStore = create<AppStore>((set, get) => {
     },
 
     resetData: () => {
-      const data = migrateData(initialData as unknown as AppData);
+      const data = seedData();
       // Reset is a deliberate destructive action — bypass the guard.
       saveData(data, { force: true });
       set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
@@ -634,11 +429,52 @@ export const useStore = create<AppStore>((set, get) => {
       }
     },
 
+    syncSteamLibrary: async (steamId) => {
+      const res = await fetch(`/api/steam-library?steamId=${encodeURIComponent(steamId)}`);
+      const body = await res.json().catch(() => ({})) as { games?: { appId: number; name: string; coverUrl?: string }[]; error?: string };
+      if (!res.ok || !body.games) throw new Error(body.error || `Steam sync failed (${res.status})`);
+
+      let added = 0;
+      set((state) => {
+        const games = { ...state.games };
+        const byAppId = new Set(Object.values(games).map((g) => g.steamAppId));
+        // A game added by hand before the sync has a name but may have no app id yet.
+        const byName = new Map(Object.values(games).filter((g) => g.steamAppId == null).map((g) => [g.name.trim().toLowerCase(), g]));
+        for (const { appId, name, coverUrl } of body.games!) {
+          if (byAppId.has(appId)) continue;
+          const manual = byName.get(name.trim().toLowerCase());
+          if (manual) {
+            games[manual.id] = { ...manual, steamAppId: appId };
+            continue;
+          }
+          const id = `steam-${appId}`;
+          games[id] = {
+            id,
+            name,
+            coverArt: coverUrl ?? null,
+            steamAppId: appId,
+            resolution: '1440p',
+            storageGb: null,
+            requirementsHtml: null,
+            systemIds: [],
+          };
+          added++;
+        }
+        const next = { ...state, games };
+        saveData(next);
+        return next;
+      });
+      void get().backfillSteamRequirements();
+      return { added, owned: body.games.length };
+    },
+
     backfillSteamRequirements: async () => {
       const { games } = get();
+      // 25 per call: the server asks the Steam store once per game, and a synced library can
+      // hold hundreds. The rest fill in on later loads.
       const gamesToBackfill = Object.values(games).filter(
         (g) => g.requirementsHtml === null && g.name.trim()
-      );
+      ).slice(0, 25);
       if (gamesToBackfill.length === 0) return;
 
       try {
@@ -665,7 +501,7 @@ export const useStore = create<AppStore>((set, get) => {
             }
           }
           const next = { ...state, games: updatedGames };
-          saveData({ rack: next.rack, devices: next.devices, games: next.games, components: next.components });
+          saveData(next);
           return { games: updatedGames };
         });
       } catch {

@@ -11,7 +11,7 @@ FROM node:20-alpine AS runtime
 WORKDIR /app
 COPY --from=builder /build/dist ./dist
 COPY --from=builder /build/src/data/initial-data.json ./seed/initial-data.json
-COPY server/index.mjs ./server/index.mjs
+COPY server/index.mjs server/generate-svg.mjs ./server/
 ENV NODE_ENV=production \
     DATA_DIR=/app/data \
     DIST_DIR=/app/dist \

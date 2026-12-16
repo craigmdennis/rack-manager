@@ -1,6 +1,7 @@
 import { createServer as createHttpServer } from 'node:http';
 import { readFile, writeFile, mkdir, stat, copyFile } from 'node:fs/promises';
 import { join, dirname, extname, normalize, sep } from 'node:path';
+import { generateSvg } from './generate-svg.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -56,7 +57,8 @@ function validateDataPayload(raw) {
     if (!(key in parsed)) return { ok: false, error: `Missing required key: ${key}` };
   }
   if (!parsed.rack || typeof parsed.rack !== 'object') return { ok: false, error: 'rack must be an object' };
-  if (!Array.isArray(parsed.rack.slots)) return { ok: false, error: 'rack.slots must be an array' };
+  // Schema version 1 also carried rack.slots; the client migrates it, so both shapes are accepted.
+  if (typeof parsed.rack.totalU !== 'number') return { ok: false, error: 'rack.totalU must be a number' };
   if (typeof parsed.devices !== 'object' || parsed.devices === null) return { ok: false, error: 'devices must be an object' };
   if (typeof parsed.games !== 'object' || parsed.games === null) return { ok: false, error: 'games must be an object' };
   if (typeof parsed.components !== 'object' || parsed.components === null) return { ok: false, error: 'components must be an object' };
@@ -75,11 +77,12 @@ function detectDataLoss(incoming, existingRaw) {
     return null;
   }
   if (!existing.devices || !existing.games || !existing.components) return null;
-  const before = Object.keys(existing.devices).length + Object.keys(existing.games).length + Object.keys(existing.components).length;
-  const after = Object.keys(incoming.devices).length + Object.keys(incoming.games).length + Object.keys(incoming.components).length;
+  const count = (d) => ['devices', 'games', 'components', 'templates'].reduce((n, k) => n + Object.keys(d[k] ?? {}).length, 0);
+  const before = count(existing);
+  const after = count(incoming);
   const dropped = before - after;
   if (dropped >= 3) {
-    return `Refusing write: would drop ${dropped} entries (devices+games+components). Send X-Force-Overwrite: true to override.`;
+    return `Refusing write: would drop ${dropped} entries (devices+games+components+templates). Send X-Force-Overwrite: true to override.`;
   }
   return null;
 }
@@ -173,6 +176,36 @@ async function fetchSteamRequirements(appId) {
   }
 }
 
+const guessedCoverUrl = (appId) => `https://steamcdn-a.akamaihd.net/steam/apps/${appId}/library_600x900_2x.jpg`;
+
+// Box-art URLs by app id. Newer Steam apps keep their images under a per-app hash, so the URL
+// cannot be built from the app id alone; the store item API returns the real path. Any app the
+// API does not answer for keeps the old guessed URL, which still works for older games.
+async function fetchSteamCovers(appIds) {
+  const covers = new Map(appIds.map((id) => [id, guessedCoverUrl(id)]));
+  for (let i = 0; i < appIds.length; i += 50) {
+    try {
+      const input = {
+        ids: appIds.slice(i, i + 50).map((appid) => ({ appid })),
+        context: { country_code: 'US', language: 'english' },
+        data_request: { include_assets: true },
+      };
+      const r = await fetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+      if (!r.ok) continue;
+      for (const item of (await r.json())?.response?.store_items ?? []) {
+        const file = item.assets?.library_capsule_2x ?? item.assets?.library_capsule;
+        const format = item.assets?.asset_url_format;
+        if (file && format) {
+          covers.set(item.appid, `https://shared.akamai.steamstatic.com/store_item_assets/${format.replace('${FILENAME}', file)}`);
+        }
+      }
+    } catch {
+      // keep the guessed URLs for this batch
+    }
+  }
+  return covers;
+}
+
 async function handleSteamSearch(req, res) {
   if (req.method !== 'GET') return send(res, 405, '');
   const u = new URL(req.url, 'http://localhost');
@@ -187,11 +220,37 @@ async function handleSteamSearch(req, res) {
     }
     const appId = data.items[0].id;
     const name = data.items[0].name;
-    const coverUrl = `https://steamcdn-a.akamaihd.net/steam/apps/${appId}/library_600x900_2x.jpg`;
+    const coverUrl = (await fetchSteamCovers([appId])).get(appId);
     const requirementsHtml = await fetchSteamRequirements(appId);
     return send(res, 200, JSON.stringify({ appId, name, coverUrl, requirementsHtml }), { 'content-type': 'application/json; charset=utf-8' });
   } catch {
     return send(res, 502, JSON.stringify({ error: 'Steam API request failed' }), { 'content-type': 'application/json; charset=utf-8' });
+  }
+}
+
+// Lists the games a Steam account owns. STEAM_API_KEY stays on the server; the browser sends only
+// the account's 64-bit Steam ID. Get a key at https://steamcommunity.com/dev/apikey.
+async function handleSteamLibrary(req, res) {
+  const json = { 'content-type': 'application/json; charset=utf-8' };
+  if (req.method !== 'GET') return send(res, 405, '');
+  const key = process.env.STEAM_API_KEY;
+  if (!key) return send(res, 501, JSON.stringify({ error: 'STEAM_API_KEY is not set on the server' }), json);
+  const steamId = new URL(req.url, 'http://localhost').searchParams.get('steamId') ?? '';
+  if (!/^\d{17}$/.test(steamId)) return send(res, 400, JSON.stringify({ error: 'steamId must be the 17-digit Steam ID' }), json);
+  try {
+    const query = new URLSearchParams({ key, steamid: steamId, include_appinfo: '1', include_played_free_games: '1', format: 'json' });
+    const r = await fetch(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?${query}`);
+    if (r.status === 401 || r.status === 403) return send(res, 502, JSON.stringify({ error: 'Steam rejected the API key' }), json);
+    if (!r.ok) return send(res, 502, JSON.stringify({ error: `Steam returned ${r.status}` }), json);
+    const games = (await r.json())?.response?.games;
+    // Steam answers with an empty object when the profile hides its game list.
+    if (!Array.isArray(games)) {
+      return send(res, 502, JSON.stringify({ error: 'Steam returned no games. Set "Game details" to Public in the Steam profile privacy settings.' }), json);
+    }
+    const covers = await fetchSteamCovers(games.map((g) => g.appid));
+    return send(res, 200, JSON.stringify({ games: games.map((g) => ({ appId: g.appid, name: g.name, coverUrl: covers.get(g.appid) })) }), json);
+  } catch {
+    return send(res, 502, JSON.stringify({ error: 'Steam API request failed' }), json);
   }
 }
 
@@ -223,24 +282,59 @@ async function handleSteamBackfill(req, res) {
   return send(res, 200, JSON.stringify(results), { 'content-type': 'application/json; charset=utf-8' });
 }
 
-export async function createServer({ dataDir, distDir, seedFile, port = 8080 }) {
-  const dataFile = join(dataDir, 'rack-data.json');
+async function handleGenerateTemplate(req, res, run) {
+  if (req.method !== 'POST') return send(res, 405, '');
+  let body;
+  try {
+    body = JSON.parse(await readBody(req, 8 * 1024 * 1024)); // a 5 MB photo as base64, plus the other fields
+  } catch {
+    return send(res, 400, JSON.stringify({ error: 'Invalid request body' }), { 'content-type': 'application/json; charset=utf-8' });
+  }
+  // The browser cancels a generation by dropping the request; that stops the Claude run.
+  const cancelled = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) cancelled.abort(); });
+  const result = await generateSvg(body, run, cancelled.signal);
+  if (cancelled.signal.aborted) return;
+  return send(res, result.status, JSON.stringify(result.body), { 'content-type': 'application/json; charset=utf-8' });
+}
+
+/**
+ * Handles every /api/ route. Returns false for any other URL so the caller can serve it.
+ * Used by createServer below and mounted as middleware by rack-manager/vite.config.ts in dev.
+ * `generate` replaces the Claude call in tests.
+ */
+export function createApiHandler({ dataFile, seedFile, generate }) {
+  return async (req, res) => {
+    const url = req.url ?? '/';
+    if (!url.startsWith('/api/')) return false;
+    try {
+      if (url === '/api/data' || url.startsWith('/api/data?')) {
+        await handleApiData(req, res, dataFile, seedFile);
+      } else if (url === '/api/steam-search' || url.startsWith('/api/steam-search?')) {
+        await handleSteamSearch(req, res);
+      } else if (url.startsWith('/api/steam-library?')) {
+        await handleSteamLibrary(req, res);
+      } else if (url === '/api/steam-backfill') {
+        await handleSteamBackfill(req, res);
+      } else if (url === '/api/templates/generate') {
+        await handleGenerateTemplate(req, res, generate);
+      } else {
+        send(res, 404, '');
+      }
+    } catch (err) {
+      console.error('[server] error', err);
+      if (!res.headersSent) send(res, 500, 'Internal Server Error');
+    }
+    return true;
+  };
+}
+
+export async function createServer({ dataDir, distDir, seedFile, port = 8080, generate }) {
+  const api = createApiHandler({ dataFile: join(dataDir, 'rack-data.json'), seedFile, generate });
 
   const server = createHttpServer(async (req, res) => {
     try {
-      const url = req.url ?? '/';
-      if (url === '/api/data' || url.startsWith('/api/data?')) {
-        return await handleApiData(req, res, dataFile, seedFile);
-      }
-      if (url === '/api/steam-search' || url.startsWith('/api/steam-search?')) {
-        return await handleSteamSearch(req, res);
-      }
-      if (url === '/api/steam-backfill') {
-        return await handleSteamBackfill(req, res);
-      }
-      if (url.startsWith('/api/')) {
-        return send(res, 404, '');
-      }
+      if (await api(req, res)) return;
       return await serveStatic(req, res, distDir);
     } catch (err) {
       console.error('[server] error', err);

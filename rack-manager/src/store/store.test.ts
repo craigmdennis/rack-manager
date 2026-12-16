@@ -10,6 +10,8 @@ function device(id: string, uSize: number, overrides: Partial<Device> = {}): Dev
     productName: id,
     type: 'system',
     uSize,
+    startU: 1,
+    templateId: null,
     system: null,
     ...overrides,
   };
@@ -34,10 +36,11 @@ function component(id: string, systemId: string | null = null): Component {
 
 beforeEach(() => {
   useStore.setState({
-    rack: { totalU: 10, slots: [] },
+    rack: { totalU: 10 },
     devices: {},
     games: {},
     components: {},
+    templates: {},
     selectedDeviceId: null,
     selectedGameId: null,
     selectedComponentId: null,
@@ -45,17 +48,19 @@ beforeEach(() => {
 });
 
 describe('rack device actions', () => {
-  it('addDevice inserts the device and keeps slots sorted by startU', () => {
-    useStore.getState().addDevice(device('a', 2), 5);
-    useStore.getState().addDevice(device('b', 1), 1);
+  const startUs = () => Object.fromEntries(Object.values(useStore.getState().devices).map((d) => [d.id, d.startU]));
 
-    const { rack, devices } = useStore.getState();
-    expect(Object.keys(devices).sort()).toEqual(['a', 'b']);
-    expect(rack.slots.map((s) => s.deviceId)).toEqual(['b', 'a']);
+  it('addDevice inserts the device at its startU and refuses an occupied position', () => {
+    useStore.getState().addDevice(device('a', 2, { startU: 5 }));
+    useStore.getState().addDevice(device('b', 1, { startU: 1 }));
+    useStore.getState().addDevice(device('clash', 2, { startU: 6 }));
+    useStore.getState().addDevice(device('outside', 2, { startU: 10 }));
+
+    expect(startUs()).toEqual({ a: 5, b: 1 });
   });
 
   it('updateDevice merges updates and no-ops on unknown id', () => {
-    useStore.getState().addDevice(device('a', 1), 1);
+    useStore.getState().addDevice(device('a', 1));
 
     useStore.getState().updateDevice('a', { name: 'renamed', uSize: 3 });
     expect(useStore.getState().devices.a.name).toBe('renamed');
@@ -66,10 +71,27 @@ describe('rack device actions', () => {
     expect(useStore.getState().devices).toBe(before);
   });
 
-  it('removeDevice clears slots, component.systemId refs, and game.systemIds refs', () => {
+  it('updateDevice refuses a size that does not fit at the device position', () => {
+    useStore.setState({ devices: { a: device('a', 1, { startU: 1 }), b: device('b', 1, { startU: 2 }) } });
+    useStore.getState().updateDevice('a', { uSize: 2 });
+    expect(useStore.getState().devices.a.uSize).toBe(1);
+    useStore.getState().updateDevice('b', { uSize: 10 });
+    expect(useStore.getState().devices.b.uSize).toBe(1);
+  });
+
+  it('updateDevice drops a generated template drawn for another U size, and the unused template', () => {
+    const tpl = { id: 'generated-1', productName: 'x', uSize: 1, svg: '<svg/>', createdAt: '' };
+    useStore.setState({ devices: { a: device('a', 1, { templateId: tpl.id }) }, templates: { [tpl.id]: tpl } });
+    useStore.getState().updateDevice('a', { uSize: 2 });
+    expect(useStore.getState().devices.a.templateId).toBeNull();
+    expect(useStore.getState().templates).toEqual({});
+  });
+
+  it('removeDevice clears component.systemId refs, game.systemIds refs and its unused generated template', () => {
+    const tpl = { id: 'generated-1', productName: 'x', uSize: 2, svg: '<svg/>', createdAt: '' };
     useStore.setState({
-      rack: { totalU: 10, slots: [{ startU: 1, deviceId: 'sys-a' }] },
-      devices: { 'sys-a': device('sys-a', 2) },
+      devices: { 'sys-a': device('sys-a', 2, { templateId: tpl.id }) },
+      templates: { [tpl.id]: tpl },
       games: { g1: game('g1', ['sys-a', 'sys-b']) },
       components: {
         c1: component('c1', 'sys-a'),
@@ -81,7 +103,7 @@ describe('rack device actions', () => {
 
     const state = useStore.getState();
     expect(state.devices['sys-a']).toBeUndefined();
-    expect(state.rack.slots).toHaveLength(0);
+    expect(state.templates).toEqual({});
     expect(state.components.c1.systemId).toBeNull();
     expect(state.components.c2.systemId).toBe('sys-b');
     expect(state.games.g1.systemIds).toEqual(['sys-b']);
@@ -89,62 +111,71 @@ describe('rack device actions', () => {
 
   it('compactRack packs devices toward U1 while preserving order', () => {
     useStore.setState({
-      rack: {
-        totalU: 20,
-        slots: [
-          { startU: 3, deviceId: 'a' },
-          { startU: 10, deviceId: 'b' },
-          { startU: 15, deviceId: 'c' },
-        ],
-      },
+      rack: { totalU: 20 },
       devices: {
-        a: device('a', 2),
-        b: device('b', 1),
-        c: device('c', 3),
+        a: device('a', 2, { startU: 3 }),
+        b: device('b', 1, { startU: 10 }),
+        c: device('c', 3, { startU: 15 }),
       },
     });
 
     useStore.getState().compactRack();
 
-    expect(useStore.getState().rack.slots).toEqual([
-      { startU: 1, deviceId: 'a' },
-      { startU: 3, deviceId: 'b' },
-      { startU: 4, deviceId: 'c' },
-    ]);
+    expect(startUs()).toEqual({ a: 1, b: 3, c: 4 });
   });
 
-  it('moveDevice returns true and updates slots on a valid move', () => {
-    useStore.setState({
-      rack: {
-        totalU: 10,
-        slots: [
-          { startU: 1, deviceId: 'a' },
-          { startU: 5, deviceId: 'b' },
-        ],
-      },
-      devices: { a: device('a', 2), b: device('b', 1) },
-    });
+  it('setLayout commits positions and refuses an invalid layout', () => {
+    useStore.setState({ devices: { a: device('a', 2, { startU: 1 }), b: device('b', 1, { startU: 5 }) } });
 
-    const ok = useStore.getState().moveDevice('b', 8, 'down');
-    expect(ok).toBe(true);
-    const slotB = useStore.getState().rack.slots.find((s) => s.deviceId === 'b');
-    expect(slotB?.startU).toBe(8);
+    useStore.getState().setLayout([{ id: 'b', startU: 8, uSize: 1 }]);
+    expect(startUs()).toEqual({ a: 1, b: 8 });
+
+    useStore.getState().setLayout([{ id: 'b', startU: 2, uSize: 1 }]); // overlaps a
+    useStore.getState().setLayout([{ id: 'b', startU: 11, uSize: 1 }]); // outside the rack
+    expect(startUs()).toEqual({ a: 1, b: 8 });
   });
 
-  it('moveDevice returns false and leaves rack unchanged on an invalid move', () => {
+  it('a device moves to storage and back, keeping its components and game assignments', () => {
     useStore.setState({
-      rack: {
-        totalU: 5,
-        slots: [{ startU: 1, deviceId: 'big' }],
-      },
-      devices: { big: device('big', 3) },
+      devices: { a: device('a', 2, { startU: 1 }), b: device('b', 2, { startU: 3 }) },
+      games: { g1: game('g1', ['a']) },
+      components: { c1: component('c1', 'a') },
     });
 
-    const before = useStore.getState().rack.slots;
-    const ok = useStore.getState().moveDevice('big', 10, 'down');
+    useStore.getState().updateDevice('a', { startU: null });
+    let state = useStore.getState();
+    expect(state.devices.a.startU).toBeNull();
+    expect(state.components.c1.systemId).toBe('a');
+    expect(state.games.g1.systemIds).toEqual(['a']);
 
-    expect(ok).toBe(false);
-    expect(useStore.getState().rack.slots).toBe(before);
+    // Its old position is free for others, and a stored device takes no rack space.
+    useStore.getState().setLayout([{ id: 'b', startU: 1, uSize: 2 }]);
+    useStore.getState().setTotalU(2);
+    expect(useStore.getState().rack.totalU).toBe(2);
+
+    useStore.getState().updateDevice('a', { startU: 1 }); // occupied by b now
+    expect(useStore.getState().devices.a.startU).toBeNull();
+    useStore.getState().setTotalU(4);
+    useStore.getState().updateDevice('a', { startU: 3 });
+    state = useStore.getState();
+    expect(startUs()).toEqual({ a: 3, b: 1 });
+  });
+
+  it('a stored device can be resized, added and compacted around', () => {
+    useStore.getState().addDevice(device('s', 3, { startU: null }));
+    useStore.getState().updateDevice('s', { uSize: 40 });
+    useStore.getState().addDevice(device('a', 1, { startU: 5 }));
+    useStore.getState().compactRack();
+    expect(startUs()).toEqual({ s: null, a: 1 });
+    expect(useStore.getState().devices.s.uSize).toBe(40);
+  });
+
+  it('setTotalU refuses a rack shorter than its lowest occupied U', () => {
+    useStore.setState({ devices: { a: device('a', 1, { startU: 6 }) } });
+    useStore.getState().setTotalU(5);
+    expect(useStore.getState().rack.totalU).toBe(10);
+    useStore.getState().setTotalU(6);
+    expect(useStore.getState().rack.totalU).toBe(6);
   });
 });
 
@@ -179,6 +210,44 @@ describe('game actions', () => {
 
     useStore.getState().unassignGame('halo', 'sys-a');
     expect(useStore.getState().games.halo.systemIds).toEqual(['sys-b']);
+  });
+});
+
+describe('syncSteamLibrary', () => {
+  const realFetch = globalThis.fetch;
+  const respond = (status: number, body: unknown) => {
+    globalThis.fetch = (async () => ({ ok: status === 200, status, json: async () => body })) as unknown as typeof fetch;
+  };
+
+  it('adds unseen games, links a hand-added game by name, and never duplicates or removes', async () => {
+    useStore.setState({
+      games: {
+        have: { ...game('have'), steamAppId: 10 },
+        manual: { ...game('manual'), name: 'Half-Life 2' },
+        other: game('not-on-steam'),
+      },
+    });
+    respond(200, { games: [{ appId: 10, name: 'Ten' }, { appId: 220, name: 'half-life 2 ' }, { appId: 30, name: 'Thirty' }] });
+    try {
+      expect(await useStore.getState().syncSteamLibrary('76561197960287930')).toEqual({ added: 1, owned: 3 });
+      expect(await useStore.getState().syncSteamLibrary('76561197960287930')).toEqual({ added: 0, owned: 3 });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    const { games } = useStore.getState();
+    expect(Object.keys(games).sort()).toEqual(['have', 'manual', 'other', 'steam-30']);
+    expect(games.manual.steamAppId).toBe(220);
+    expect(games['steam-30']).toMatchObject({ name: 'Thirty', steamAppId: 30, systemIds: [] });
+  });
+
+  it('throws the server message and changes nothing on failure', async () => {
+    respond(501, { error: 'STEAM_API_KEY is not set on the server' });
+    try {
+      await expect(useStore.getState().syncSteamLibrary('1')).rejects.toThrow('STEAM_API_KEY');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    expect(useStore.getState().games).toEqual({});
   });
 });
 
@@ -225,7 +294,7 @@ describe('component actions', () => {
 describe('import / export', () => {
   it('exportData produces JSON that importData can restore into the store', () => {
     useStore.setState({
-      rack: { totalU: 8, slots: [{ startU: 1, deviceId: 'a' }] },
+      rack: { totalU: 8 },
       devices: { a: device('a', 2) },
       games: { g: game('g') },
       components: { c: component('c') },
@@ -234,7 +303,7 @@ describe('import / export', () => {
     const json = useStore.getState().exportData();
 
     // Clear state, then re-import.
-    useStore.setState({ rack: { totalU: 1, slots: [] }, devices: {}, games: {}, components: {} });
+    useStore.setState({ rack: { totalU: 1 }, devices: {}, games: {}, components: {} });
     useStore.getState().importData(json);
 
     const restored = useStore.getState();
@@ -246,7 +315,7 @@ describe('import / export', () => {
 
   it('importData silently rejects malformed JSON', () => {
     useStore.setState({
-      rack: { totalU: 5, slots: [] },
+      rack: { totalU: 5 },
       devices: { keep: device('keep', 1) },
       games: {},
       components: {},

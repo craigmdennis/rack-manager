@@ -15,7 +15,7 @@ export function RackmountPCSVG({ width, height, name, productName }: Props) {
   const model = productName.replace(/^[^ ]+ /, '').toUpperCase();
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
       {/* Main chassis */}
       <rect x="0" y="0" width={width} height={height} fill="#1a1a1a" />

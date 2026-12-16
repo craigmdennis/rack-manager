@@ -1,6 +1,8 @@
-import { RAIL_W, CELL_H, U_H, contentHeight } from './rack-constants';
+import { U_H, contentHeight } from './rack-constants';
 
-const HOLE_SIZE = 4;
+// Sizes are fractions of the rail's width (cqw), so holes and numbers scale with the rack.
+const HOLE_SIZE = '18cqw';
+const LABEL_SIZE = '35cqw';
 
 interface RailCellProps {
   uSize: number;
@@ -12,11 +14,11 @@ interface RailCellProps {
 export function RailCell({ uSize, startU, side, style }: RailCellProps) {
   const isLeft = side === 'left';
   const textCenterPct = isLeft
-    ? `${(9 / RAIL_W) * 100}%`
-    : `${((RAIL_W - 9) / RAIL_W) * 100}%`;
+    ? '32%'
+    : '68%';
   const holeCenterPct = isLeft
-    ? `${(22 / RAIL_W) * 100}%`
-    : `${(6 / RAIL_W) * 100}%`;
+    ? '79%'
+    : '21%';
 
   return (
     <div
@@ -25,12 +27,12 @@ export function RailCell({ uSize, startU, side, style }: RailCellProps) {
       style={style}
     >
       <div
-        className="relative"
-        style={{ aspectRatio: `${RAIL_W} / ${contentHeight(uSize)}` }}
+        className="relative h-full"
+        style={{ containerType: 'inline-size' }}
       >
         {Array.from({ length: uSize }, (_, i) => {
           const ch = contentHeight(uSize);
-          const topPct = ((i * CELL_H) / ch) * 100;
+          const topPct = ((i * U_H) / ch) * 100;
           const heightPct = (U_H / ch) * 100;
           return (
             <div key={i}>
@@ -41,8 +43,9 @@ export function RailCell({ uSize, startU, side, style }: RailCellProps) {
                 />
               )}
               <span
-                className="absolute text-[8px] leading-none font-semibold select-none pointer-events-none"
+                className="absolute leading-none font-semibold select-none pointer-events-none"
                 style={{
+                  fontSize: LABEL_SIZE,
                   color: 'rgba(255,255,255,0.45)',
                   top: `${topPct + heightPct / 2}%`,
                   left: textCenterPct,
@@ -51,10 +54,10 @@ export function RailCell({ uSize, startU, side, style }: RailCellProps) {
               >
                 {startU + i}
               </span>
-              {[topPct + heightPct * 0.25, topPct + heightPct * 0.5, topPct + heightPct * 0.75].map((holePct) => (
+              {[1 / 7, 1 / 2, 6 / 7].map((f) => topPct + heightPct * f).map((holePct) => (
                 <div
                   key={holePct}
-                  className="absolute bg-rack-hole-fill rounded-[0.5px] pointer-events-none"
+                  className="absolute bg-rack-hole-fill rounded-[12%] pointer-events-none"
                   style={{
                     width: HOLE_SIZE,
                     height: HOLE_SIZE,

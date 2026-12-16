@@ -199,3 +199,81 @@
 - **Problem:** `RackDevice` decided wrapper chrome (rounded-sm + inset border shadow) via `device.type === 'shelf'`, but the SVG template is picked by `matchTemplate(productName)`. Existing shelf devices in stored data have `type: "utility"` with `productName: "Shelf"`, so the SVG rendered as a shelf but the wrapper kept drawing a bordered panel — visible as a rounded outline on top/left/right.
 - **Fix:** `isShelf` now ORs `device.type === 'shelf'` with `matchTemplate(device.productName) === 'shelf'`, aligning wrapper detection with SVG detection. Any device that renders as a shelf SVG gets the unframed wrapper.
 - **Key files:** `Rack/RackDevice.tsx` (isShelf), `SVG/matcher.ts` (matchTemplate)
+
+### Rack drag rebuilt on a specified layout rule
+
+- **Problem:** The layout during a drag depended on pointer history. `computePreview` pushed neighbours in one direction only, chosen by which half of a neighbour the pointer was over in the previous preview. The same target U could give two layouts, and in a full rack many valid reorders were rejected. Four earlier rewrites changed pointer handling without specifying where neighbours go.
+- **Fix:** `moveTo` in `rack-layout.ts` is a pure function of the committed layout, the dragged device and the target U. A neighbour moves only when the dragged device passes it, into the space the dragged device left, and only as far as it must; nothing is pushed into free space. `nearestMove` snaps to the nearest valid target, so a swap happens at the neighbour's midpoint. `rack-layout.test.ts` checks every layout of racks up to 6U (6,875 moves) against a brute-force search. Do not add direction or pointer-history inputs to this function. Supersedes the floor/ceil thresholds in "Items displaced too early during drag".
+- **Key files:** `lib/rack-layout.ts`, `lib/rack-layout.test.ts`, `Rack/useRackDrag.ts`, `Rack/RackView.tsx`
+
+### Drop was discarded when the pointer was released outside the rack
+
+- **Problem:** `RackDragProvider` committed a drop only if the pointer was inside the rack rectangle at release, although the preview showed the move as done.
+- **Fix:** `useRackDrag` commits whatever the preview shows. The device element captures the pointer, so release anywhere ends the drag.
+- **Key files:** `Rack/useRackDrag.ts`
+
+### Touch drag scrolled the page; cancelled touch left the drag stuck
+
+- **Problem:** Rack devices had no `touch-action` and no `pointercancel` handler, and listeners were attached to `document`.
+- **Fix:** Devices have `touch-action: none` (`touch-none`), use pointer capture, and discard the preview on `pointercancel` and Escape. Arrow keys move a focused device to the next valid position.
+- **Key files:** `Rack/useRackDrag.ts`, `Rack/RackView.tsx`
+
+### Drag drifted because the rack border was counted in pixels-per-U
+
+- **Problem:** Pixels-per-U was `getBoundingClientRect().height / totalU`, which includes the grid's 2px top and bottom borders.
+- **Fix:** `useRackDrag` uses `clientHeight` and `clientTop`, which exclude the border, measured on every pointer event.
+- **Key files:** `Rack/useRackDrag.ts`
+
+### Devices could end up outside the rack or overlapping
+
+- **Problem:** `setTotalU` compared the new size with the sum of device sizes, so a rack with gaps could be shrunk past its lowest device. Editing a device's U size had no fit check. A slot pointing at a deleted device crashed `computePreview`.
+- **Fix:** Position moved onto the device (`Device.startU`, schema version 2), so a slot cannot outlive its device. `setTotalU` rejects a size below the lowest occupied U, `updateDevice` and `addDevice` reject a size or position that does not fit, the device form shows a message, and `normalizeLayout` repairs stored data on every load.
+- **Key files:** `store/store.ts`, `store/migrate.ts`, `lib/rack-layout.ts`, `Detail/DetailSheet.tsx`, `types/index.ts`
+
+### Wrong SVG chosen by product-name pattern
+
+- **Problem:** The drawing was chosen on every render by ordered regular expressions on `productName` (`/apc|ups|battery/` matches any name containing "ups"), and the user could not override it.
+- **Fix:** `Device.templateId` stores the choice. The patterns only suggest a default in the device form and migrate old data. The form has a Front Panel picker.
+- **Key files:** `SVG/generator.tsx`, `SVG/templates/index.ts`, `SVG/matcher.ts`, `Detail/DetailSheet.tsx`
+
+### Dev and production served `/api` from two separate implementations
+
+- **Problem:** `vite.config.ts` and `server/index.mjs` each implemented `/api/data` and the Steam routes, and had to be changed together.
+- **Fix:** `server/index.mjs` exports `createApiHandler`; `vite.config.ts` mounts it. Change API behaviour in `server/` only.
+- **Key files:** `server/index.mjs`, `vite.config.ts`
+
+### No cover art for newer Steam games (for example CONTROL Resonant)
+
+- **Problem:** The cover URL was built from the app id alone (`steamcdn-a.akamaihd.net/steam/apps/<id>/library_600x900_2x.jpg`). Newer Steam apps keep their images under a per-app hash, so that URL returns 404. Present before the refactor; the old Vite plugin built the same URL.
+- **Fix:** `fetchSteamCovers` in `server/index.mjs` asks Steam's `IStoreBrowseService/GetItems` for the real asset path (`asset_url_format` plus `library_capsule_2x`). An app missing from the answer keeps the old URL, which still works for older games. Used by `/api/steam-search` and `/api/steam-library`.
+- **Key files:** `server/index.mjs` (fetchSteamCovers), `server/index.test.mjs`
+
+### Game panel showed a cropped banner after saving
+
+- **Problem:** The edit form previewed the cover at 2:3, but the read-only view drew the same image at `aspect-[2/1] object-cover`, cutting the box art to a strip.
+- **Fix:** The read-only view uses `aspect-[2/3]`, the same as the preview.
+- **Key files:** `Games/GameDetailSheet.tsx`
+
+### Game panel buttons scrolled out of reach
+
+- **Problem:** Add/Save/Cancel and Delete/Edit sat at the end of the scrolling content, below the requirements, and the edit-mode requirements had their own `max-h-40` scroll area inside the panel's scroll area.
+- **Fix:** The requirements have no height cap and scroll with the panel. The buttons are in a footer outside the `ScrollArea`, so they stay at the bottom of the panel.
+- **Key files:** `Games/GameDetailSheet.tsx`
+
+### Dropdowns had no caret
+
+- **Problem:** `selectCls` in `DetailSheet.tsx` and `ComponentDetailSheet.tsx` set the caret with a Tailwind arbitrary value, `bg-[url("data:image/svg+xml,...")]`, whose data URL contains spaces. A class name cannot contain a space, so Tailwind never generated the rule; with `appearance-none` also set, every select rendered as a plain box.
+- **Fix:** One `select` rule in `src/index.css` (`@layer base`) sets `appearance: none` and the caret background. `selectCls` is now `inputCls` plus `pr-8`.
+- **Key files:** `src/index.css`, `Detail/DetailSheet.tsx`, `Components/ComponentDetailSheet.tsx`
+
+### Rail holes and U numbers did not scale with the rack
+
+- **Problem:** `RailCell` drew each mounting hole at a fixed 4px and each U number at a fixed 8px. The rack changes width between the fit size and the zoomed size, so the holes and numbers kept their pixel size while everything around them scaled, and looked like a different shape at each zoom.
+- **Fix:** The rail's inner element is a size container (`containerType: 'inline-size'`); the hole is `18cqw` square and the number is `35cqw`, both fractions of the rail's width.
+- **Key files:** `Rack/RackRail.tsx`
+
+### Clicked rack device kept a blue ring
+
+- **Problem:** `useRackDrag` focuses a device on pointer down so the arrow keys work. Browsers can treat that scripted focus as `:focus-visible`, so the wrapper's `focus-visible:outline-accent` drew a blue ring on a device selected by click.
+- **Fix:** Pointer down sets `data-pointer` on the wrapper; blur removes it. The focus ring applies only to `:focus-visible:not([data-pointer])`, so keyboard focus still shows it.
+- **Key files:** `Rack/useRackDrag.ts`, `Rack/RackView.tsx`

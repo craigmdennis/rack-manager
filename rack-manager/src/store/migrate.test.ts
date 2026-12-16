@@ -161,12 +161,12 @@ describe('migrateData', () => {
     expect(out.games.modern.requirementsHtml).toBeNull();
   });
 
-  it('passes already-migrated data through unchanged', () => {
+  it('passes current data through unchanged', () => {
     const input = asAppData({
-      schemaVersion: 1,
-      rack: EMPTY_RACK,
+      schemaVersion: 2,
+      rack: { totalU: 10 },
       devices: {
-        net: { id: 'net', name: 'Net', productName: 'Net', type: 'network', uSize: 1, system: null },
+        net: { id: 'net', name: 'Net', productName: 'Net', type: 'network', uSize: 1, startU: 4, templateId: null, system: null },
       },
       games: {
         g1: {
@@ -177,9 +177,78 @@ describe('migrateData', () => {
       components: {
         c1: { id: 'c1', name: 'C1', type: 'CPU', priceSek: 100, owned: true, systemId: null },
       },
+      templates: {},
     });
 
-    const out = migrateData(input);
-    expect(out).toEqual(input);
+    expect(migrateData(input)).toEqual(input);
+  });
+});
+
+describe('migrateData, version 1 rack to version 2', () => {
+  const dev = (id: string, uSize: number, productName = id) => ({ id, name: id, productName, type: 'utility', uSize, system: null });
+  const v1 = (slots: { startU: number; deviceId: string }[], devices: ReturnType<typeof dev>[], totalU = 10) =>
+    asAppData({
+      rack: { totalU, slots },
+      devices: Object.fromEntries(devices.map((d) => [d.id, d])),
+      games: {},
+      components: {},
+    });
+  const startUs = (out: AppData) => Object.fromEntries(Object.values(out.devices).map((d) => [d.id, d.startU]));
+
+  it('moves each slot position onto its device and removes slots', () => {
+    const out = migrateData(v1([{ startU: 3, deviceId: 'a' }, { startU: 7, deviceId: 'b' }], [dev('a', 2), dev('b', 1)]));
+    expect(out.schemaVersion).toBe(2);
+    expect(out.rack).toEqual({ totalU: 10 });
+    expect(startUs(out)).toEqual({ a: 3, b: 7 });
+    expect(out.templates).toEqual({});
+  });
+
+  it('keeps the drawing each device had: templateId from the product name, null for generic', () => {
+    const out = migrateData(v1(
+      [{ startU: 1, deviceId: 'a' }, { startU: 2, deviceId: 'b' }, { startU: 3, deviceId: 'c' }],
+      [dev('a', 1, 'Ubiquiti UDM Pro'), dev('b', 1, 'Shelf'), dev('c', 1, 'Mystery box')],
+    ));
+    expect(out.devices.a.templateId).toBe('ubiquiti-udm');
+    expect(out.devices.b.templateId).toBe('shelf');
+    expect(out.devices.c.templateId).toBeNull();
+  });
+
+  it('drops a slot with no device and places a device with no slot in the first free position', () => {
+    const out = migrateData(v1([{ startU: 1, deviceId: 'a' }, { startU: 5, deviceId: 'ghost' }], [dev('a', 2), dev('lost', 2)]));
+    expect(startUs(out)).toEqual({ a: 1, lost: 3 });
+  });
+
+  it('grows the rack when a device with no slot has no free position', () => {
+    const out = migrateData(v1([{ startU: 1, deviceId: 'a' }], [dev('a', 2), dev('lost', 2)], 3));
+    expect(startUs(out)).toEqual({ a: 1, lost: 3 });
+    expect(out.rack.totalU).toBe(4);
+  });
+
+  it('repairs overlapping and out-of-rack positions', () => {
+    const out = migrateData(v1([{ startU: 1, deviceId: 'a' }, { startU: 2, deviceId: 'b' }, { startU: 10, deviceId: 'c' }], [dev('a', 2), dev('b', 1), dev('c', 3)]));
+    expect(startUs(out)).toEqual({ a: 1, b: 3, c: 10 });
+    expect(out.rack.totalU).toBe(12);
+  });
+
+  it('keeps a stored device (startU null) in storage on reload', () => {
+    const out = migrateData(asAppData({
+      schemaVersion: 2,
+      rack: { totalU: 4 },
+      devices: {
+        a: { ...dev('a', 1), startU: 2, templateId: null },
+        s: { ...dev('s', 2), startU: null, templateId: null },
+      },
+      games: {}, components: {}, templates: {},
+    }));
+    expect(startUs(out)).toEqual({ a: 2, s: null });
+    expect(out.rack.totalU).toBe(4);
+  });
+
+  it('migrates the seed file to a valid rack', async () => {
+    const { isValidLayout } = await import('../lib/rack-layout');
+    const { seedData } = await import('./persistence');
+    const out = seedData();
+    expect(Object.keys(out.devices).length).toBeGreaterThan(0);
+    expect(isValidLayout(Object.values(out.devices) as { id: string; startU: number; uSize: number }[], out.rack.totalU)).toBe(true);
   });
 });

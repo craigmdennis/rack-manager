@@ -31,7 +31,7 @@ export function InterTech3USVG({ width, height, name }: Props) {
   const holePitch = holeSize + holeGap;
 
   return (
-    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={name}>
+    <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
 
       {/* Main chassis */}
