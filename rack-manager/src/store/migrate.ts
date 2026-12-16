@@ -1,4 +1,4 @@
-import type { AppData, Device, Game, Component, SystemStatus } from '../types';
+import type { AppData, Device, Game, Component, SvgTemplate, SystemStatus } from '../types';
 import { CURRENT_SCHEMA_VERSION } from '../types';
 import { normalizeLayout, firstFit, lastUsedU, type Layout } from '../lib/rack-layout';
 import { matchTemplate } from '../components/SVG/matcher';
@@ -173,6 +173,8 @@ function migrateLegacy(data: V1Data): V1Data {
   };
 }
 
+/** One generated drawing may exist for each product at each U size. Two drawings with the same key are duplicates. */
+export const templateKey = (t: Pick<SvgTemplate, 'productName' | 'uSize'>) => `${t.productName.trim().toLowerCase()}|${t.uSize}`;
 
 /**
  * Brings any stored shape to the current schema. Safe to run on current data: it also repairs
@@ -207,12 +209,26 @@ export function migrateData(raw: AppData | V1Data): AppData {
       templateId: d.templateId !== undefined ? d.templateId : matchTemplate(d.productName),
     };
   }
+  // A generated drawing exists only while a device uses it. The store removes one when its device
+  // changes; this removes any that became unused another way, such as a direct edit of the data file.
+  const usedTemplates = new Set(Object.values(devices).map((d) => d.templateId));
+  const used = Object.values(data.templates ?? {}).filter((t) => usedTemplates.has(t.id));
+  // Of two drawings in use for one product, the most recent stays and every device moves to it.
+  const newest = new Map<string, SvgTemplate>();
+  for (const t of used.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) newest.set(templateKey(t), t);
+  const templates: Record<string, SvgTemplate> = {};
+  for (const t of newest.values()) templates[t.id] = t;
+  for (const t of used) {
+    const keep = newest.get(templateKey(t))!;
+    if (keep.id === t.id) continue;
+    for (const d of Object.values(devices)) if (d.templateId === t.id) devices[d.id] = { ...d, templateId: keep.id };
+  }
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     rack: { totalU },
     devices,
     games: data.games,
     components: data.components,
-    templates: data.templates ?? {},
+    templates,
   };
 }

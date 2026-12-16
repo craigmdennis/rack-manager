@@ -244,6 +244,30 @@ describe('migrateData, version 1 rack to version 2', () => {
     expect(out.rack.totalU).toBe(4);
   });
 
+  it('removes a generated drawing that no device uses and keeps one that a device uses', () => {
+    const tpl = (id: string) => ({ id, productName: id, uSize: 1, svg: '<svg/>', createdAt: '' });
+    const out = migrateData(asAppData({
+      schemaVersion: 2,
+      rack: { totalU: 4 },
+      devices: { a: { ...dev('a', 1), startU: 1, templateId: 'used' }, s: { ...dev('s', 1), startU: null, templateId: 'stored' } },
+      games: {}, components: {}, templates: { used: tpl('used'), stored: tpl('stored'), orphan: tpl('orphan') },
+    }));
+    expect(Object.keys(out.templates).sort()).toEqual(['stored', 'used']);
+  });
+
+  it('keeps the most recent of two drawings in use for one product and moves every device to it', () => {
+    const tpl = (id: string, createdAt: string, productName = 'UDM Pro') => ({ id, productName, uSize: 1, svg: '<svg/>', createdAt });
+    const out = migrateData(asAppData({
+      schemaVersion: 2,
+      rack: { totalU: 4 },
+      devices: { a: { ...dev('a', 1), startU: 1, templateId: 'old' }, b: { ...dev('b', 1), startU: 2, templateId: 'new' }, c: { ...dev('c', 1), startU: 3, templateId: 'other' } },
+      games: {}, components: {},
+      templates: { old: tpl('old', '2026-01-01T00:00:00Z'), new: tpl('new', '2026-02-01T00:00:00Z', ' udm pro '), other: tpl('other', '2026-01-15T00:00:00Z', 'Switch') },
+    }));
+    expect(Object.keys(out.templates).sort()).toEqual(['new', 'other']);
+    expect([out.devices.a.templateId, out.devices.b.templateId, out.devices.c.templateId]).toEqual(['new', 'new', 'other']);
+  });
+
   it('migrates the seed file to a valid rack', async () => {
     const { isValidLayout } = await import('../lib/rack-layout');
     const { seedData } = await import('./persistence');

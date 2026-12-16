@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { AppData, Device, Game, Component, SvgTemplate } from '../types';
 import { CURRENT_SCHEMA_VERSION } from '../types';
 import { type Layout, racked, isValidLayout, compactLayout, fitsAt, lastUsedU } from '../lib/rack-layout';
-import { migrateData } from './migrate';
+import { migrateData, templateKey } from './migrate';
 import { loadData, saveData, loadFromServer, seedData } from './persistence';
 
 export { migrateData };
@@ -204,7 +204,12 @@ export const useStore = create<AppStore>((set, get) => {
 
     saveTemplate: (template) => {
       set((state) => {
-        const next = { ...state, templates: { ...state.templates, [template.id]: template } };
+        // One drawing for each product: the new one replaces any older drawing of the same product
+        // and U size, and every device that used the older one moves to the new one.
+        const replaced = new Set(Object.values(state.templates).filter((t) => t.id !== template.id && templateKey(t) === templateKey(template)).map((t) => t.id));
+        const templates = Object.fromEntries(Object.entries({ ...state.templates, [template.id]: template }).filter(([id]) => !replaced.has(id)));
+        const devices = Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, d.templateId && replaced.has(d.templateId) ? { ...d, templateId: template.id } : d]));
+        const next = { ...state, devices, templates };
         saveData(next);
         return next;
       });

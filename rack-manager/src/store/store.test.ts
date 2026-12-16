@@ -87,6 +87,19 @@ describe('rack device actions', () => {
     expect(useStore.getState().templates).toEqual({});
   });
 
+  it('saveTemplate replaces an older drawing of the same product and moves its devices to the new one', () => {
+    const tpl = (id: string, productName: string) => ({ id, productName, uSize: 1, svg: '<svg/>', createdAt: '' });
+    useStore.setState({
+      devices: { a: device('a', 1, { templateId: 'old' }), b: device('b', 1, { templateId: 'other', startU: 2 }) },
+      templates: { old: tpl('old', 'UDM Pro'), other: tpl('other', 'Switch') },
+    });
+    useStore.getState().saveTemplate(tpl('new', 'udm pro'));
+    const state = useStore.getState();
+    expect(Object.keys(state.templates).sort()).toEqual(['new', 'other']);
+    expect(state.devices.a.templateId).toBe('new');
+    expect(state.devices.b.templateId).toBe('other');
+  });
+
   it('removeDevice clears component.systemId refs, game.systemIds refs and its unused generated template', () => {
     const tpl = { id: 'generated-1', productName: 'x', uSize: 2, svg: '<svg/>', createdAt: '' };
     useStore.setState({
