@@ -28,7 +28,7 @@ export function GameCard({ game, onClick }: Props) {
   // paper insert behind a clear sleeve, and a thumb notch on the opening edge.
   return (
     <div
-      className="group relative aspect-[2/3] cursor-pointer rounded-[5px] bg-gradient-to-br from-[#2b2b2f] to-[#121214] p-[3px] pl-[11px] shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_-1px_0_rgba(0,0,0,0.6)_inset,0_6px_14px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:-translate-y-1 hover:shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_-1px_0_rgba(0,0,0,0.6)_inset,0_14px_28px_rgba(0,0,0,0.45)] hover:z-[1] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+      className="group relative aspect-[2/3] cursor-pointer rounded-[5px] bg-gradient-to-br from-[#2d2f34] to-[#121316] p-[3px] pl-[11px] shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_-1px_0_rgba(0,0,0,0.6)_inset,0_6px_14px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:-translate-y-1 hover:shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_-1px_0_rgba(0,0,0,0.6)_inset,0_14px_28px_rgba(0,0,0,0.45)] hover:z-[1] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
       onClick={onClick}
       onKeyDown={handleKeyDown}
       role="button"
@@ -36,7 +36,7 @@ export function GameCard({ game, onClick }: Props) {
       aria-label={`Edit ${game.name}`}
     >
       {/* Hinge: a groove with a lit edge, running the height of the spine */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-[3px] left-[4px] w-[4px] rounded-[1px] bg-gradient-to-r from-black/70 via-[#3a3a3f] to-black/50" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-[3px] left-[4px] w-[4px] rounded-[1px] bg-gradient-to-r from-black/70 via-[#3d4045] to-black/50" />
 
       {/* Cover insert behind the sleeve */}
       <div className="relative h-full overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgba(0,0,0,0.5)]">
@@ -55,7 +55,7 @@ export function GameCard({ game, onClick }: Props) {
       </div>
 
       {/* Thumb notch on the opening edge */}
-      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-7 w-[5px] -translate-y-1/2 rounded-l-full bg-[#0c0c0d] shadow-[inset_1px_0_1px_rgba(255,255,255,0.12)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-7 w-[5px] -translate-y-1/2 rounded-l-full bg-[#0d0e11] shadow-[inset_1px_0_1px_rgba(255,255,255,0.12)]" />
     </div>
   );
 }

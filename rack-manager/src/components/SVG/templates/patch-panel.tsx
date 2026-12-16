@@ -1,4 +1,4 @@
-import { PORT_W, PORT_H, PORT_GAP_X, RJ45Port } from './shared';
+import { PORT_W, PORT_H, PORT_GAP_X, RJ45Port, DARK_CHASSIS, DARK_EDGE } from './shared';
 
 interface Props {
   width: number;
@@ -27,10 +27,10 @@ export function PatchPanelSVG({ width, height, name }: Props) {
       <title>{name}</title>
 
       {/* Dark chassis */}
-      <rect x={0} y={0} width={width} height={height} rx={2} fill="#1a1a1a" />
+      <rect x={0} y={0} width={width} height={height} rx={2} fill={DARK_CHASSIS} />
 
       {/* Subtle top/bottom edge highlight */}
-      <rect x={0} y={0} width={width} height={1} fill="#333" opacity={0.5} />
+      <rect x={0} y={0} width={width} height={1} fill={DARK_EDGE} />
 
       {/* Port groups */}
       {Array.from({ length: groupCount }, (_, gi) => {
@@ -44,7 +44,7 @@ export function PatchPanelSVG({ width, height, name }: Props) {
               width={groupW + 2}
               height={labelH}
               rx={0.5}
-              fill="#e8e8e8"
+              fill="#e4e6ea"
             />
 
             {/* Ports */}
@@ -57,7 +57,7 @@ export function PatchPanelSVG({ width, height, name }: Props) {
                   <text
                     x={px + PORT_W / 2}
                     y={numberY}
-                    fill="#666"
+                    fill="#65686f"
                     fontSize={3}
                     fontFamily="system-ui"
                     textAnchor="middle"
@@ -75,7 +75,7 @@ export function PatchPanelSVG({ width, height, name }: Props) {
       <text
         x={width - 12}
         y={height / 2 + 2}
-        fill="#555"
+        fill="#54575d"
         fontSize={4}
         fontFamily="system-ui"
         textAnchor="middle"

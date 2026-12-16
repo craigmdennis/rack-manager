@@ -12,18 +12,18 @@ export function FanUnitSVG({ width, height, name }: Props) {
   return (
     <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={name}>
       <title>{name}</title>
-      <rect x="0" y="0" width={width} height={height} fill="#e0e0e0" />
+      <rect x="0" y="0" width={width} height={height} fill="#e4e6ea" />
       {Array.from({ length: fanCount }, (_, i) => {
         const cx = spacing * (i + 1);
         const cy = height / 2;
         return (
           <g key={i}>
-            <circle cx={cx} cy={cy} r={fanRadius} fill="none" stroke="#aaa" strokeWidth="1.2" />
-            <circle cx={cx} cy={cy} r={fanRadius / 2} fill="none" stroke="#bbb" strokeWidth="0.7" />
+            <circle cx={cx} cy={cy} r={fanRadius} fill="none" stroke="#abaeb4" strokeWidth="1.2" />
+            <circle cx={cx} cy={cy} r={fanRadius / 2} fill="none" stroke="#b8bbc0" strokeWidth="0.7" />
           </g>
         );
       })}
-      <text x={width - 10} y={height / 2 + 3} fill="#aaa" fontSize="6" fontFamily="system-ui" textAnchor="end">
+      <text x={width - 10} y={height / 2 + 3} fill="#abaeb4" fontSize="6" fontFamily="system-ui" textAnchor="end">
         FAN
       </text>
     </svg>

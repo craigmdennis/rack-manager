@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { DARK_CHASSIS, DARK_EDGE, DARK_OVERLAY } from './shared';
 
 interface Props {
   width: number;
@@ -35,47 +36,47 @@ export function InterTech3USVG({ width, height, name }: Props) {
       <title>{name}</title>
 
       {/* Main chassis */}
-      <rect x="0" y="0" width={width} height={height} fill="#1e1e1e" />
+      <rect x="0" y="0" width={width} height={height} fill={DARK_CHASSIS} />
 
       {/* Left section: 5.25" ODD bay cover */}
-      <rect x={leftX} y={sectionY} width={leftW} height={sectionH} rx="2" fill="#222" stroke="#444" strokeWidth="0.7" />
+      <rect x={leftX} y={sectionY} width={leftW} height={sectionH} rx="2" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
       {/* Bay cover horizontal lines */}
-      <line x1={leftX + 8} y1={sectionY + sectionH * 0.35} x2={leftX + leftW - 8} y2={sectionY + sectionH * 0.35} stroke="#3a3a3a" strokeWidth="0.7" />
-      <line x1={leftX + 8} y1={sectionY + sectionH * 0.65} x2={leftX + leftW - 8} y2={sectionY + sectionH * 0.65} stroke="#3a3a3a" strokeWidth="0.7" />
+      <line x1={leftX + 8} y1={sectionY + sectionH * 0.35} x2={leftX + leftW - 8} y2={sectionY + sectionH * 0.35} stroke={DARK_OVERLAY} strokeWidth="0.7" />
+      <line x1={leftX + 8} y1={sectionY + sectionH * 0.65} x2={leftX + leftW - 8} y2={sectionY + sectionH * 0.65} stroke={DARK_OVERLAY} strokeWidth="0.7" />
       {/* Eject button */}
-      <rect x={leftX + leftW - 16} y={midY - 3} width="8" height="6" rx="1" fill="#2a2a2a" stroke="#444" strokeWidth="0.5" />
+      <rect x={leftX + leftW - 16} y={midY - 3} width="8" height="6" rx="1" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.5" />
 
       {/* Center section: controls */}
-      <rect x={centerX} y={sectionY} width={centerW} height={sectionH} rx="2" fill="#222" stroke="#444" strokeWidth="0.7" />
+      <rect x={centerX} y={sectionY} width={centerW} height={sectionH} rx="2" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
 
       {/* Power/HDD LEDs */}
-      <circle cx={centerX + 20} cy={midY - 10} r="2" fill="#333" stroke="#555" strokeWidth="0.5" />
-      <circle cx={centerX + 30} cy={midY - 10} r="2" fill="#333" stroke="#555" strokeWidth="0.5" />
+      <circle cx={centerX + 20} cy={midY - 10} r="2" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.5" />
+      <circle cx={centerX + 30} cy={midY - 10} r="2" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.5" />
 
       {/* USB 3.0 port */}
-      <rect x={centerX + 16} y={midY + 2} width="12" height="7" rx="1" fill="#1a1a1a" stroke="#2266cc" strokeWidth="0.8" />
+      <rect x={centerX + 16} y={midY + 2} width="12" height="7" rx="1" fill={DARK_OVERLAY} stroke="#2266cc" strokeWidth="0.8" />
       {/* USB 2.0 port */}
-      <rect x={centerX + 34} y={midY + 2} width="12" height="7" rx="1" fill="#1a1a1a" stroke="#555" strokeWidth="0.7" />
+      <rect x={centerX + 34} y={midY + 2} width="12" height="7" rx="1" fill={DARK_OVERLAY} stroke={DARK_EDGE} strokeWidth="0.7" />
 
       {/* Key lock */}
-      <circle cx={centerX + centerW - 24} cy={midY} r="6" fill="#2a2a2a" stroke="#555" strokeWidth="0.7" />
+      <circle cx={centerX + centerW - 24} cy={midY} r="6" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
       {/* Keyhole */}
-      <line x1={centerX + centerW - 24} y1={midY - 3} x2={centerX + centerW - 24} y2={midY + 3} stroke="#666" strokeWidth="1.2" strokeLinecap="round" />
-      <line x1={centerX + centerW - 26} y1={midY} x2={centerX + centerW - 22} y2={midY} stroke="#666" strokeWidth="1.2" strokeLinecap="round" />
+      <line x1={centerX + centerW - 24} y1={midY - 3} x2={centerX + centerW - 24} y2={midY + 3} stroke="#65686f" strokeWidth="1.2" strokeLinecap="round" />
+      <line x1={centerX + centerW - 26} y1={midY} x2={centerX + centerW - 22} y2={midY} stroke="#65686f" strokeWidth="1.2" strokeLinecap="round" />
 
       {/* Right section: ventilation mesh */}
-      <rect x={rightX} y={sectionY} width={rightW} height={sectionH} rx="2" fill="#222" stroke="#444" strokeWidth="0.7" />
+      <rect x={rightX} y={sectionY} width={rightW} height={sectionH} rx="2" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
 
       {/* Vent hole grid via pattern */}
       <defs>
         <pattern id={ventPatternId} width={holePitch} height={holePitch} patternUnits="userSpaceOnUse">
-          <rect x="0" y="0" width={holeSize} height={holeSize} rx="0.5" fill="#1a1a1a" stroke="#3a3a3a" strokeWidth="0.3" />
+          <rect x="0" y="0" width={holeSize} height={holeSize} rx="0.5" fill={DARK_OVERLAY} stroke={DARK_OVERLAY} strokeWidth="0.3" />
         </pattern>
       </defs>
       <rect x={rightX + 4} y={sectionY + 4} width={rightW - 8} height={sectionH - 8} fill={`url(#${ventPatternId})`} />
 
       {/* Branding */}
-      <text x={centerX + centerW / 2} y={sectionY + sectionH - 6} fill="#555" fontSize="5" fontFamily="system-ui" textAnchor="middle">
+      <text x={centerX + centerW / 2} y={sectionY + sectionH - 6} fill="#54575d" fontSize="5" fontFamily="system-ui" textAnchor="middle">
         INTER-TECH
       </text>
     </svg>

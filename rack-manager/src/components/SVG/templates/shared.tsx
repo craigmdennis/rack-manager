@@ -4,6 +4,14 @@
  * product photo of the UDM Pro; units are about 1.1 mm). No text and no status dots.
  * The generation prompt in server/generate-svg.mjs carries the same markup; keep the two equal.
  */
+/**
+ * The three greys of every dark device, so the rack reads as one set. The generation prompt in
+ * server/generate-svg.mjs carries the same values; keep them equal.
+ */
+export const DARK_CHASSIS = '#2d2f34'; // body, frames and raised parts
+export const DARK_OVERLAY = '#16171a'; // vents, grids, patterns and recesses
+export const DARK_EDGE = '#46494f'; // outlines
+
 /** Panel colour of every Ubiquiti device; the generation prompt carries the same value. */
 export const UNIFI_CHASSIS = '#d4d4d4';
 export const UNIFI_DISPLAY_SIZE = 20;
@@ -12,7 +20,7 @@ export const UNIFI_DISPLAY_X = 5;
 export function UnifiDisplay({ x, y, size }: { x: number; y: number; size: number }) {
   return (
     <g transform={`translate(${x},${y})`}>
-      <rect width={size} height={size} rx={size * 0.08} fill="#16171c" />
+      <rect width={size} height={size} rx={size * 0.08} fill="#16171a" />
       <circle cx={size / 2} cy={size / 2} r={size * 0.2} fill="none" stroke="#5b9bff" strokeWidth={size * 0.035} />
       <circle cx={size / 2} cy={size / 2} r={size * 0.1} fill="#3a3f4d" />
     </g>
@@ -32,7 +40,7 @@ export const SFP_W = 14.8;
 export const SFP_H = 10.2;
 
 const PORT_OPENING = '#16171a';
-const frameFill = (variant: 'dark' | 'light') => (variant === 'dark' ? '#3a3a3d' : '#b8bbc0');
+const frameFill = (variant: 'dark' | 'light') => (variant === 'dark' ? '#3d4045' : '#b8bbc0');
 
 /** RJ45 jack: frame, opening and latch notch. `variant` is the frame colour, for dark or light chassis. */
 export function RJ45Port({ x, y, variant = 'dark', notch = 'up' }: { x: number; y: number; variant?: 'dark' | 'light'; notch?: 'up' | 'down' }) {

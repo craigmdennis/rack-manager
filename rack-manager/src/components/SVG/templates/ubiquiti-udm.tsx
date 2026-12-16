@@ -37,20 +37,20 @@ export function UbiquitiUdmSVG({ width, height, name }: Props) {
 
       {/* Silver chassis */}
       <rect x="0" y="0" width={width} height={height} rx="1" fill={UNIFI_CHASSIS} />
-      <line x1="0" y1="1" x2={width} y2="1" stroke="#b0b0b0" strokeWidth="0.5" />
-      <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="#aaa" strokeWidth="0.5" />
+      <line x1="0" y1="1" x2={width} y2="1" stroke="#abaeb4" strokeWidth="0.5" />
+      <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="#abaeb4" strokeWidth="0.5" />
 
       {/* Square LED display */}
       <UnifiDisplay x={displayX} y={displayY} size={displaySize} />
 
 
       {/* Horizontal divider line */}
-      <line x1={displayX + displaySize + 12} y1={midY - 1} x2={bayX - 4} y2={midY - 1} stroke="#b0b0b0" strokeWidth="0.5" />
+      <line x1={displayX + displaySize + 12} y1={midY - 1} x2={bayX - 4} y2={midY - 1} stroke="#abaeb4" strokeWidth="0.5" />
 
       {/* HDD bay door */}
-      <rect x={bayX} y={bayY} width={bayW} height={bayH} rx="2" fill="#ccc" stroke="#aaa" strokeWidth="0.5" />
-      <circle cx={bayX + bayW / 2} cy={midY} r="1" fill="#aaa" />
-      <line x1={bayX + 4} y1={bayY + bayH - 3} x2={bayX + bayW - 4} y2={bayY + bayH - 3} stroke="#aaa" strokeWidth="0.5" />
+      <rect x={bayX} y={bayY} width={bayW} height={bayH} rx="2" fill="#cbcdd1" stroke="#abaeb4" strokeWidth="0.5" />
+      <circle cx={bayX + bayW / 2} cy={midY} r="1" fill="#abaeb4" />
+      <line x1={bayX + 4} y1={bayY + bayH - 3} x2={bayX + bayW - 4} y2={bayY + bayH - 3} stroke="#abaeb4" strokeWidth="0.5" />
 
       {/* RJ45 ports - 2 rows of 4 */}
       {Array.from({ length: 8 }, (_, i) => {
@@ -70,7 +70,7 @@ export function UbiquitiUdmSVG({ width, height, name }: Props) {
       {[0, 1].map((i) => <SFPPort key={`sfp${i}`} x={sfpStartX + i * (SFP_W + 4)} y={midY - SFP_H / 2} variant="light" />)}
 
       {/* Reset button */}
-      <circle cx={width - 16} cy={midY} r="2" fill="#ccc" stroke="#999" strokeWidth="0.5" />
+      <circle cx={width - 16} cy={midY} r="2" fill="#cbcdd1" stroke="#9a9da4" strokeWidth="0.5" />
     </svg>
   );
 }

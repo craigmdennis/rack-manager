@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { DARK_CHASSIS, DARK_EDGE, DARK_OVERLAY } from './shared';
 
 interface Props {
   width: number;
@@ -36,27 +37,27 @@ export function SilverstoneRM21SVG({ width, height, name }: Props) {
       <title>{name}</title>
 
       {/* Main chassis */}
-      <rect x="0" y="0" width={width} height={height} fill="#1a1a1a" />
+      <rect x="0" y="0" width={width} height={height} fill={DARK_CHASSIS} />
 
       {/* Control panel area */}
-      <rect x={panelX} y={panelY} width={panelW} height={panelH} rx="2" fill="#111" stroke="#444" strokeWidth="0.7" />
+      <rect x={panelX} y={panelY} width={panelW} height={panelH} rx="2" fill={DARK_OVERLAY} stroke={DARK_EDGE} strokeWidth="0.7" />
       {/* Blue power LED */}
       <circle cx={panelX + 10} cy={panelY + panelH / 2} r="2.5" fill="#4488ff" />
       {/* USB 3.0 port (blue) */}
-      <rect x={panelX + 20} y={panelY + panelH / 2 - 3} width="11" height="6" rx="1" fill="#1a1a1a" stroke="#2266cc" strokeWidth="1" />
+      <rect x={panelX + 20} y={panelY + panelH / 2 - 3} width="11" height="6" rx="1" fill={DARK_OVERLAY} stroke="#2266cc" strokeWidth="1" />
       {/* USB 2.0 port */}
-      <rect x={panelX + 36} y={panelY + panelH / 2 - 3} width="11" height="6" rx="1" fill="#1a1a1a" stroke="#555" strokeWidth="0.7" />
+      <rect x={panelX + 36} y={panelY + panelH / 2 - 3} width="11" height="6" rx="1" fill={DARK_OVERLAY} stroke={DARK_EDGE} strokeWidth="0.7" />
       {/* Power/reset buttons */}
-      <circle cx={panelX + 58} cy={panelY + panelH / 2} r="3.5" fill="#222" stroke="#555" strokeWidth="0.7" />
-      <circle cx={panelX + 70} cy={panelY + panelH / 2} r="2.5" fill="#222" stroke="#555" strokeWidth="0.7" />
+      <circle cx={panelX + 58} cy={panelY + panelH / 2} r="3.5" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
+      <circle cx={panelX + 70} cy={panelY + panelH / 2} r="2.5" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
 
       {/* Mesh ventilation grille */}
       <defs>
         <pattern id={ventPatternId} width="3" height="3" patternUnits="userSpaceOnUse">
-          <line x1="1.5" y1="0" x2="1.5" y2="3" stroke="#3a3a3a" strokeWidth="0.7" />
+          <line x1="1.5" y1="0" x2="1.5" y2="3" stroke={DARK_CHASSIS} strokeWidth="0.7" />
         </pattern>
       </defs>
-      <rect x={ventX} y={ventY} width={ventW} height={ventH} rx="2" fill="#111" />
+      <rect x={ventX} y={ventY} width={ventW} height={ventH} rx="2" fill={DARK_OVERLAY} />
       <rect x={ventX + 2} y={ventY + 2} width={ventW - 4} height={ventH - 4} fill={`url(#${ventPatternId})`} />
 
       {/* Drive bays */}
@@ -66,7 +67,7 @@ export function SilverstoneRM21SVG({ width, height, name }: Props) {
         return (
           <g key={i}>
             {/* Bay housing */}
-            <rect x={x} y={bayY} width={bayW} height={bayH} rx="1.5" fill="#1a1a1a" stroke="#444" strokeWidth="0.7" />
+            <rect x={x} y={bayY} width={bayW} height={bayH} rx="1.5" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
             {/* Drive ventilation pattern */}
             {Array.from({ length: 5 }, (_, j) => (
               <line
@@ -75,7 +76,7 @@ export function SilverstoneRM21SVG({ width, height, name }: Props) {
                 y1={bayY + 6 + j * (bayH - 12) / 4}
                 x2={x + bayW - latchW - 4}
                 y2={bayY + 6 + j * (bayH - 12) / 4}
-                stroke="#3a3a3a"
+                stroke={DARK_OVERLAY}
                 strokeWidth="1"
               />
             ))}
@@ -102,7 +103,7 @@ export function SilverstoneRM21SVG({ width, height, name }: Props) {
       })}
 
       {/* Branding - subtle */}
-      <text x={ventX + ventW / 2} y={ventY + ventH + 8} fill="#555" fontSize="5" fontFamily="system-ui" textAnchor="middle">
+      <text x={ventX + ventW / 2} y={ventY + ventH + 8} fill="#54575d" fontSize="5" fontFamily="system-ui" textAnchor="middle">
         SILVERSTONE
       </text>
     </svg>

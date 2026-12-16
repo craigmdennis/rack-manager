@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { DARK_CHASSIS, DARK_EDGE, DARK_OVERLAY } from './shared';
 
 interface Props {
   width: number;
@@ -40,27 +41,27 @@ export function SilverstoneRM44SVG({ width, height, name }: Props) {
           <path
             d={`M0,${triH} L${triSize / 2},0 L${triSize},${triH} Z`}
             fill="none"
-            stroke="#4a4a4a"
+            stroke={DARK_CHASSIS}
             strokeWidth="0.8"
           />
           {/* Row 2: downward triangle */}
           <path
             d={`M0,${triH} L${triSize / 2},${triH * 2} L${triSize},${triH} Z`}
             fill="none"
-            stroke="#4a4a4a"
+            stroke={DARK_CHASSIS}
             strokeWidth="0.8"
           />
         </pattern>
       </defs>
 
       {/* Outer chassis */}
-      <rect x="0" y="0" width={width} height={height} fill="#252525" />
+      <rect x="0" y="0" width={width} height={height} fill={DARK_CHASSIS} />
 
       {/* Frame border */}
-      <rect x={frameInset} y={frameInset} width={width - frameInset * 2} height={height - frameInset * 2} fill="#2a2a2a" stroke="#444" strokeWidth="0.7" />
+      <rect x={frameInset} y={frameInset} width={width - frameInset * 2} height={height - frameInset * 2} fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
 
       {/* Mesh background */}
-      <rect x={meshX} y={meshY} width={meshW} height={meshH} fill="#222" />
+      <rect x={meshX} y={meshY} width={meshW} height={meshH} fill={DARK_OVERLAY} />
 
       {/* Triangle mesh pattern overlay */}
       <rect x={meshX} y={meshY} width={meshW} height={meshH} fill={`url(#${patternId})`} />
@@ -68,24 +69,24 @@ export function SilverstoneRM44SVG({ width, height, name }: Props) {
       {/* V-notch cutout at top center */}
       <path
         d={`M${notchX},${notchY} L${width / 2},${notchY + notchH} L${notchX + notchW},${notchY} Z`}
-        fill="#2a2a2a"
-        stroke="#444"
+        fill={DARK_CHASSIS}
+        stroke={DARK_EDGE}
         strokeWidth="0.7"
       />
 
       {/* Key lock mechanism */}
-      <circle cx={lockCx} cy={lockCy} r="4" fill="#333" stroke="#555" strokeWidth="0.7" />
+      <circle cx={lockCx} cy={lockCy} r="4" fill={DARK_CHASSIS} stroke={DARK_EDGE} strokeWidth="0.7" />
       {/* Keyhole */}
-      <line x1={lockCx} y1={lockCy - 2} x2={lockCx} y2={lockCy + 2} stroke="#666" strokeWidth="1" strokeLinecap="round" />
-      <line x1={lockCx - 1.5} y1={lockCy} x2={lockCx + 1.5} y2={lockCy} stroke="#666" strokeWidth="1" strokeLinecap="round" />
+      <line x1={lockCx} y1={lockCy - 2} x2={lockCx} y2={lockCy + 2} stroke="#65686f" strokeWidth="1" strokeLinecap="round" />
+      <line x1={lockCx - 1.5} y1={lockCy} x2={lockCx + 1.5} y2={lockCy} stroke="#65686f" strokeWidth="1" strokeLinecap="round" />
 
       {/* Silverstone logo text */}
-      <text x={width / 2} y={notchY + notchH + 14} fill="#666" fontSize="7" fontFamily="system-ui" fontWeight="600" textAnchor="middle" letterSpacing="1.5">
+      <text x={width / 2} y={notchY + notchH + 14} fill="#65686f" fontSize="7" fontFamily="system-ui" fontWeight="600" textAnchor="middle" letterSpacing="1.5">
         SILVERSTONE
       </text>
 
       {/* Bottom lip */}
-      <rect x={frameInset} y={height - frameInset - 3} width={width - frameInset * 2} height={3} fill="#222" />
+      <rect x={frameInset} y={height - frameInset - 3} width={width - frameInset * 2} height={3} fill={DARK_OVERLAY} />
     </svg>
   );
 }

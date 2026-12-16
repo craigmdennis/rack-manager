@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { DARK_CHASSIS, DARK_EDGE, DARK_OVERLAY } from './shared';
 
 interface Props {
   width: number;
@@ -7,7 +7,6 @@ interface Props {
 }
 
 export function AcInfinityCloudplateSVG({ width, height, name }: Props) {
-  const patternId = useId();
   const cy = height / 2;
 
   // Grille sections: left (2 fans), right (1 fan), center LCD
@@ -39,46 +38,40 @@ export function AcInfinityCloudplateSVG({ width, height, name }: Props) {
       <title>{name}</title>
 
       {/* Brushed dark chassis */}
-      <rect x={0} y={0} width={width} height={height} rx={2} fill="#1a1a1a" />
-      <defs>
-        <pattern id={patternId} width="2" height="2" patternUnits="userSpaceOnUse">
-          <line x1="0" y1="0" x2="2" y2="0" stroke="#222" strokeWidth="0.3" />
-        </pattern>
-      </defs>
-      <rect x={0} y={0} width={width} height={height} rx={2} fill={`url(#${patternId})`} opacity="0.5" />
+      <rect x={0} y={0} width={width} height={height} rx={2} fill={DARK_CHASSIS} />
 
       {/* Left grille (2 fans) */}
-      <rect x={leftGrilleX} y={grilleY} width={leftGrilleW} height={grilleH} rx={2} fill="#111" stroke="#333" strokeWidth="0.5" />
+      <rect x={leftGrilleX} y={grilleY} width={leftGrilleW} height={grilleH} rx={2} fill={DARK_OVERLAY} stroke={DARK_EDGE} strokeWidth="0.5" />
       {Array.from({ length: slatCount }, (_, i) => {
         const sy = grilleY + slatGap * (i + 1);
         return (
-          <line key={`ls-${i}`} x1={leftGrilleX + 3} y1={sy} x2={leftGrilleX + leftGrilleW - 3} y2={sy} stroke="#2a2a2a" strokeWidth="1.2" strokeLinecap="round" />
+          <line key={`ls-${i}`} x1={leftGrilleX + 3} y1={sy} x2={leftGrilleX + leftGrilleW - 3} y2={sy} stroke={DARK_CHASSIS} strokeWidth="1.2" strokeLinecap="round" />
         );
       })}
       {fanPositions.map((pos, i) => (
         <g key={`lf-${i}`}>
-          <circle cx={leftGrilleX + leftGrilleW * pos} cy={cy} r={fanR} fill="none" stroke="#333" strokeWidth="0.8" />
-          <circle cx={leftGrilleX + leftGrilleW * pos} cy={cy} r={fanR * 0.4} fill="none" stroke="#2a2a2a" strokeWidth="0.5" />
+          <circle cx={leftGrilleX + leftGrilleW * pos} cy={cy} r={fanR} fill="none" stroke={DARK_EDGE} strokeWidth="0.8" />
+          <circle cx={leftGrilleX + leftGrilleW * pos} cy={cy} r={fanR * 0.4} fill="none" stroke={DARK_CHASSIS} strokeWidth="0.5" />
         </g>
       ))}
 
       {/* Right grille (2 fans) */}
-      <rect x={rightGrilleX} y={grilleY} width={rightGrilleW} height={grilleH} rx={2} fill="#111" stroke="#333" strokeWidth="0.5" />
+      <rect x={rightGrilleX} y={grilleY} width={rightGrilleW} height={grilleH} rx={2} fill={DARK_OVERLAY} stroke={DARK_EDGE} strokeWidth="0.5" />
       {Array.from({ length: slatCount }, (_, i) => {
         const sy = grilleY + slatGap * (i + 1);
         return (
-          <line key={`rs-${i}`} x1={rightGrilleX + 3} y1={sy} x2={rightGrilleX + rightGrilleW - 3} y2={sy} stroke="#2a2a2a" strokeWidth="1.2" strokeLinecap="round" />
+          <line key={`rs-${i}`} x1={rightGrilleX + 3} y1={sy} x2={rightGrilleX + rightGrilleW - 3} y2={sy} stroke={DARK_CHASSIS} strokeWidth="1.2" strokeLinecap="round" />
         );
       })}
       {fanPositions.map((pos, i) => (
         <g key={`rf-${i}`}>
-          <circle cx={rightGrilleX + rightGrilleW * pos} cy={cy} r={fanR} fill="none" stroke="#333" strokeWidth="0.8" />
-          <circle cx={rightGrilleX + rightGrilleW * pos} cy={cy} r={fanR * 0.4} fill="none" stroke="#2a2a2a" strokeWidth="0.5" />
+          <circle cx={rightGrilleX + rightGrilleW * pos} cy={cy} r={fanR} fill="none" stroke={DARK_EDGE} strokeWidth="0.8" />
+          <circle cx={rightGrilleX + rightGrilleW * pos} cy={cy} r={fanR * 0.4} fill="none" stroke={DARK_CHASSIS} strokeWidth="0.5" />
         </g>
       ))}
 
       {/* Center LCD controller */}
-      <rect x={lcdX} y={lcdY} width={lcdW} height={lcdH} rx={3} fill="#0a0a0a" stroke="#333" strokeWidth="0.7" />
+      <rect x={lcdX} y={lcdY} width={lcdW} height={lcdH} rx={3} fill="#0d0e11" stroke={DARK_EDGE} strokeWidth="0.7" />
 
       {/* LCD screen */}
       {(() => {
@@ -108,11 +101,11 @@ export function AcInfinityCloudplateSVG({ width, height, name }: Props) {
       })()}
 
       {/* Up/down buttons */}
-      <polygon points={`${lcdX + lcdW - 10},${lcdY + 6} ${lcdX + lcdW - 7},${lcdY + 10} ${lcdX + lcdW - 13},${lcdY + 10}`} fill="#444" />
-      <polygon points={`${lcdX + lcdW - 10},${lcdY + lcdH - 6} ${lcdX + lcdW - 7},${lcdY + lcdH - 10} ${lcdX + lcdW - 13},${lcdY + lcdH - 10}`} fill="#444" />
+      <polygon points={`${lcdX + lcdW - 10},${lcdY + 6} ${lcdX + lcdW - 7},${lcdY + 10} ${lcdX + lcdW - 13},${lcdY + 10}`} fill={DARK_EDGE} />
+      <polygon points={`${lcdX + lcdW - 10},${lcdY + lcdH - 6} ${lcdX + lcdW - 7},${lcdY + lcdH - 10} ${lcdX + lcdW - 13},${lcdY + lcdH - 10}`} fill={DARK_EDGE} />
 
       {/* AC INFINITY branding */}
-      <text x={width / 2} y={height - 3} fill="#555" fontSize="5" fontFamily="system-ui" fontWeight="500" textAnchor="middle" letterSpacing="1.5">
+      <text x={width / 2} y={height - 3} fill="#54575d" fontSize="5" fontFamily="system-ui" fontWeight="500" textAnchor="middle" letterSpacing="1.5">
         AC INFINITY
       </text>
     </svg>

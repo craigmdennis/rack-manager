@@ -42,8 +42,8 @@ export function UbiquitiSVG({ width, height, name, productName }: Props) {
 
       {/* Silver chassis */}
       <rect x="0" y="0" width={width} height={height} rx="1" fill={UNIFI_CHASSIS} />
-      <line x1="0" y1="1" x2={width} y2="1" stroke="#b0b0b0" strokeWidth="0.5" />
-      <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="#aaa" strokeWidth="0.5" />
+      <line x1="0" y1="1" x2={width} y2="1" stroke="#abaeb4" strokeWidth="0.5" />
+      <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="#abaeb4" strokeWidth="0.5" />
 
       {/* Horizontal vent slits (top area) */}
       {[0.22, 0.30].map((pct, i) => (
@@ -53,7 +53,7 @@ export function UbiquitiSVG({ width, height, name, productName }: Props) {
           y1={height * pct}
           x2={portBlockStartX - 10}
           y2={height * pct}
-          stroke="#bbb"
+          stroke="#b8bbc0"
           strokeWidth="0.7"
         />
       ))}
@@ -83,7 +83,7 @@ export function UbiquitiSVG({ width, height, name, productName }: Props) {
       {[0, 1].map((i) => <SFPPort key={`sfp${i}`} x={sfpX + i * (SFP_W + 3)} y={midY - SFP_H / 2} variant="light" />)}
 
       {/* Reset button */}
-      <circle cx={width - 14} cy={midY} r="2" fill="#ccc" stroke="#999" strokeWidth="0.5" />
+      <circle cx={width - 14} cy={midY} r="2" fill="#cbcdd1" stroke="#9a9da4" strokeWidth="0.5" />
     </svg>
   );
 }
