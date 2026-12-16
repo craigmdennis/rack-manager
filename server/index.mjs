@@ -282,7 +282,27 @@ async function handleSteamBackfill(req, res) {
   return send(res, 200, JSON.stringify(results), { 'content-type': 'application/json; charset=utf-8' });
 }
 
+let generating = false; // one Claude run at a time: each run spends the owner's quota
+
 async function handleGenerateTemplate(req, res, run) {
+  const json = { 'content-type': 'application/json; charset=utf-8' };
+  // A page on another site can POST here from the user's browser. Requiring JSON forces a CORS
+  // preflight, which this server never approves; Sec-Fetch-Site names cross-site requests outright.
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') return send(res, 403, JSON.stringify({ error: 'Cross-site request refused' }), json);
+  if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+    return send(res, 415, JSON.stringify({ error: 'Content-Type must be application/json' }), json);
+  }
+  if (generating) return send(res, 429, JSON.stringify({ error: 'Another drawing is being generated. Try again when it finishes.' }), json);
+  generating = true;
+  try {
+    return await generateTemplate(req, res, run);
+  } finally {
+    generating = false;
+  }
+}
+
+async function generateTemplate(req, res, run) {
   if (req.method !== 'POST') return send(res, 405, '');
   let body;
   try {

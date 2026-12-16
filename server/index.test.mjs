@@ -265,6 +265,15 @@ test('POST /api/templates/generate rejects output with no SVG, a wrong viewBox, 
   }
 });
 
+test('POST /api/templates/generate refuses cross-site and non-JSON requests before running Claude', async () => {
+  let ran = false;
+  fakeClaude = async () => { ran = true; return '<svg/>'; };
+  const post = (headers) => fetch(`${baseUrl}/api/templates/generate`, { method: 'POST', headers, body: JSON.stringify({ image: photo, productName: 'X', uSize: 1 }) });
+  assert.equal((await post({ 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await post({ 'content-type': 'text/plain' })).status, 415);
+  assert.equal(ran, false);
+});
+
 test('POST /api/templates/generate stops the Claude run when the browser cancels the request', async () => {
   let started;
   const running = new Promise((resolve) => { started = resolve; });

@@ -143,6 +143,7 @@ function runClaude(prompt, image, signal) {
       if (!result || result.is_error) return reject(new Error(`Claude returned no result: ${String(result?.result ?? '').slice(0, 300)}`));
       resolve(result.result);
     });
+    child.stdin.on('error', () => {}); // a killed child closes the pipe mid-write; 'close' reports it
     child.stdin.end(`${JSON.stringify({ type: 'user', message: { role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } },
       { type: 'text', text: prompt },
