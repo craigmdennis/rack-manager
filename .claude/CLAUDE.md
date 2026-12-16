@@ -46,6 +46,7 @@ Zustand store (`src/store/store.ts`) is the single source of truth. Components s
 1. **Rack View** — 2D rack visualization with drag-drop reordering in whole-U steps. `src/lib/rack-layout.ts` holds the layout rule; `src/components/Rack/useRackDrag.ts` maps pointer and key events to it.
 2. **Games View** — Card grid with system assignments and hardware requirements.
 3. **Components View** — Kanban board grouped by system with drag-drop between columns.
+4. **Devices View** — `src/components/Devices/DevicesView.tsx` lists every device, in the rack or in storage. A row opens the same device detail sheet as the rack.
 
 Each tab has an associated detail sheet (right panel) for editing/creating.
 

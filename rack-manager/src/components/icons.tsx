@@ -48,6 +48,17 @@ export function RackIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+export function DevicesIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" strokeWidth={1.5} {...STROKE_PROPS}>
+      <rect x="2" y="4" width="16" height="5" rx="1.5" />
+      <rect x="2" y="11" width="16" height="5" rx="1.5" />
+      <line x1="5" y1="6.5" x2="5.01" y2="6.5" />
+      <line x1="5" y1="13.5" x2="5.01" y2="13.5" />
+    </svg>
+  );
+}
+
 export function GamesIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth={1.5} {...STROKE_PROPS}>

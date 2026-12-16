@@ -5,6 +5,7 @@ import {
   RackIcon,
   GamesIcon,
   ComponentsIcon,
+  DevicesIcon,
   SunIcon,
   MoonIcon,
   SettingsIcon,
@@ -44,6 +45,14 @@ export function Sidebar() {
         >
           <ComponentsIcon />
           <span className="text-[9px] font-medium leading-none">Parts</span>
+        </Tabs.Trigger>
+
+        <Tabs.Trigger
+          value="devices"
+          className="group flex flex-col items-center gap-0.5 p-2 rounded-[10px] w-12 text-sidebar-icon-inactive data-[state=active]:bg-sidebar-active-bg data-[state=active]:text-sidebar-icon-active hover:text-sidebar-icon-active transition-colors"
+        >
+          <DevicesIcon />
+          <span className="text-[9px] font-medium leading-none">Devices</span>
         </Tabs.Trigger>
       </Tabs.List>
 
