@@ -10,6 +10,7 @@ const patterns: [RegExp, string][] = [
   [/inter.?tech|ipc.*3u|3u.*3098/i, 'intertech-3u'],
   [/4u.*rackmount|rackmount.*4u/i, 'rackmount-pc'],
   [/2u.*server|server.*2u/i, 'rackmount-pc'],
+  [/jet\s*kvm/i, 'jetkvm-mount'],
   [/apc|ups|battery|smart-ups/i, 'ups'],
   [/patch.*panel/i, 'patch-panel'],
   [/fan|cooling/i, 'fan-unit'],

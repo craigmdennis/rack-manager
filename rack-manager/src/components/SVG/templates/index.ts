@@ -11,6 +11,7 @@ import { UbiquitiUdmSVG } from './ubiquiti-udm';
 import { SilverstoneRM21SVG } from './silverstone-rm21';
 import { SilverstoneRM44SVG } from './silverstone-rm44';
 import { InterTech3USVG } from './intertech-3u';
+import { JetKvmMountSVG } from './jetkvm-mount';
 
 interface TemplateProps {
   width: number;
@@ -29,6 +30,7 @@ export const BUILT_IN_TEMPLATES: Record<string, { label: string; Component: Comp
   'silverstone-rm21': { label: 'SilverStone RM21', Component: SilverstoneRM21SVG },
   'silverstone-rm44': { label: 'SilverStone RM44', Component: SilverstoneRM44SVG },
   'intertech-3u': { label: 'Inter-Tech 3U', Component: InterTech3USVG },
+  'jetkvm-mount': { label: 'JetKVM and NUC 2U mount', Component: JetKvmMountSVG },
   ups: { label: 'UPS', Component: UpsSVG },
   'fan-unit': { label: 'Fan unit', Component: FanUnitSVG },
   shelf: { label: 'Shelf', Component: ShelfSVG },
