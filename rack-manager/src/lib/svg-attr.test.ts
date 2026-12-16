@@ -12,6 +12,6 @@ test('removes anything that can load from another site', () => {
   for (const [name, value] of [
     ['fill', 'url(https://evil.example/x.svg#a)'], ['fill', "url('//evil.example/x')"], ['fill', 'u\\72l(https://evil.example)'],
     ['filter', 'url(#a) url(http://evil.example)'], ['mask', 'image-set("https://evil.example/a.png" 1x)'],
-    ['style', 'fill: red'], ['href', 'https://evil.example'], ['xlink:href', 'data:image/svg+xml,x'], ['fill', 'var(--x)'],
+    ['style', 'fill: red'], ['href', 'https://evil.example'], ['xlink:href', 'data:image/svg+xml,x'], ['x:href', 'https://evil.example'], ['fill', 'var(--x)'],
   ]) expect(isSafeSvgAttr(name, value), `${name}=${value}`).toBe(false);
 });
