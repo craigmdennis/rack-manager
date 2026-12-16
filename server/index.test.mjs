@@ -265,13 +265,35 @@ test('POST /api/templates/generate rejects output with no SVG, a wrong viewBox, 
   }
 });
 
-test('POST /api/templates/generate refuses cross-site and non-JSON requests before running Claude', async () => {
+test('every /api write refuses cross-site and non-JSON requests before acting', async () => {
   let ran = false;
   fakeClaude = async () => { ran = true; return '<svg/>'; };
-  const post = (headers) => fetch(`${baseUrl}/api/templates/generate`, { method: 'POST', headers, body: JSON.stringify({ image: photo, productName: 'X', uSize: 1 }) });
-  assert.equal((await post({ 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' })).status, 403);
-  assert.equal((await post({ 'content-type': 'text/plain' })).status, 415);
+  const before = await (await fetch(`${baseUrl}/api/data`)).text();
+  const bodies = {
+    '/api/templates/generate': { image: photo, productName: 'X', uSize: 1 },
+    '/api/data': { rack: { totalU: 3 }, devices: {}, games: {}, components: {} },
+    '/api/steam-backfill': [],
+  };
+  for (const [path, body] of Object.entries(bodies)) {
+    const post = (headers) => fetch(`${baseUrl}${path}`, { method: 'POST', headers: { 'x-force-overwrite': 'true', ...headers }, body: JSON.stringify(body) });
+    assert.equal((await post({ 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' })).status, 403, path);
+    assert.equal((await post({ 'content-type': 'application/json', origin: 'https://other.example' })).status, 403, path);
+    assert.equal((await post({ 'content-type': 'text/plain' })).status, 415, path);
+  }
   assert.equal(ran, false);
+  assert.equal(await (await fetch(`${baseUrl}/api/data`)).text(), before);
+});
+
+test('POST /api/templates/generate runs one generation at a time and frees the lock afterwards', async () => {
+  let release;
+  fakeClaude = () => new Promise((resolve) => { release = () => resolve('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 40.5"/>'); });
+  const first = generate({ productName: 'X', uSize: 1 });
+  while (!release) await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await generate({ productName: 'Y', uSize: 1 })).status, 429);
+  release();
+  await first;
+  fakeClaude = async () => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 40.5"/>';
+  assert.notEqual((await generate({ productName: 'Z', uSize: 1 })).status, 429);
 });
 
 test('POST /api/templates/generate stops the Claude run when the browser cancels the request', async () => {

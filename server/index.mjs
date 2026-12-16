@@ -284,25 +284,27 @@ async function handleSteamBackfill(req, res) {
 
 let generating = false; // one Claude run at a time: each run spends the owner's quota
 
-async function handleGenerateTemplate(req, res, run) {
+// A page on another site can send a write here from the user's browser. Sec-Fetch-Site and Origin
+// name such a request; requiring JSON forces a CORS preflight, which this server never approves.
+// shortcut: a DNS-rebinding page passes (its Origin equals its Host); the hosted server needs a login.
+function refuseCrossSite(req, res) {
   const json = { 'content-type': 'application/json; charset=utf-8' };
-  // A page on another site can POST here from the user's browser. Requiring JSON forces a CORS
-  // preflight, which this server never approves; Sec-Fetch-Site names cross-site requests outright.
   const site = req.headers['sec-fetch-site'];
-  if (site && site !== 'same-origin' && site !== 'none') return send(res, 403, JSON.stringify({ error: 'Cross-site request refused' }), json);
+  const origin = req.headers.origin;
+  let originHost = null;
+  if (origin) { try { originHost = new URL(origin).host; } catch { originHost = ''; } }
+  if ((site && site !== 'same-origin' && site !== 'none') || (originHost !== null && originHost !== req.headers.host)) {
+    send(res, 403, JSON.stringify({ error: 'Cross-site request refused' }), json);
+    return true;
+  }
   if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
-    return send(res, 415, JSON.stringify({ error: 'Content-Type must be application/json' }), json);
+    send(res, 415, JSON.stringify({ error: 'Content-Type must be application/json' }), json);
+    return true;
   }
-  if (generating) return send(res, 429, JSON.stringify({ error: 'Another drawing is being generated. Try again when it finishes.' }), json);
-  generating = true;
-  try {
-    return await generateTemplate(req, res, run);
-  } finally {
-    generating = false;
-  }
+  return false;
 }
 
-async function generateTemplate(req, res, run) {
+async function handleGenerateTemplate(req, res, run) {
   if (req.method !== 'POST') return send(res, 405, '');
   let body;
   try {
@@ -313,7 +315,16 @@ async function generateTemplate(req, res, run) {
   // The browser cancels a generation by dropping the request; that stops the Claude run.
   const cancelled = new AbortController();
   res.on('close', () => { if (!res.writableEnded) cancelled.abort(); });
-  const result = await generateSvg(body, run, cancelled.signal);
+  // The lock covers only the Claude run, and is taken after the body is read, so a slow upload
+  // cannot hold it. generateSvg validates before its first await.
+  if (generating) return send(res, 429, JSON.stringify({ error: 'Another drawing is being generated. Try again when it finishes.' }), { 'content-type': 'application/json; charset=utf-8' });
+  generating = true;
+  let result;
+  try {
+    result = await generateSvg(body, run, cancelled.signal);
+  } finally {
+    generating = false;
+  }
   if (cancelled.signal.aborted) return;
   return send(res, result.status, JSON.stringify(result.body), { 'content-type': 'application/json; charset=utf-8' });
 }
@@ -328,6 +339,7 @@ export function createApiHandler({ dataFile, seedFile, generate }) {
     const url = req.url ?? '/';
     if (!url.startsWith('/api/')) return false;
     try {
+      if (req.method !== 'GET' && req.method !== 'HEAD' && refuseCrossSite(req, res)) return true;
       if (url === '/api/data' || url.startsWith('/api/data?')) {
         await handleApiData(req, res, dataFile, seedFile);
       } else if (url === '/api/steam-search' || url.startsWith('/api/steam-search?')) {
