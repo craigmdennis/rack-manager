@@ -66,6 +66,8 @@ interface AppStore extends AppData {
   duplicateComponent: (id: string) => string | null;
   moveComponent: (componentId: string, systemId: string | null) => void;
   renameComponentType: (oldType: string, newType: string) => void;
+  /** Deletes every part of this type, which removes its row from the Parts view. */
+  removeComponentType: (type: string) => void;
 
   // Data management
   exportData: () => string;
@@ -409,6 +411,20 @@ export const useStore = create<AppStore>((set, get) => {
         if (changed) {
           saveData(next);
         }
+        return next;
+      });
+    },
+
+    removeComponentType: (type) => {
+      set((state) => {
+        const key = type.toLowerCase();
+        const components = Object.fromEntries(Object.entries(state.components).filter(([, c]) => c.type.toLowerCase() !== key));
+        const next = {
+          ...state,
+          components,
+          selectedComponentId: state.selectedComponentId && !components[state.selectedComponentId] ? null : state.selectedComponentId,
+        };
+        saveData(next);
         return next;
       });
     },

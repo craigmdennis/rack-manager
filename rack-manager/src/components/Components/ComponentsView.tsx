@@ -20,6 +20,7 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
   const duplicateComponent = useStore((s) => s.duplicateComponent);
   const moveComponent = useStore((s) => s.moveComponent);
   const renameComponentType = useStore((s) => s.renameComponentType);
+  const removeComponentType = useStore((s) => s.removeComponentType);
   const placeholderRenames = useStore((s) => s.placeholderRenames);
 
   const allComponents = Object.values(components);
@@ -149,6 +150,13 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
                 setSessionRowTypes((prev) =>
                   prev.map((t) => (t.toLowerCase() === oldType.toLowerCase() ? newType : t)),
                 );
+              }}
+              deletableTypes={[...extraTypes, ...sessionOnlyTypes]}
+              onDeleteRowType={(type) => {
+                const count = allComponents.filter((c) => c.type.toLowerCase() === type.toLowerCase()).length;
+                if (count > 0 && !confirm(`Delete the "${type}" row and its ${count} ${count === 1 ? 'part' : 'parts'}?`)) return;
+                removeComponentType(type);
+                setSessionRowTypes((prev) => prev.filter((t) => t.toLowerCase() !== type.toLowerCase()));
               }}
             />
           </div>

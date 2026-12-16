@@ -269,6 +269,15 @@ describe('syncSteamLibrary', () => {
 });
 
 describe('component actions', () => {
+  it('removeComponentType deletes every part of that type and no other', () => {
+    const add = useStore.getState().addComponent;
+    add({ ...component('a'), type: 'Mini PC' });
+    add({ ...component('b'), type: 'mini pc' });
+    add({ ...component('c'), type: 'Fan' });
+    useStore.getState().removeComponentType('Mini PC');
+    expect(Object.keys(useStore.getState().components)).toEqual(['c']);
+  });
+
   it('addComponent / updateComponent / removeComponent', () => {
     useStore.getState().addComponent(component('c1'));
     expect(useStore.getState().components.c1).toBeDefined();

@@ -3,6 +3,7 @@ import { useDroppable } from '@dnd-kit/react';
 import type { Component, SystemStatus } from '../../types';
 import { ComponentCard } from './ComponentCard';
 import { getComponentTypeIcon } from './component-icons';
+import { CloseIcon } from '../icons';
 
 export interface LaneColumn {
   id: string;
@@ -19,6 +20,9 @@ interface Props {
   onAddAtCell: (colId: string, type: string) => void;
   onAddRowType: (type: string) => void;
   onRenameRowType: (oldType: string, newType: string) => void;
+  /** Row types that can be deleted. The built-in rows cannot. */
+  deletableTypes: string[];
+  onDeleteRowType: (type: string) => void;
 }
 
 export function SwimLaneMatrix({
@@ -30,6 +34,8 @@ export function SwimLaneMatrix({
   onAddAtCell,
   onAddRowType,
   onRenameRowType,
+  deletableTypes,
+  onDeleteRowType,
 }: Props) {
   const gridTemplateColumns = `max-content repeat(${columns.length}, minmax(160px, 1fr))`;
 
@@ -61,6 +67,7 @@ export function SwimLaneMatrix({
                 type={type}
                 existingTypes={rowTypes}
                 onRename={(newType) => onRenameRowType(type, newType)}
+                onDelete={deletableTypes.includes(type) ? () => onDeleteRowType(type) : undefined}
               />
               {columns.map((col) => (
                 <LaneCell
@@ -91,9 +98,10 @@ interface RowTypeLabelProps {
   type: string;
   existingTypes: string[];
   onRename: (newType: string) => void;
+  onDelete?: () => void;
 }
 
-function RowTypeLabel({ type, existingTypes, onRename }: RowTypeLabelProps) {
+function RowTypeLabel({ type, existingTypes, onRename, onDelete }: RowTypeLabelProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(type);
 
@@ -140,6 +148,7 @@ function RowTypeLabel({ type, existingTypes, onRename }: RowTypeLabelProps) {
   }
 
   return (
+    <div className="group flex items-center">
     <button
       type="button"
       onDoubleClick={() => {
@@ -158,6 +167,18 @@ function RowTypeLabel({ type, existingTypes, onRename }: RowTypeLabelProps) {
       <span className="shrink-0">{getComponentTypeIcon(type)}</span>
       <span className="text-[10px] uppercase tracking-wide whitespace-nowrap">{type}</span>
     </button>
+    {onDelete && (
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={`Delete ${type} row`}
+        title="Delete row"
+        className="rounded p-0.5 text-text-faint opacity-0 transition-opacity hover:text-status-red-text focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <CloseIcon size={12} />
+      </button>
+    )}
+    </div>
   );
 }
 
