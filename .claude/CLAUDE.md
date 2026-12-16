@@ -46,7 +46,8 @@ Zustand store (`src/store/store.ts`) is the single source of truth. Components s
 1. **Rack View** — 2D rack visualization with drag-drop reordering in whole-U steps. `src/lib/rack-layout.ts` holds the layout rule; `src/components/Rack/useRackDrag.ts` maps pointer and key events to it.
 2. **Games View** — Card grid with system assignments and hardware requirements.
 3. **Components View** — Kanban board grouped by system with drag-drop between columns.
-4. **Devices View** — the rack view with `exploded` set (`src/components/Rack/RackView.tsx`): the rails slide out, the devices spread apart, and each device gets a label joined to it by a line and a ring. Devices cannot be dragged there. Both views share one mounted `RackView`, so the change animates.
+
+The rack view's header has an **Exploded view** toggle (`exploded` state in `src/components/Rack/RackView.tsx`): the rails slide out, the devices spread apart, and each device gets a label joined to it by a line and a ring. Labels alternate between the right and left sides, and the rack does not move or narrow for them. The devices keep their width, so the exploded rack is taller than the window and scrolls. Devices cannot be dragged while exploded, and the rack is shown whole: zooming in, by the button or by selecting a device, turns the exploded view off.
 
 Each tab has an associated detail sheet (right panel) for editing/creating.
 

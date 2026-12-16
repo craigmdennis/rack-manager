@@ -3,7 +3,7 @@ import { ScrollArea } from 'radix-ui';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
-import { RAIL_W, SVG_W, U_H, RACK_CELL_PADDING, EXPLODE_GAP_CQW, CALLOUT_RESERVE_PX, RACK_EASE, GHOST_W_PX, contentHeight } from './rack-constants';
+import { RAIL_W, SVG_W, U_H, RACK_CELL_PADDING, EXPLODE_GAP_CQW, RACK_EASE, GHOST_W_PX, contentHeight } from './rack-constants';
 import { ViewHeader, headerBtn, headerPrimaryBtn } from '../ViewHeader';
 import { SIDE_PANEL_W_PX, SIDE_PANEL_MOTION } from '../SideDrawer';
 import { labelU, racked } from '../../lib/rack-layout';
@@ -15,7 +15,7 @@ import { DeviceSVG } from '../SVG/generator';
 const MemoRackDevice = memo(RackDevice);
 
 /**
- * The rack. Exploded (the Devices tab): the rails slide out and fade, the devices spread apart, and
+ * The rack. Exploded (the header toggle): the rails slide out and fade, the devices spread apart, and
  * each device gets a label joined to it by an angled line that ends in a ring on the device.
  */
 interface RackGridProps {
@@ -27,19 +27,19 @@ interface RackGridProps {
   /** A device was pulled out of the rack toward the Equipment drawer. */
   onDetach: () => void;
   onGhost: (ghost: DragGhost | null) => void;
+  onSelect: (id: string) => void;
 }
 
-function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost }: RackGridProps) {
+function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSelect }: RackGridProps) {
   const totalU = useStore((s) => s.rack.totalU);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
-  const selectDevice = useStore((s) => s.selectDevice);
   const setLayout = useStore((s) => s.setLayout);
   const updateDevice = useStore((s) => s.updateDevice);
 
   // Top-to-bottom order, so Tab walks the rack in the order it is drawn.
   const layout = racked(devices).sort((a, b) => a.startU - b.startU);
-  const { drag, handlersFor } = useRackDrag({ layout, totalU, gridRef, onCommit: setLayout, onSelect: selectDevice, locked: exploded, onDetach, onGhost, onStore: (id) => updateDevice(id, { startU: null }) });
+  const { drag, handlersFor } = useRackDrag({ layout, totalU, gridRef, onCommit: setLayout, onSelect, locked: exploded, onDetach, onGhost, onStore: (id) => updateDevice(id, { startU: null }) });
 
   const previewStartU = new Map(drag?.preview.map((d) => [d.id, d.startU]));
   const dragged = drag && devices[drag.id];
@@ -127,20 +127,27 @@ function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost }: Ra
             {...handlersFor(device.id)}
           >
             <MemoRackDevice device={device} dimmed={selectedDeviceId !== device.id && layout.some((d) => d.id === selectedDeviceId)} />
-            {/* Label, underline, angled line and ring. The ring sits 24px inside the cell's right
-                edge; the line leaves it at 35 degrees and meets the underline 6px inside that edge. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{ opacity: exploded ? 1 : 0, transition: exploded ? 'opacity 300ms 250ms' : 'opacity 150ms' }}
-            >
-              <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-accent bg-accent/25" style={{ left: 'calc(100% - 24px)', top: '50%' }} />
-              <span className="absolute h-px w-4 origin-left bg-accent" style={{ left: 'calc(100% - 19.1px)', top: 'calc(50% - 3.9px)', rotate: '-35deg' }} />
-              <span className="absolute min-w-40 whitespace-nowrap border-b border-accent pb-0.5 pl-4 leading-tight" style={{ left: 'calc(100% - 6px)', bottom: 'calc(50% + 12.6px)' }}>
-                <span className="block max-w-44 truncate text-[12px] font-semibold text-text-primary">{device.name}</span>
-                <span className="block max-w-44 truncate text-[10px] text-text-muted">{device.productName} · {device.uSize}U · U{labelU(totalU, device.startU, device.uSize)}</span>
-              </span>
-            </div>
+            {/* Label, underline, angled line and ring. Labels alternate sides, so two neighbours'
+                text never meets. The ring sits 24px inside the cell's edge; the line leaves it at
+                35 degrees and meets the underline 6px inside that edge. */}
+            {(() => {
+              const left = index % 2 === 1;
+              const side = left ? 'right' : 'left'; // the CSS property that measures from the far edge
+              return (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{ opacity: exploded ? 1 : 0, transition: exploded ? 'opacity 300ms 250ms' : 'opacity 150ms' }}
+                >
+                  <span className="absolute size-3 -translate-y-1/2 rounded-full border-[1.5px] border-accent bg-accent/25" style={{ [side]: 'calc(100% - 30px)', top: '50%' }} />
+                  <span className={`absolute h-px w-4 bg-accent ${left ? 'origin-right' : 'origin-left'}`} style={{ [side]: 'calc(100% - 19.1px)', top: 'calc(50% - 3.9px)', rotate: left ? '35deg' : '-35deg' }} />
+                  <span className={`absolute min-w-40 whitespace-nowrap border-b border-accent pb-0.5 leading-tight ${left ? 'pr-4 text-right [&>span]:ml-auto' : 'pl-4'}`} style={{ [side]: 'calc(100% - 6px)', bottom: 'calc(50% + 12.6px)' }}>
+                    <span className="block max-w-44 truncate text-[12px] font-semibold text-text-primary">{device.name}</span>
+                    <span className="block max-w-44 truncate text-[10px] text-text-muted">{device.productName} · {device.uSize}U · U{labelU(totalU, device.startU, device.uSize)}</span>
+                  </span>
+                </div>
+              );
+            })()}
           </div>
         );
       })}
@@ -148,7 +155,7 @@ function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost }: Ra
   );
 }
 
-export function RackView({ search, onSearchChange, exploded = false }: { search: string; onSearchChange: (value: string) => void; exploded?: boolean }) {
+export function RackView({ search, onSearchChange }: { search: string; onSearchChange: (value: string) => void }) {
   const rack = useStore((s) => s.rack);
   const devices = useStore((s) => s.devices);
   const selectedDeviceId = useStore((s) => s.selectedDeviceId);
@@ -160,6 +167,8 @@ export function RackView({ search, onSearchChange, exploded = false }: { search:
 
   const updateDevice = useStore((s) => s.updateDevice);
   const gridRef = useRef<HTMLDivElement>(null);
+  // Exploded view: the rails slide out, the devices spread apart and each gets a label.
+  const [exploded, setExploded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The drawing that follows the pointer during a drag between the rack and the Equipment drawer.
   const [ghost, setGhost] = useState<DragGhost | null>(null);
@@ -168,15 +177,19 @@ export function RackView({ search, onSearchChange, exploded = false }: { search:
   const [uInput, setUInput] = useState(String(rack.totalU));
   // Fit shows the whole rack in the visible height; zoomed uses the full 500px width and scrolls.
   const [zoomed, setZoomed] = useState(() => localStorage.getItem('rack-manager-rack-zoom') === 'in');
+  // The exploded view always shows the whole rack. Zooming in, by the button or by selecting a
+  // device, ends it.
   function toggleZoom() {
-    localStorage.setItem('rack-manager-rack-zoom', zoomed ? 'fit' : 'in');
-    setZoomed(!zoomed);
+    const next = exploded || !zoomed;
+    localStorage.setItem('rack-manager-rack-zoom', next ? 'in' : 'fit');
+    setZoomed(next);
+    setExploded(false);
   }
   // Width that makes the rack exactly as tall as the scroll area (100cqh) minus the header row (46px),
   // the padding (32px) and the grid border, with a little slack: 88px. The rack's shape is fixed: RAIL_W + SVG_W + RAIL_W wide, totalU * U_H tall.
   // Selecting a racked device zooms in on it; closing its panel returns to the chosen size.
   const focusedId = selectedDeviceId && devices[selectedDeviceId]?.startU != null ? selectedDeviceId : null;
-  const zoomedIn = zoomed || focusedId != null;
+  const zoomedIn = !exploded && (zoomed || focusedId != null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const rackRef = useRef<HTMLDivElement>(null);
   // Where the rack sat after the last render, relative to its parent, and the scroll offset then.
@@ -201,7 +214,10 @@ export function RackView({ search, onSearchChange, exploded = false }: { search:
     }
     const rect = el.getBoundingClientRect();
     const parent = el.parentElement.getBoundingClientRect();
-    const now = { key, left: rect.left - parent.left, top: rect.top - parent.top, width: rect.width, scroll: viewport.scrollTop };
+    // A render while an animation runs measures the rack mid-flight, so the animation's own
+    // transform is taken out. Cancelled above when the key changed, so it is the identity then.
+    const live = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const now = { key, left: rect.left - live.e - parent.left, top: rect.top - live.f - parent.top, width: rect.width / live.a, scroll: viewport.scrollTop };
     if (changed && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const from = `translate(${prev.left + moving.e - now.left}px, ${(prev.top - prev.scroll + moving.f) - (now.top - now.scroll)}px) scale(${(prev.width * moving.a) / now.width})`;
       // Same duration and easing as the parent's sideways shift for the detail panel.
@@ -211,11 +227,11 @@ export function RackView({ search, onSearchChange, exploded = false }: { search:
   });
   // A selected device widens the rack to the space left of the detail panel (440px, md:w-110), with 24px each side.
   const layout = racked(devices);
-  // Exploded, the rack is taller by its gaps and leaves room on the right for the labels.
-  const heightPerWidth = (rack.totalU * U_H) / (2 * RAIL_W + SVG_W) + (exploded ? (Math.max(0, layout.length - 1) * EXPLODE_GAP_CQW) / 100 : 0);
+  // The fit width ignores the exploded gaps: the devices keep their width and the taller rack scrolls.
+  const heightPerWidth = (rack.totalU * U_H) / (2 * RAIL_W + SVG_W);
   const detailOpen = Boolean(selectedDeviceId || creatingDevice);
   // The device panel covers the drawer, so the drawer takes no extra room while the panel is open.
-  const reserve = (exploded ? CALLOUT_RESERVE_PX : 0) + (drawerOpen && !detailOpen ? SIDE_PANEL_W_PX : 0);
+  const reserve = drawerOpen && !detailOpen ? SIDE_PANEL_W_PX : 0;
   const fitWidth = `clamp(200px, min(calc((100cqh - 88px) / ${heightPerWidth}), calc(100cqw - 48px - ${reserve}px)), 500px)`;
   const stored = Object.values(devices).filter((d) => d.startU == null);
   const selectDevice = useStore((s) => s.selectDevice);
@@ -287,8 +303,11 @@ export function RackView({ search, onSearchChange, exploded = false }: { search:
             </>
           }
         >
-          <button type="button" className={headerBtn} aria-pressed={zoomed} onClick={toggleZoom}>
-            {zoomed ? 'Fit rack to window' : 'Zoom in'}
+          <button type="button" className={headerBtn} aria-pressed={exploded} onClick={() => setExploded(!exploded)}>
+            Exploded view
+          </button>
+          <button type="button" className={headerBtn} aria-pressed={zoomed && !exploded} onClick={toggleZoom}>
+            {zoomed && !exploded ? 'Fit rack to window' : 'Zoom in'}
           </button>
           <button type="button" className={headerBtn} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
             Equipment · {stored.length}
@@ -302,14 +321,14 @@ export function RackView({ search, onSearchChange, exploded = false }: { search:
           style={{
             transform: (() => {
               const componentOpen = selectedComponentId || creatingComponent;
-              // Half the reserved width, so the rack stays centred in the room left of the labels and the drawer.
+              // Half the drawer's width, so the rack stays centred in the room left of the drawer.
               return `translateX(${-(detailOpen ? (componentOpen ? 260 : 220) : 0) - reserve / 2}px)`;
             })(),
           }}
         >
           {/* A container, so the exploded gaps can be a fraction of the rack's width (cqw). */}
           <div ref={rackRef} className="max-w-full" style={{ containerType: 'inline-size', width: !zoomedIn ? fitWidth : selectedDeviceId || creatingDevice ? `max(280px, calc(100cqw - ${SIDE_PANEL_W_PX}px - 48px - ${reserve}px))` : `calc(100cqw - 48px - ${reserve}px)` }}>
-            <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} />
+            <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} onSelect={(id) => { selectDevice(id); setExploded(false); }} />
           </div>
         </div>
       </ScrollArea.Viewport>

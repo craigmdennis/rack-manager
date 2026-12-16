@@ -23,7 +23,6 @@ export function App() {
     rack: '',
     games: '',
     components: '',
-    devices: '',
     settings: '',
   });
 
@@ -70,12 +69,9 @@ export function App() {
     <Tabs.Root value={view} onValueChange={handleViewChange} className="flex h-dvh overflow-hidden bg-bg-primary">
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* One panel for the rack and Devices views, so the rack stays mounted and animates between them. */}
-        {(view === 'rack' || view === 'devices') && (
-          <Tabs.Content value={view} className="flex-1 min-h-0 flex">
-            <RackView search={search} onSearchChange={setSearch} exploded={view === 'devices'} />
-          </Tabs.Content>
-        )}
+        <Tabs.Content value="rack" className="flex-1 min-h-0 flex">
+          <RackView search={search} onSearchChange={setSearch} />
+        </Tabs.Content>
         <Tabs.Content value="games" className="flex-1 min-h-0 flex">
           <GamesView search={search} onSearchChange={setSearch} />
         </Tabs.Content>

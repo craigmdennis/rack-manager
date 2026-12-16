@@ -18,14 +18,13 @@ export function contentHeight(uSize: number): number {
 
 /**
  * Padding around each device inside its rack cell, as a fraction of the rack's width (cqw) so it
- * scales with the zoom: about a 1px gap between devices and 4px beside the rails at the fit size.
+ * scales with the zoom. Two devices' vertical paddings meet, so the side padding is twice the
+ * vertical one: the space beside the rails equals the gap between devices, about 1px at the fit size.
  */
-export const RACK_CELL_PADDING = 'max(0.5px, 0.15cqw) 1.2cqw';
+export const RACK_CELL_PADDING = 'max(0.5px, 0.15cqw) max(1px, 0.3cqw)';
 
-/** Exploded view (the Devices tab): gap between devices as a percentage of the rack's width. */
+/** Exploded view: gap between devices as a percentage of the rack's width. */
 export const EXPLODE_GAP_CQW = 4;
-/** Exploded view: width kept free to the right of the rack for the device labels, in px. */
-export const CALLOUT_RESERVE_PX = 190;
 /** Duration and easing shared by every rack motion. */
 export const RACK_EASE = '450ms cubic-bezier(0.45, 0, 0.15, 1)';
 

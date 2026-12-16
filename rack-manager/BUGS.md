@@ -292,3 +292,8 @@
 - **Problem:** A generated drawing that no device used stayed in the data forever and appeared in the dropdown beside the drawing in use. The store removed a drawing only when a device stopped using it, so one that became unused another way (a direct edit of the data file, a full save from stale browser state) was never removed.
 - **Fix:** One generated drawing may exist for each product and U size (`templateKey`). `migrateData`, which runs on every load, drops every drawing that no device refers to, then keeps the most recent of two drawings of one product and moves every device to it. `saveTemplate` applies the same rule when a new drawing is saved.
 - **Key files:** `src/store/migrate.ts`, `src/store/store.ts`, `src/components/Detail/DetailSheet.tsx`
+
+### Rack jumped instead of animating between the Devices view and the rack view
+- **Problem:** Going from the Devices view back to the rack view, the rack took its new size and place at once while the devices and rails still animated, so the motion juddered. The view change renders the rack twice, one frame apart. The second render ran while the size animation was one frame old and recorded the rack's animated position as its resting position. The next view change then animated from that wrong position, which was almost the target, so no animation was visible.
+- **Fix:** The measurement removes the running animation's own transform, so a render during an animation records the resting position. The rack also no longer shifts or narrows for the labels.
+- **Key files:** `src/components/Rack/RackView.tsx`
