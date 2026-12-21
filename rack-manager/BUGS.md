@@ -318,3 +318,8 @@
 - **Problem:** The server waited on Steam with no timeout, so a request Steam never answered stayed open. `POST /api/steam-backfill` read a body of any size, and a body that was not a list threw.
 - **Fix:** Every Steam request times out after 15 seconds. The backfill body is limited to 1 MB and must be a list.
 - **Key files:** `server/index.mjs`
+
+### The Docker image stopped building after the API moved to server/
+- **Problem:** The builder stage copied only `rack-manager/` into `/build`. `vite.config.ts` imports `../server/index.mjs`, which was not in the builder, so `npm run build` failed with `Could not resolve '../server/index.mjs'` and the `docker-publish` workflow published no image.
+- **Fix:** The builder works in `/build/rack-manager` and copies `server/index.mjs` and `server/generate-svg.mjs` to `/build/server`, the same layout as the repo. The runtime stage copies from the new paths.
+- **Key files:** `Dockerfile`
