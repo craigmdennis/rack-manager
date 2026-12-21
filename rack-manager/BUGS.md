@@ -303,3 +303,18 @@
 - **Problem:** The app read `/api/data` once, at load. A tab left open kept its own copy of the whole document and POSTed that copy on its next edit. A part removed from `data/rack-data.json` outside the tab (by another tab or by editing the file) came back as soon as the open tab saved anything.
 - **Fix:** `App.tsx` calls `syncFromServer()` each time the window regains focus, so the tab holds the server's copy before the user can edit.
 - **Key files:** `components/App.tsx` (focus effect), `store/store.ts` (`syncFromServer`)
+
+### A drawing generation outlived its form
+- **Problem:** Closing the device panel, or selecting another device, while "Generate with Claude" ran left the request and the server's Claude run going. When it finished, its drawing was set on whichever device form was open by then.
+- **Fix:** An effect in the device panel aborts the request when the selected device or the create mode changes. The server already stops the Claude run when the request drops.
+- **Key files:** `src/components/Detail/DetailSheet.tsx`
+
+### Views redrew on every store change, and drawings on every pointer move
+- **Problem:** `Sidebar`, `SystemTab`, `GamesView`, `GameDetailSheet` and `ComponentDetailSheet` called `useStore()` with no selector, so each redrew on any store change. Dragging a device between the rack and the Equipment drawer redrew every stored device's drawing and both rails on each pointer move, and measured the rack each time. Each save serialised the whole document twice, and a window focus replaced every object even when the server data was the same.
+- **Fix:** Selectors everywhere. `DeviceSVG` and `GameCard` are memoised, the rails are built once per rack size, and the rack skips its measuring while only the ghost moves. `saveData` serialises once. `syncFromServer` keeps the current objects when the data is unchanged.
+- **Key files:** `src/components/SVG/generator.tsx`, `src/components/Rack/RackView.tsx`, `src/store/persistence.ts`, `src/store/store.ts`
+
+### Steam requests could hang and one request body had no size limit
+- **Problem:** The server waited on Steam with no timeout, so a request Steam never answered stayed open. `POST /api/steam-backfill` read a body of any size, and a body that was not a list threw.
+- **Fix:** Every Steam request times out after 15 seconds. The backfill body is limited to 1 MB and must be a list.
+- **Key files:** `server/index.mjs`
