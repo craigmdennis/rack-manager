@@ -1,9 +1,8 @@
 import { create } from 'zustand';
 import type { AppData, Device, Game, Component, SvgTemplate } from '../types';
-import { CURRENT_SCHEMA_VERSION } from '../types';
 import { type Layout, racked, isValidLayout, compactLayout, fitsAt } from '../lib/rack-layout';
 import { migrateData, templateKey } from './migrate';
-import { loadData, saveData, loadFromServer, seedData } from './persistence';
+import { loadData, saveData, loadFromServer, dataOf } from './persistence';
 
 export { migrateData };
 
@@ -72,7 +71,6 @@ interface AppStore extends AppData {
   // Data management
   exportData: () => string;
   importData: (json: string) => void;
-  resetData: () => void;
   syncFromServer: () => Promise<void>;
   backfillSteamRequirements: () => Promise<void>;
   /** Adds every game the Steam account owns that is not here yet. Never removes a game. Throws with the server's message. */
@@ -81,6 +79,20 @@ interface AppStore extends AppData {
 
 export const useStore = create<AppStore>((set, get) => {
   const initial = loadData();
+
+  /** Applies a change to the data and saves the result. `change` returns the same state for no change. */
+  const mutate = (change: (state: AppStore) => AppStore) => set((state) => {
+    const next = change(state);
+    if (next !== state) saveData(next);
+    return next;
+  });
+  const notCreating = { creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null, creatingComponentSystemId: null, creatingComponentType: null };
+  const nothingSelected = { selectedDeviceId: null, selectedGameId: null, selectedComponentId: null };
+  /** Replaces all data. The user chose this, so it passes the server's guard against a write that drops entries. */
+  const replaceData = (data: AppData) => {
+    saveData(data, { force: true });
+    set({ ...data, ...nothingSelected, activeTab: 'system' });
+  };
 
   // Hydrate from server on startup, then backfill Steam requirements
   loadFromServer().then((serverData) => {
@@ -130,7 +142,7 @@ export const useStore = create<AppStore>((set, get) => {
     // bottom). startU counts rows from the top, so it shifts by the change. A device that no longer
     // fits goes to storage.
     setTotalU: (totalU) => {
-      set((state) => {
+      mutate((state) => {
         if (totalU < 1) return state;
         const shift = totalU - state.rack.totalU;
         const devices = Object.fromEntries(Object.entries(state.devices).map(([id, d]) => {
@@ -138,38 +150,32 @@ export const useStore = create<AppStore>((set, get) => {
           const startU = d.startU + shift;
           return [id, { ...d, startU: startU >= 1 ? startU : null }];
         }));
-        const next = { ...state, rack: { totalU }, devices };
-        saveData(next);
-        return next;
+        return { ...state, rack: { totalU }, devices };
       });
     },
 
     addDevice: (device) => {
-      set((state) => {
+      mutate((state) => {
         if (device.startU != null && !fitsAt(racked(state.devices), state.rack.totalU, device.startU, device.uSize)) return state;
-        const next = { ...state, devices: { ...state.devices, [device.id]: device } };
-        saveData(next);
-        return next;
+        return { ...state, devices: { ...state.devices, [device.id]: device } };
       });
     },
 
     compactRack: () => get().setLayout(compactLayout(racked(get().devices))),
 
     setLayout: (layout) => {
-      set((state) => {
+      mutate((state) => {
         const devices = { ...state.devices };
         for (const { id, startU } of layout) {
           if (devices[id] && devices[id].startU !== startU) devices[id] = { ...devices[id], startU };
         }
         if (!isValidLayout(racked(devices), state.rack.totalU)) return state;
-        const next = { ...state, devices };
-        saveData(next);
-        return next;
+        return { ...state, devices };
       });
     },
 
     removeDevice: (id) => {
-      set((state) => {
+      mutate((state) => {
         const { [id]: removed, ...devices } = state.devices;
         const games = { ...state.games };
         for (const [gid, game] of Object.entries(games)) {
@@ -183,7 +189,7 @@ export const useStore = create<AppStore>((set, get) => {
             components[cid] = { ...comp, systemId: null };
           }
         }
-        const next = {
+        return {
           ...state,
           devices,
           games,
@@ -191,13 +197,11 @@ export const useStore = create<AppStore>((set, get) => {
           templates: withoutUnused(state.templates, devices, removed?.templateId),
           selectedDeviceId: state.selectedDeviceId === id ? null : state.selectedDeviceId,
         };
-        saveData(next);
-        return next;
       });
     },
 
     updateDevice: (id, updates) => {
-      set((state) => {
+      mutate((state) => {
         const device = state.devices[id];
         if (!device) return state;
         const updated = { ...device, ...updates };
@@ -207,178 +211,117 @@ export const useStore = create<AppStore>((set, get) => {
         const generated = updated.templateId ? state.templates[updated.templateId] : undefined;
         if (generated && generated.uSize !== updated.uSize) updated.templateId = null;
         const devices = { ...state.devices, [id]: updated };
-        const next = { ...state, devices, templates: withoutUnused(state.templates, devices, device.templateId) };
-        saveData(next);
-        return next;
+        return { ...state, devices, templates: withoutUnused(state.templates, devices, device.templateId) };
       });
     },
 
     saveTemplate: (template) => {
-      set((state) => {
+      mutate((state) => {
         // One drawing for each product: the new one replaces any older drawing of the same product
         // and U size, and every device that used the older one moves to the new one.
         const replaced = new Set(Object.values(state.templates).filter((t) => t.id !== template.id && templateKey(t) === templateKey(template)).map((t) => t.id));
         const templates = Object.fromEntries(Object.entries({ ...state.templates, [template.id]: template }).filter(([id]) => !replaced.has(id)));
         const devices = Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, d.templateId && replaced.has(d.templateId) ? { ...d, templateId: template.id } : d]));
-        const next = { ...state, devices, templates };
-        saveData(next);
-        return next;
+        return { ...state, devices, templates };
       });
     },
 
-    startCreatingDevice: (atU?: number) => set({
-      creatingDevice: true,
-      creatingAtU: atU ?? null,
-      creatingGame: false,
-      creatingComponent: false,
-      selectedDeviceId: null,
-      selectedGameId: null,
-      selectedComponentId: null,
-    }),
-
-    startCreatingGame: () => set({
-      creatingGame: true,
-      creatingDevice: false,
-      creatingComponent: false,
-      creatingAtU: null,
-      selectedDeviceId: null,
-      selectedGameId: null,
-      selectedComponentId: null,
-    }),
-
-    startCreatingComponent: (systemId?: string, type?: string) => set({
-      creatingComponent: true,
-      creatingDevice: false,
-      creatingGame: false,
-      creatingAtU: null,
-      creatingComponentSystemId: systemId ?? null,
-      creatingComponentType: type ?? null,
-      selectedDeviceId: null,
-      selectedGameId: null,
-      selectedComponentId: null,
-    }),
-
-    stopCreating: () => set({ creatingDevice: false, creatingGame: false, creatingComponent: false, creatingAtU: null, creatingComponentSystemId: null, creatingComponentType: null }),
+    startCreatingDevice: (atU) => set({ ...notCreating, ...nothingSelected, creatingDevice: true, creatingAtU: atU ?? null }),
+    startCreatingGame: () => set({ ...notCreating, ...nothingSelected, creatingGame: true }),
+    startCreatingComponent: (systemId, type) => set({ ...notCreating, ...nothingSelected, creatingComponent: true, creatingComponentSystemId: systemId ?? null, creatingComponentType: type ?? null }),
+    stopCreating: () => set(notCreating),
 
     addGame: (game) => {
-      set((state) => {
+      mutate((state) => {
         const games = { ...state.games, [game.id]: game };
-        const next = { ...state, games };
-        saveData(next);
-        return next;
+        return { ...state, games };
       });
     },
 
     updateGame: (id, updates) => {
-      set((state) => {
+      mutate((state) => {
         const game = state.games[id];
         if (!game) return state;
         const games = { ...state.games, [id]: { ...game, ...updates } };
-        const next = { ...state, games };
-        saveData(next);
-        return next;
+        return { ...state, games };
       });
     },
 
     removeGame: (id) => {
-      set((state) => {
+      mutate((state) => {
         const { [id]: _, ...games } = state.games;
-        const next = { ...state, games };
-        saveData(next);
-        return next;
+        return { ...state, games };
       });
     },
 
     assignGame: (gameId, systemId) => {
-      set((state) => {
+      mutate((state) => {
         const game = state.games[gameId];
         if (!game || game.systemIds.includes(systemId)) return state;
         const games = {
           ...state.games,
           [gameId]: { ...game, systemIds: [...game.systemIds, systemId] },
         };
-        const next = { ...state, games };
-        saveData(next);
-        return next;
+        return { ...state, games };
       });
     },
 
     unassignGame: (gameId, systemId) => {
-      set((state) => {
+      mutate((state) => {
         const game = state.games[gameId];
         if (!game) return state;
         const games = {
           ...state.games,
           [gameId]: { ...game, systemIds: game.systemIds.filter((s) => s !== systemId) },
         };
-        const next = { ...state, games };
-        saveData(next);
-        return next;
+        return { ...state, games };
       });
     },
 
     addComponent: (component) => {
-      set((state) => {
+      mutate((state) => {
         const components = { ...state.components, [component.id]: component };
-        const next = { ...state, components };
-        saveData(next);
-        return next;
+        return { ...state, components };
       });
     },
 
     updateComponent: (id, updates) => {
-      set((state) => {
+      mutate((state) => {
         const component = state.components[id];
         if (!component) return state;
         const components = { ...state.components, [id]: { ...component, ...updates } };
-        const next = { ...state, components };
-        saveData(next);
-        return next;
+        return { ...state, components };
       });
     },
 
     removeComponent: (id) => {
-      set((state) => {
+      mutate((state) => {
         const { [id]: _, ...components } = state.components;
-        const next = {
+        return {
           ...state,
           components,
           selectedComponentId: state.selectedComponentId === id ? null : state.selectedComponentId,
         };
-        saveData(next);
-        return next;
       });
     },
 
     duplicateComponent: (id) => {
-      const state = get();
-      const source = state.components[id];
+      const source = get().components[id];
       if (!source) return null;
       const newId = `comp-${Date.now()}`;
-      const clone: Component = {
-        ...source,
-        id: newId,
-        name: `${source.name} (copy)`,
-        systemId: null,
-      };
-      const components = { ...state.components, [newId]: clone };
-      const next = { ...state, components };
-      saveData(next);
-      set({ components });
+      mutate((state) => ({ ...state, components: { ...state.components, [newId]: { ...source, id: newId, name: `${source.name} (copy)`, systemId: null } } }));
       return newId;
     },
 
     moveComponent: (componentId, systemId) => {
-      set((state) => {
+      mutate((state) => {
         const component = state.components[componentId];
         if (!component) return state;
         const components = {
           ...state.components,
           [componentId]: { ...component, systemId },
         };
-        const next = { ...state, components };
-        saveData(next);
-        return next;
+        return { ...state, components };
       });
     },
 
@@ -416,47 +359,31 @@ export const useStore = create<AppStore>((set, get) => {
     },
 
     removeComponentType: (type) => {
-      set((state) => {
+      mutate((state) => {
         const key = type.toLowerCase();
         const components = Object.fromEntries(Object.entries(state.components).filter(([, c]) => c.type.toLowerCase() !== key));
-        const next = {
+        return {
           ...state,
           components,
           selectedComponentId: state.selectedComponentId && !components[state.selectedComponentId] ? null : state.selectedComponentId,
         };
-        saveData(next);
-        return next;
       });
     },
 
-    exportData: () => {
-      const { rack, devices, games, components, templates } = get();
-      return JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, rack, devices, games, components, templates }, null, 2);
-    },
+    exportData: () => JSON.stringify(dataOf(get()), null, 2),
 
     importData: (json) => {
       try {
-        const data = migrateData(JSON.parse(json) as AppData);
-        // User explicitly chose to replace data — bypass the server-side guard.
-        saveData(data, { force: true });
-        set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
+        replaceData(migrateData(JSON.parse(json) as AppData));
       } catch (e) {
         console.error('Invalid import data:', e);
       }
     },
 
-    resetData: () => {
-      const data = seedData();
-      // Reset is a deliberate destructive action — bypass the guard.
-      saveData(data, { force: true });
-      set({ ...data, selectedDeviceId: null, selectedGameId: null, selectedComponentId: null, activeTab: 'system' });
-    },
-
     syncFromServer: async () => {
       const data = await loadFromServer();
-      if (data) {
-        set({ ...data });
-      }
+      // Unchanged data would only give every object a new identity and redraw the whole app.
+      if (data && JSON.stringify(data) !== JSON.stringify(dataOf(get()))) set({ ...data });
     },
 
     syncSteamLibrary: async (steamId) => {
@@ -465,7 +392,7 @@ export const useStore = create<AppStore>((set, get) => {
       if (!res.ok || !body.games) throw new Error(body.error || `Steam sync failed (${res.status})`);
 
       let added = 0;
-      set((state) => {
+      mutate((state) => {
         const games = { ...state.games };
         const byAppId = new Set(Object.values(games).map((g) => g.steamAppId));
         // A game added by hand before the sync has a name but may have no app id yet.
@@ -490,9 +417,7 @@ export const useStore = create<AppStore>((set, get) => {
           };
           added++;
         }
-        const next = { ...state, games };
-        saveData(next);
-        return next;
+        return { ...state, games };
       });
       void get().backfillSteamRequirements();
       return { added, owned: body.games.length };
@@ -518,7 +443,7 @@ export const useStore = create<AppStore>((set, get) => {
         if (!res.ok) return;
         const results = await res.json() as { id: string; steamAppId: number; requirementsHtml: { minimum: string | null; recommended: string | null } }[];
 
-        set((state) => {
+        mutate((state) => {
           const updatedGames = { ...state.games };
           for (const result of results) {
             const existing = updatedGames[result.id];
@@ -530,9 +455,7 @@ export const useStore = create<AppStore>((set, get) => {
               };
             }
           }
-          const next = { ...state, games: updatedGames };
-          saveData(next);
-          return { games: updatedGames };
+          return { ...state, games: updatedGames };
         });
       } catch {
         // Backfill failed silently

@@ -353,4 +353,22 @@ describe('import / export', () => {
     expect(useStore.getState().devices.keep).toBeDefined();
     expect(useStore.getState().rack.totalU).toBe(5);
   });
+
+  it('syncFromServer keeps the same objects when the server data is unchanged, and replaces them when it differs', async () => {
+    useStore.setState({ devices: { a: device('a', 1) } });
+    const before = useStore.getState().devices;
+    const realFetch = globalThis.fetch;
+    const serve = (json: string) => { globalThis.fetch = (async () => ({ ok: true, status: 200, json: async () => JSON.parse(json) })) as unknown as typeof fetch; };
+    try {
+      serve(useStore.getState().exportData());
+      await useStore.getState().syncFromServer();
+      expect(useStore.getState().devices).toBe(before);
+
+      serve(useStore.getState().exportData().replace('"name": "a"', '"name": "renamed"'));
+      await useStore.getState().syncFromServer();
+      expect(useStore.getState().devices.a.name).toBe('renamed');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });

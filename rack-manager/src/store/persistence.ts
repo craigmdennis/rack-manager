@@ -27,22 +27,26 @@ export function loadData(): AppData {
   return seedData();
 }
 
-export function saveLocal(data: AppData) {
+function saveLocal(data: AppData) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-/** Saves the data part of `state` (callers pass the whole store state). */
+/** The data part of `state`, as it is stored. Callers pass the whole store state. */
+export function dataOf({ rack, devices, games, components, templates }: AppData): AppData {
+  return { schemaVersion: CURRENT_SCHEMA_VERSION, rack, devices, games, components, templates };
+}
+
+/** Saves the data part of `state` to localStorage and to the server. */
 export function saveData(state: AppData, opts: { force?: boolean } = {}) {
-  const { rack, devices, games, components, templates } = state;
-  const data: AppData = { schemaVersion: CURRENT_SCHEMA_VERSION, rack, devices, games, components, templates };
-  saveLocal(data);
+  const body = JSON.stringify(dataOf(state)); // serialised once for both destinations
+  localStorage.setItem(STORAGE_KEY, body);
   // Fire-and-forget save to server for cross-device sync
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (opts.force) headers['X-Force-Overwrite'] = 'true';
   fetch('/api/data', {
     method: 'POST',
     headers,
-    body: JSON.stringify(data),
+    body,
   }).catch(() => {
     // Server not available — localStorage still works as fallback
   });
