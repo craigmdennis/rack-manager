@@ -187,6 +187,11 @@ test('GET /api/steam-search returns appId/name/coverUrl for a known term', async
   }
 });
 
+test('POST /api/steam-backfill refuses a body that is not a list', async () => {
+  const res = await fetch(`${baseUrl}/api/steam-backfill`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(res.status, 400);
+});
+
 test('POST /api/steam-backfill returns enriched requirements per game', async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {

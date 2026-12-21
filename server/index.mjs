@@ -92,6 +92,12 @@ function send(res, status, body, headers = {}) {
   res.end(body);
 }
 
+const JSON_TYPE = { 'content-type': 'application/json; charset=utf-8' };
+const sendJson = (res, status, value) => send(res, status, JSON.stringify(value), JSON_TYPE);
+
+// Steam gets 15 seconds to answer, so a request that Steam never answers does not stay open.
+const steamFetch = (url) => fetch(url, { signal: AbortSignal.timeout(15_000) });
+
 async function ensureDataFile(dataFile, seedFile) {
   if (await exists(dataFile)) return;
   await mkdir(dirname(dataFile), { recursive: true });
@@ -102,7 +108,7 @@ async function handleApiData(req, res, dataFile, seedFile) {
   if (req.method === 'GET') {
     await ensureDataFile(dataFile, seedFile);
     const body = await readFile(dataFile, 'utf-8');
-    return send(res, 200, body, { 'content-type': 'application/json; charset=utf-8' });
+    return send(res, 200, body, JSON_TYPE);
   }
   if (req.method === 'POST') {
     let body;
@@ -110,13 +116,13 @@ async function handleApiData(req, res, dataFile, seedFile) {
       body = await readBody(req, MAX_DATA_BYTES);
     } catch (err) {
       if (err.code === 'PAYLOAD_TOO_LARGE') {
-        return send(res, 413, JSON.stringify({ ok: false, error: 'Payload exceeds 5MB limit' }), { 'content-type': 'application/json; charset=utf-8' });
+        return sendJson(res, 413, { ok: false, error: 'Payload exceeds 5MB limit' });
       }
       throw err;
     }
     const result = validateDataPayload(body);
     if (!result.ok) {
-      return send(res, 400, JSON.stringify({ ok: false, error: result.error }), { 'content-type': 'application/json; charset=utf-8' });
+      return sendJson(res, 400, { ok: false, error: result.error });
     }
     const force = req.headers['x-force-overwrite'] === 'true';
     if (!force && await exists(dataFile)) {
@@ -125,7 +131,7 @@ async function handleApiData(req, res, dataFile, seedFile) {
         const lossError = detectDataLoss(result.data, existingRaw);
         if (lossError) {
           console.warn('[api/data] refused write:', lossError);
-          return send(res, 409, JSON.stringify({ ok: false, error: lossError }), { 'content-type': 'application/json; charset=utf-8' });
+          return sendJson(res, 409, { ok: false, error: lossError });
         }
       } catch (err) {
         console.warn('[api/data] data-loss check failed:', err);
@@ -140,7 +146,7 @@ async function handleApiData(req, res, dataFile, seedFile) {
       }
     }
     await writeFile(dataFile, body, 'utf-8');
-    return send(res, 200, JSON.stringify({ ok: true }), { 'content-type': 'application/json; charset=utf-8' });
+    return sendJson(res, 200, { ok: true });
   }
   return send(res, 405, '');
 }
@@ -163,7 +169,7 @@ async function serveStatic(req, res, distDir) {
 
 async function fetchSteamRequirements(appId) {
   try {
-    const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appId}`);
+    const r = await steamFetch(`https://store.steampowered.com/api/appdetails?appids=${appId}`);
     if (!r.ok) return { minimum: null, recommended: null };
     const data = await r.json();
     const appData = data[String(appId)];
@@ -190,7 +196,7 @@ async function fetchSteamCovers(appIds) {
         context: { country_code: 'US', language: 'english' },
         data_request: { include_assets: true },
       };
-      const r = await fetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+      const r = await steamFetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
       if (!r.ok) continue;
       for (const item of (await r.json())?.response?.store_items ?? []) {
         const file = item.assets?.library_capsule_2x ?? item.assets?.library_capsule;
@@ -210,47 +216,46 @@ async function handleSteamSearch(req, res) {
   if (req.method !== 'GET') return send(res, 405, '');
   const u = new URL(req.url, 'http://localhost');
   const term = u.searchParams.get('term');
-  if (!term) return send(res, 200, 'null', { 'content-type': 'application/json; charset=utf-8' });
+  if (!term) return sendJson(res, 200, null);
   try {
-    const r = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=english&cc=US`);
-    if (!r.ok) return send(res, 200, 'null', { 'content-type': 'application/json; charset=utf-8' });
+    const r = await steamFetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=english&cc=US`);
+    if (!r.ok) return sendJson(res, 200, null);
     const data = await r.json();
     if (!data.items || data.items.length === 0) {
-      return send(res, 200, 'null', { 'content-type': 'application/json; charset=utf-8' });
+      return sendJson(res, 200, null);
     }
     const appId = data.items[0].id;
     const name = data.items[0].name;
     const coverUrl = (await fetchSteamCovers([appId])).get(appId);
     const requirementsHtml = await fetchSteamRequirements(appId);
-    return send(res, 200, JSON.stringify({ appId, name, coverUrl, requirementsHtml }), { 'content-type': 'application/json; charset=utf-8' });
+    return sendJson(res, 200, { appId, name, coverUrl, requirementsHtml });
   } catch {
-    return send(res, 502, JSON.stringify({ error: 'Steam API request failed' }), { 'content-type': 'application/json; charset=utf-8' });
+    return sendJson(res, 502, { error: 'Steam API request failed' });
   }
 }
 
 // Lists the games a Steam account owns. STEAM_API_KEY stays on the server; the browser sends only
 // the account's 64-bit Steam ID. Get a key at https://steamcommunity.com/dev/apikey.
 async function handleSteamLibrary(req, res) {
-  const json = { 'content-type': 'application/json; charset=utf-8' };
   if (req.method !== 'GET') return send(res, 405, '');
   const key = process.env.STEAM_API_KEY;
-  if (!key) return send(res, 501, JSON.stringify({ error: 'STEAM_API_KEY is not set on the server' }), json);
+  if (!key) return sendJson(res, 501, { error: 'STEAM_API_KEY is not set on the server' });
   const steamId = new URL(req.url, 'http://localhost').searchParams.get('steamId') ?? '';
-  if (!/^\d{17}$/.test(steamId)) return send(res, 400, JSON.stringify({ error: 'steamId must be the 17-digit Steam ID' }), json);
+  if (!/^\d{17}$/.test(steamId)) return sendJson(res, 400, { error: 'steamId must be the 17-digit Steam ID' });
   try {
     const query = new URLSearchParams({ key, steamid: steamId, include_appinfo: '1', include_played_free_games: '1', format: 'json' });
-    const r = await fetch(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?${query}`);
-    if (r.status === 401 || r.status === 403) return send(res, 502, JSON.stringify({ error: 'Steam rejected the API key' }), json);
-    if (!r.ok) return send(res, 502, JSON.stringify({ error: `Steam returned ${r.status}` }), json);
+    const r = await steamFetch(`https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?${query}`);
+    if (r.status === 401 || r.status === 403) return sendJson(res, 502, { error: 'Steam rejected the API key' });
+    if (!r.ok) return sendJson(res, 502, { error: `Steam returned ${r.status}` });
     const games = (await r.json())?.response?.games;
     // Steam answers with an empty object when the profile hides its game list.
     if (!Array.isArray(games)) {
-      return send(res, 502, JSON.stringify({ error: 'Steam returned no games. Set "Game details" to Public in the Steam profile privacy settings.' }), json);
+      return sendJson(res, 502, { error: 'Steam returned no games. Set "Game details" to Public in the Steam profile privacy settings.' });
     }
     const covers = await fetchSteamCovers(games.map((g) => g.appid));
-    return send(res, 200, JSON.stringify({ games: games.map((g) => ({ appId: g.appid, name: g.name, coverUrl: covers.get(g.appid) })) }), json);
+    return sendJson(res, 200, { games: games.map((g) => ({ appId: g.appid, name: g.name, coverUrl: covers.get(g.appid) })) });
   } catch {
-    return send(res, 502, JSON.stringify({ error: 'Steam API request failed' }), json);
+    return sendJson(res, 502, { error: 'Steam API request failed' });
   }
 }
 
@@ -258,16 +263,17 @@ async function handleSteamBackfill(req, res) {
   if (req.method !== 'POST') return send(res, 405, '');
   let games;
   try {
-    games = JSON.parse(await readBody(req));
+    games = JSON.parse(await readBody(req, 1024 * 1024)); // ids and names only; 1 MB is far more than a library needs
   } catch {
-    return send(res, 400, JSON.stringify({ error: 'Invalid request body' }), { 'content-type': 'application/json; charset=utf-8' });
+    return sendJson(res, 400, { error: 'Invalid request body' });
   }
+  if (!Array.isArray(games)) return sendJson(res, 400, { error: 'Body must be an array of games' });
   const results = [];
   for (const game of games) {
     try {
       let appId = game.steamAppId;
       if (!appId) {
-        const r = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(game.name)}&l=english&cc=US`);
+        const r = await steamFetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(game.name)}&l=english&cc=US`);
         if (!r.ok) continue;
         const data = await r.json();
         if (!data.items || data.items.length === 0) continue;
@@ -279,7 +285,7 @@ async function handleSteamBackfill(req, res) {
       // skip
     }
   }
-  return send(res, 200, JSON.stringify(results), { 'content-type': 'application/json; charset=utf-8' });
+  return sendJson(res, 200, results);
 }
 
 let generating = false; // one Claude run at a time: each run spends the owner's quota
@@ -288,17 +294,16 @@ let generating = false; // one Claude run at a time: each run spends the owner's
 // name such a request; requiring JSON forces a CORS preflight, which this server never approves.
 // shortcut: a DNS-rebinding page passes (its Origin equals its Host); the hosted server needs a login.
 function refuseCrossSite(req, res) {
-  const json = { 'content-type': 'application/json; charset=utf-8' };
   const site = req.headers['sec-fetch-site'];
   const origin = req.headers.origin;
   let originHost = null;
   if (origin) { try { originHost = new URL(origin).host; } catch { originHost = ''; } }
   if ((site && site !== 'same-origin' && site !== 'none') || (originHost !== null && originHost !== req.headers.host)) {
-    send(res, 403, JSON.stringify({ error: 'Cross-site request refused' }), json);
+    sendJson(res, 403, { error: 'Cross-site request refused' });
     return true;
   }
   if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
-    send(res, 415, JSON.stringify({ error: 'Content-Type must be application/json' }), json);
+    sendJson(res, 415, { error: 'Content-Type must be application/json' });
     return true;
   }
   return false;
@@ -310,14 +315,14 @@ async function handleGenerateTemplate(req, res, run) {
   try {
     body = JSON.parse(await readBody(req, 8 * 1024 * 1024)); // a 5 MB photo as base64, plus the other fields
   } catch {
-    return send(res, 400, JSON.stringify({ error: 'Invalid request body' }), { 'content-type': 'application/json; charset=utf-8' });
+    return sendJson(res, 400, { error: 'Invalid request body' });
   }
   // The browser cancels a generation by dropping the request; that stops the Claude run.
   const cancelled = new AbortController();
   res.on('close', () => { if (!res.writableEnded) cancelled.abort(); });
   // The lock covers only the Claude run, and is taken after the body is read, so a slow upload
   // cannot hold it. generateSvg validates before its first await.
-  if (generating) return send(res, 429, JSON.stringify({ error: 'Another drawing is being generated. Try again when it finishes.' }), { 'content-type': 'application/json; charset=utf-8' });
+  if (generating) return sendJson(res, 429, { error: 'Another drawing is being generated. Try again when it finishes.' });
   generating = true;
   let result;
   try {
@@ -326,7 +331,7 @@ async function handleGenerateTemplate(req, res, run) {
     generating = false;
   }
   if (cancelled.signal.aborted) return;
-  return send(res, result.status, JSON.stringify(result.body), { 'content-type': 'application/json; charset=utf-8' });
+  return sendJson(res, result.status, result.body);
 }
 
 /**
