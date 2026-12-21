@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { useStore } from '../../store/store';
 import { ViewHeader } from '../ViewHeader';
+import { btn, btnPrimary, inputCls } from '../ui';
 
-const primaryBtn =
-  'px-4 py-1.5 rounded-full text-[11px] font-medium bg-accent text-white hover:opacity-90 transition-opacity shrink-0';
-const secondaryBtn =
-  'px-4 py-1.5 rounded-full text-[11px] font-medium border border-border-primary bg-button-bg text-button-text hover:border-text-muted transition-colors shrink-0';
+const primaryBtn = `${btnPrimary} shrink-0`;
+const secondaryBtn = `${btn} shrink-0`;
 
 export function SettingsView() {
   const theme = useStore((s) => s.theme);
@@ -126,7 +125,7 @@ export function SettingsView() {
                     placeholder="7656119..."
                     inputMode="numeric"
                     aria-label="Steam ID"
-                    className="w-40 px-2.5 py-1.5 bg-bg-input border border-border-primary rounded-lg text-text-primary text-[12px] focus:outline-none focus:border-accent"
+                    className={`${inputCls} w-40!`}
                   />
                   <button onClick={handleSteamSync} disabled={syncing || !steamId.trim()} className={`${primaryBtn} disabled:opacity-50`}>
                     {syncing ? 'Syncing...' : 'Sync'}

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useDroppable } from '@dnd-kit/react';
 import type { Component, SystemStatus } from '../../types';
+import { statusClass } from '../ui';
 import { ComponentCard } from './ComponentCard';
 import { getComponentTypeIcon } from './component-icons';
 import { CloseIcon } from '../icons';
@@ -313,14 +314,4 @@ function LaneCell({ colId, type, components, onSelect, onDuplicate, onAdd }: Lan
       </div>
     </div>
   );
-}
-
-function statusClass(status: SystemStatus): string {
-  return status === 'active'
-    ? 'bg-status-green-bg text-status-green-text'
-    : status === 'planning'
-      ? 'bg-status-amber-bg text-status-amber-text'
-      : status === 'retired'
-        ? 'bg-status-grey-bg text-status-grey-text'
-        : '';
 }

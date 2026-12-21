@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { ScrollArea } from 'radix-ui';
+import { ScrollPane } from './ScrollPane';
 import { CloseIcon } from './icons';
 
 /** Width of every side panel, in px. The detail panels have the same width (md:w-110). */
@@ -45,14 +45,9 @@ export function SideDrawer({ open, onClose, title, count, armed = false, highlig
           <CloseIcon />
         </button>
       </div>
-      <ScrollArea.Root className="flex-1 min-h-0">
-        <ScrollArea.Viewport className="h-full w-full">
-          <div className="px-5 pt-4 pb-6">{children}</div>
-        </ScrollArea.Viewport>
-        <ScrollArea.Scrollbar orientation="vertical" className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary">
-          <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
-        </ScrollArea.Scrollbar>
-      </ScrollArea.Root>
+      <ScrollPane>
+        <div className="px-5 pt-4 pb-6">{children}</div>
+      </ScrollPane>
       {/* The drop zone: dashed while something is dragged, filled once a release would land here. */}
       {dropZone && (
         <div
