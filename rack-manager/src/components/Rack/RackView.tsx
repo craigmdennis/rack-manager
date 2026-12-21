@@ -1,18 +1,15 @@
-import React, { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { ScrollArea } from 'radix-ui';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useStore } from '../../store/store';
 import { RackDevice } from './RackDevice';
 import { RailCell } from './RackRail';
 import { RAIL_W, SVG_W, U_H, RACK_CELL_PADDING, EXPLODE_GAP_CQW, RACK_EASE, GHOST_W_PX, contentHeight } from './rack-constants';
 import { ViewHeader, headerBtn, headerPrimaryBtn } from '../ViewHeader';
 import { SIDE_PANEL_W_PX, SIDE_PANEL_MOTION } from '../SideDrawer';
+import { ScrollPane } from '../ScrollPane';
 import { labelU, racked } from '../../lib/rack-layout';
 import { useRackDrag, type DragGhost } from './useRackDrag';
 import { EquipmentDrawer } from './EquipmentDrawer';
 import { DeviceSVG } from '../SVG/generator';
-
-// Dragging re-renders the grid on every pointer move; unchanged devices skip their SVG.
-const MemoRackDevice = memo(RackDevice);
 
 /**
  * The rack. Exploded (the header toggle): the rails slide out and fade, the devices spread apart, and
@@ -50,6 +47,25 @@ function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSe
   // The dashed outline: where the dragged device lands, from the rack or from the drawer.
   const landing = drag && dragged && !drag.detached ? { startU: previewStartU.get(drag.id) ?? dragged.startU, uSize: dragged.uSize } : incoming;
   const q = search.trim().toLowerCase();
+  // The rails change only with the rack's size and the exploded view, so a drag does not redraw them.
+  const rails = useMemo(() => Array.from({ length: totalU }, (_, i) => {
+    const u = i + 1;
+    const rail = (side: -1 | 1): React.CSSProperties => ({
+      gridRow: u,
+      gridColumn: side < 0 ? 1 : 3,
+      borderRadius: u === 1 ? '4px 4px 0 0' : u === totalU ? '0 0 4px 4px' : undefined,
+      opacity: exploded ? 0 : 1,
+      transform: exploded ? `translateX(${side * 150}%)` : undefined,
+      transition: `transform ${RACK_EASE}, opacity ${RACK_EASE}`,
+    });
+    return (
+      <React.Fragment key={u}>
+        <RailCell label={labelU(totalU, u)} side="left" style={rail(-1)} />
+        <RailCell label={labelU(totalU, u)} side="right" style={rail(1)} />
+      </React.Fragment>
+    );
+  }), [totalU, exploded]);
+  const anySelected = layout.some((d) => d.id === selectedDeviceId);
 
   return (
     <div
@@ -63,24 +79,7 @@ function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSe
         marginBottom: `${exploded ? Math.max(0, layout.length - 1) * EXPLODE_GAP_CQW : 0}cqw`,
       }}
     >
-      {Array.from({ length: totalU }, (_, i) => {
-        const u = i + 1;
-        const radius = u === 1 ? '4px 4px 0 0' : u === totalU ? '0 0 4px 4px' : undefined;
-        const rail = (side: -1 | 1): React.CSSProperties => ({
-          gridRow: u,
-          gridColumn: side < 0 ? 1 : 3,
-          borderRadius: radius,
-          opacity: exploded ? 0 : 1,
-          transform: exploded ? `translateX(${side * 150}%)` : undefined,
-          transition: `transform ${RACK_EASE}, opacity ${RACK_EASE}`,
-        });
-        return (
-          <React.Fragment key={`rail-${u}`}>
-            <RailCell uSize={1} firstLabel={labelU(totalU, u)} side="left" style={rail(-1)} />
-            <RailCell uSize={1} firstLabel={labelU(totalU, u)} side="right" style={rail(1)} />
-          </React.Fragment>
-        );
-      })}
+      {rails}
 
       {/* Where the dragged device lands on release. */}
       {landing && (
@@ -130,7 +129,7 @@ function RackGrid({ search, exploded, gridRef, incoming, onDetach, onGhost, onSe
             }}
             {...handlersFor(device.id)}
           >
-            <MemoRackDevice device={device} dimmed={selectedDeviceId !== device.id && layout.some((d) => d.id === selectedDeviceId)} />
+            <RackDevice device={device} dimmed={anySelected && selectedDeviceId !== device.id} />
             {/* Label, underline, angled line and ring. Labels alternate sides, so two neighbours'
                 text never meets. The ring sits 24px inside the cell's edge; the line leaves it at
                 35 degrees and meets the underline 6px inside that edge. */}
@@ -207,6 +206,8 @@ export function RackView({ search, onSearchChange }: { search: string; onSearchC
     if (!viewport || !el?.parentElement) return;
     const key = `${zoomedIn}:${focusedId}:${exploded}:${drawerOpen}`;
     const prev = resting.current;
+    // The ghost re-renders this view on every pointer move and moves nothing in the rack.
+    if (ghost && prev?.key === key) return;
     const changed = prev != null && prev.key !== key;
     // Where an animation still running has the rack right now, so a new one starts from there.
     const moving = new DOMMatrixReadOnly(getComputedStyle(el).transform);
@@ -254,96 +255,88 @@ export function RackView({ search, onSearchChange }: { search: string; onSearchC
 
   return (
     <div className="relative flex-1 min-w-0 min-h-0 flex overflow-hidden">
-    <ScrollArea.Root className="flex-1 min-h-0" style={{ containerType: 'size' }}>
-      <ScrollArea.Viewport ref={viewportRef} className="h-full w-full" onScroll={(e) => { if (resting.current) resting.current.scroll = e.currentTarget.scrollTop; }}>
-        {/* The open drawer covers the right edge, so the header moves clear of it. */}
-        <ViewHeader
-          className={`transition-[margin] ${SIDE_PANEL_MOTION}`}
-          style={{ marginRight: drawerOpen ? SIDE_PANEL_W_PX : 0 }}
-          search={search}
-          onSearchChange={onSearchChange}
-          searchPlaceholder="Filter devices..."
-          label={
-            <>
-              {editingU ? (
-                <form
-                  className="inline-flex items-center gap-0.5"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleUSubmit();
+    <ScrollPane style={{ containerType: 'size' }} viewportRef={viewportRef} onScroll={(e) => { if (resting.current) resting.current.scroll = e.currentTarget.scrollTop; }}>
+      {/* The open drawer covers the right edge, so the header moves clear of it. */}
+      <ViewHeader
+        className={`transition-[margin] ${SIDE_PANEL_MOTION}`}
+        style={{ marginRight: drawerOpen ? SIDE_PANEL_W_PX : 0 }}
+        search={search}
+        onSearchChange={onSearchChange}
+        searchPlaceholder="Filter devices..."
+        label={
+          <>
+            {editingU ? (
+              <form
+                className="inline-flex items-center gap-0.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleUSubmit();
+                }}
+              >
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={uInput}
+                  onChange={(e) => setUInput(e.target.value)}
+                  onBlur={handleUSubmit}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setUInput(String(rack.totalU));
+                      setEditingU(false);
+                    }
                   }}
-                >
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={uInput}
-                    onChange={(e) => setUInput(e.target.value)}
-                    onBlur={handleUSubmit}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        setUInput(String(rack.totalU));
-                        setEditingU(false);
-                      }
-                    }}
-                    autoFocus
-                    aria-label="Rack U size"
-                    className="w-7 bg-bg-secondary rounded text-[10px] uppercase tracking-widest text-text-muted font-medium text-center focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
-                  />
-                  <span>U Rack</span>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  className="text-[10px] uppercase tracking-widest text-text-muted font-medium cursor-pointer hover:underline bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
-                  onClick={() => {
-                    setUInput(String(rack.totalU));
-                    setEditingU(true);
-                  }}
-                  aria-label={`Rack size: ${rack.totalU}U, ${usedU}U used. Click to edit`}
-                >
-                  {rack.totalU}U Rack — {usedU}U Used
-                </button>
-              )}
-            </>
-          }
-        >
-          <button type="button" className={headerBtn} aria-pressed={exploded} onClick={() => setExploded(!exploded)}>
-            Exploded view
-          </button>
-          <button type="button" className={headerBtn} aria-pressed={zoomed && !exploded} onClick={toggleZoom}>
-            {zoomed && !exploded ? 'Fit rack to window' : 'Zoom in'}
-          </button>
-          <button type="button" className={headerBtn} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
-            Equipment · {stored.length}
-          </button>
-          <button type="button" className={headerPrimaryBtn} onClick={() => startCreatingDevice()}>
-            + Add Device
-          </button>
-        </ViewHeader>
-        <div
-          className={`flex flex-col items-center px-4 md:px-6 min-h-[calc(100%-46px)] before:flex-1 after:flex-1 before:content-[''] after:content-[''] transition-transform duration-[450ms] ease-[cubic-bezier(0.45,0,0.15,1)] ${zoomedIn ? 'py-8 md:py-12' : 'py-4'}`}
-          style={{
-            transform: (() => {
-              const componentOpen = selectedComponentId || creatingComponent;
-              // Half the drawer's width, so the rack stays centred in the room left of the drawer.
-              return `translateX(${-(detailOpen ? (componentOpen ? 260 : 220) : 0) - reserve / 2}px)`;
-            })(),
-          }}
-        >
-          {/* A container, so the exploded gaps can be a fraction of the rack's width (cqw). */}
-          <div ref={rackRef} className="max-w-full" style={{ containerType: 'inline-size', width: !zoomedIn ? fitWidth : selectedDeviceId || creatingDevice ? `max(280px, calc(100cqw - ${SIDE_PANEL_W_PX}px - 48px - ${reserve}px))` : `calc(100cqw - 48px - ${reserve}px)` }}>
-            <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} onSelect={(id) => { selectDevice(id); setExploded(false); }} onDragging={setRackDragging} />
-          </div>
-        </div>
-      </ScrollArea.Viewport>
-      <ScrollArea.Scrollbar
-        orientation="vertical"
-        className="flex touch-none select-none p-0.5 transition-colors w-2.5 hover:bg-bg-secondary"
+                  autoFocus
+                  aria-label="Rack U size"
+                  className="w-7 bg-bg-secondary rounded text-[10px] uppercase tracking-widest text-text-muted font-medium text-center focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
+                />
+                <span>U Rack</span>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="text-[10px] uppercase tracking-widest text-text-muted font-medium cursor-pointer hover:underline bg-transparent p-0 focus:outline-2 focus:outline-accent focus:outline-offset-2"
+                onClick={() => {
+                  setUInput(String(rack.totalU));
+                  setEditingU(true);
+                }}
+                aria-label={`Rack size: ${rack.totalU}U, ${usedU}U used. Click to edit`}
+              >
+                {rack.totalU}U Rack — {usedU}U Used
+              </button>
+            )}
+          </>
+        }
       >
-        <ScrollArea.Thumb className="relative flex-1 rounded-full bg-border-primary" />
-      </ScrollArea.Scrollbar>
-    </ScrollArea.Root>
+        <button type="button" className={headerBtn} aria-pressed={exploded} onClick={() => setExploded(!exploded)}>
+          Exploded view
+        </button>
+        <button type="button" className={headerBtn} aria-pressed={zoomed && !exploded} onClick={toggleZoom}>
+          {zoomed && !exploded ? 'Fit rack to window' : 'Zoom in'}
+        </button>
+        <button type="button" className={headerBtn} aria-pressed={drawerOpen} onClick={() => setDrawerOpen(!drawerOpen)}>
+          Equipment · {stored.length}
+        </button>
+        <button type="button" className={headerPrimaryBtn} onClick={() => startCreatingDevice()}>
+          + Add Device
+        </button>
+      </ViewHeader>
+      <div
+        className={`flex flex-col items-center px-4 md:px-6 min-h-[calc(100%-46px)] before:flex-1 after:flex-1 before:content-[''] after:content-[''] transition-transform duration-[450ms] ease-[cubic-bezier(0.45,0,0.15,1)] ${zoomedIn ? 'py-8 md:py-12' : 'py-4'}`}
+        style={{
+          transform: (() => {
+            const componentOpen = selectedComponentId || creatingComponent;
+            // Half the drawer's width, so the rack stays centred in the room left of the drawer.
+            return `translateX(${-(detailOpen ? (componentOpen ? 260 : 220) : 0) - reserve / 2}px)`;
+          })(),
+        }}
+      >
+        {/* A container, so the exploded gaps can be a fraction of the rack's width (cqw). */}
+        <div ref={rackRef} className="max-w-full" style={{ containerType: 'inline-size', width: !zoomedIn ? fitWidth : selectedDeviceId || creatingDevice ? `max(280px, calc(100cqw - ${SIDE_PANEL_W_PX}px - 48px - ${reserve}px))` : `calc(100cqw - 48px - ${reserve}px)` }}>
+          <RackGrid search={search} exploded={exploded} gridRef={gridRef} incoming={incoming} onDetach={() => setDrawerOpen(true)} onGhost={setGhost} onSelect={(id) => { selectDevice(id); setExploded(false); }} onDragging={setRackDragging} />
+        </div>
+      </div>
+    </ScrollPane>
     <EquipmentDrawer
       open={drawerOpen}
       onClose={() => setDrawerOpen(false)}

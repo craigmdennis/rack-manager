@@ -11,7 +11,8 @@ import {
 } from './icons';
 
 export function Sidebar() {
-  const { theme, toggleTheme } = useStore();
+  const theme = useStore((s) => s.theme);
+  const toggleTheme = useStore((s) => s.toggleTheme);
 
   return (
     <div className="w-[60px] shrink-0 bg-sidebar-bg border-r border-sidebar-border flex flex-col items-center py-4 gap-1">

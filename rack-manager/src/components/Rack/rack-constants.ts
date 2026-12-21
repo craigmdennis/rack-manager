@@ -28,6 +28,9 @@ export const EXPLODE_GAP_CQW = 4;
 /** Duration and easing shared by every rack motion. */
 export const RACK_EASE = '450ms cubic-bezier(0.45, 0, 0.15, 1)';
 
+/** A press becomes a drag once the pointer has moved this far, in px. */
+export const DRAG_THRESHOLD_PX = 5;
+
 /** Width of the drawing that follows the pointer between the rack and the Equipment drawer, in px. */
 export const GHOST_W_PX = 260;
 /**

@@ -1,8 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { type Layout, nearestMove, stepMove, pointerToU } from '../../lib/rack-layout';
-import { DETACH_PX, REATTACH_PX, PULL_RATIO, GHOST_W_PX } from './rack-constants';
-
-const DRAG_THRESHOLD_PX = 5;
+import { DETACH_PX, DRAG_THRESHOLD_PX, REATTACH_PX, PULL_RATIO, GHOST_W_PX } from './rack-constants';
 
 export interface RackDragState {
   id: string;

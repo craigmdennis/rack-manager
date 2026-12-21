@@ -10,7 +10,13 @@ interface Props {
 }
 
 export function SystemTab({ deviceId }: Props) {
-  const { devices, games, components, unassignGame, assignGame, moveComponent, selectComponent } = useStore();
+  const devices = useStore((s) => s.devices);
+  const games = useStore((s) => s.games);
+  const components = useStore((s) => s.components);
+  const unassignGame = useStore((s) => s.unassignGame);
+  const assignGame = useStore((s) => s.assignGame);
+  const moveComponent = useStore((s) => s.moveComponent);
+  const selectComponent = useStore((s) => s.selectComponent);
   const device = devices[deviceId];
   const [showGameAssigner, setShowGameAssigner] = useState(false);
   const [showComponentAssigner, setShowComponentAssigner] = useState(false);

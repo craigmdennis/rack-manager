@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { useStore } from '../../store/store';
 import { BUILT_IN_TEMPLATES } from './templates';
@@ -33,9 +33,11 @@ interface DeviceSVGProps {
   templateId: string | null;
 }
 
-export function DeviceSVG({ name, productName, uSize, templateId }: DeviceSVGProps) {
+// Memoised: a drag re-renders the rack and the drawer on every pointer move, and a drawing is the
+// largest thing either one holds.
+export const DeviceSVG = memo(function DeviceSVG({ name, productName, uSize, templateId }: DeviceSVGProps) {
   const generated = useStore((s) => (templateId ? s.templates[templateId] : undefined));
   if (generated) return <GeneratedSVG svg={generated.svg} name={name} />;
   const Template = (templateId && BUILT_IN_TEMPLATES[templateId]?.Component) || FallbackSVG;
   return <Template width={SVG_W} height={contentHeight(uSize)} name={name} productName={productName} />;
-}
+});

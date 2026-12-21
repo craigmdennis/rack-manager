@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import type { Game } from '../../types';
 
 interface Props {
   game: Game;
-  onClick: () => void;
+  onSelect: (id: string) => void;
 }
 
 function gameGradient(name: string): string {
@@ -16,7 +17,9 @@ function gameGradient(name: string): string {
   return `linear-gradient(135deg, hsl(${h1}, 40%, 15%) 0%, hsl(${h2}, 35%, 18%) 50%, hsl(${h3}, 30%, 12%) 100%)`;
 }
 
-export function GameCard({ game, onClick }: Props) {
+// Memoised: a synced Steam library holds hundreds of cards, and one edit changes one game.
+export const GameCard = memo(function GameCard({ game, onSelect }: Props) {
+  const onClick = () => onSelect(game.id);
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -58,4 +61,4 @@ export function GameCard({ game, onClick }: Props) {
       <div aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-7 w-[5px] -translate-y-1/2 rounded-l-full bg-[#0d0e11] shadow-[inset_1px_0_1px_rgba(255,255,255,0.12)]" />
     </div>
   );
-}
+});

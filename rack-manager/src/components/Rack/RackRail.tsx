@@ -1,25 +1,19 @@
-import { U_H, contentHeight } from './rack-constants';
-
 // Sizes are fractions of the rail's width (cqw), so holes and numbers scale with the rack.
 const HOLE_SIZE = '18cqw';
 const LABEL_SIZE = '35cqw';
+// EIA-310 hole positions within one U, as fractions of its height.
+const HOLES = [1 / 7, 1 / 2, 6 / 7].map((f) => `${f * 100}%`);
 
 interface RailCellProps {
-  uSize: number;
-  /** Number printed on the cell's first U; numbers count down the rack. */
-  firstLabel: number;
+  /** The U number printed on the cell. */
+  label: number;
   side: 'left' | 'right';
   style?: React.CSSProperties;
 }
 
-export function RailCell({ uSize, firstLabel, side, style }: RailCellProps) {
+/** One U of a rack rail: its number and its three mounting holes. */
+export function RailCell({ label, side, style }: RailCellProps) {
   const isLeft = side === 'left';
-  const textCenterPct = isLeft
-    ? '32%'
-    : '68%';
-  const holeCenterPct = isLeft
-    ? '79%'
-    : '21%';
 
   return (
     <div
@@ -28,50 +22,20 @@ export function RailCell({ uSize, firstLabel, side, style }: RailCellProps) {
       aria-hidden="true"
       style={style}
     >
-      <div
-        className="relative h-full"
-        style={{ containerType: 'inline-size' }}
-      >
-        {Array.from({ length: uSize }, (_, i) => {
-          const ch = contentHeight(uSize);
-          const topPct = ((i * U_H) / ch) * 100;
-          const heightPct = (U_H / ch) * 100;
-          return (
-            <div key={i}>
-              {i > 0 && (
-                <div
-                  className="absolute inset-x-0 border-t border-white/20"
-                  style={{ top: `${topPct}%` }}
-                />
-              )}
-              <span
-                className="absolute leading-none font-semibold select-none pointer-events-none"
-                style={{
-                  fontSize: LABEL_SIZE,
-                  color: 'rgba(255,255,255,0.45)',
-                  top: `${topPct + heightPct / 2}%`,
-                  left: textCenterPct,
-                  transform: 'translate(-50%, -50%)',
-                }}
-              >
-                {firstLabel - i}
-              </span>
-              {[1 / 7, 1 / 2, 6 / 7].map((f) => topPct + heightPct * f).map((holePct) => (
-                <div
-                  key={holePct}
-                  className="absolute bg-rack-hole-fill rounded-[12%] pointer-events-none"
-                  style={{
-                    width: HOLE_SIZE,
-                    height: HOLE_SIZE,
-                    top: `${holePct}%`,
-                    left: holeCenterPct,
-                    transform: 'translate(-50%, -50%)',
-                  }}
-                />
-              ))}
-            </div>
-          );
-        })}
+      <div className="relative h-full" style={{ containerType: 'inline-size' }}>
+        <span
+          className="absolute leading-none font-semibold select-none pointer-events-none"
+          style={{ fontSize: LABEL_SIZE, color: 'rgba(255,255,255,0.45)', top: '50%', left: isLeft ? '32%' : '68%', transform: 'translate(-50%, -50%)' }}
+        >
+          {label}
+        </span>
+        {HOLES.map((top) => (
+          <div
+            key={top}
+            className="absolute bg-rack-hole-fill rounded-[12%] pointer-events-none"
+            style={{ width: HOLE_SIZE, height: HOLE_SIZE, top, left: isLeft ? '79%' : '21%', transform: 'translate(-50%, -50%)' }}
+          />
+        ))}
       </div>
     </div>
   );

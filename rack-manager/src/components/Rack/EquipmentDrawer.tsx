@@ -3,10 +3,8 @@ import type { Device } from '../../types';
 import { type Layout, nearestFit, pointerToU } from '../../lib/rack-layout';
 import { DeviceSVG } from '../SVG/generator';
 import { SideDrawer } from '../SideDrawer';
-import { GHOST_W_PX, RAIL_W, SVG_W, contentHeight } from './rack-constants';
+import { DRAG_THRESHOLD_PX, GHOST_W_PX, RAIL_W, SVG_W, contentHeight } from './rack-constants';
 import type { DragGhost } from './useRackDrag';
-
-const DRAG_THRESHOLD_PX = 5;
 
 interface EquipmentDrawerProps {
   open: boolean;

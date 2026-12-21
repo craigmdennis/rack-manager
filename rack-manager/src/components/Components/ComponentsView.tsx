@@ -23,7 +23,7 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
   const removeComponentType = useStore((s) => s.removeComponentType);
   const placeholderRenames = useStore((s) => s.placeholderRenames);
 
-  const allComponents = Object.values(components);
+  const allComponents = useMemo(() => Object.values(components), [components]);
 
   const filteredComponents = useMemo(() => {
     if (!search.trim()) return allComponents;
@@ -47,7 +47,7 @@ export function ComponentsView({ search, onSearchChange }: { search: string; onS
     (c) => !c.systemId || !devices[c.systemId],
   );
 
-  const unassignedCount = Object.values(components).filter(
+  const unassignedCount = allComponents.filter(
     (c) => !c.systemId || !devices[c.systemId],
   ).length;
 
