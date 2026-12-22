@@ -268,6 +268,13 @@ describe('migrateData, version 1 rack to version 2', () => {
     expect([out.devices.a.templateId, out.devices.b.templateId, out.devices.c.templateId]).toEqual(['new', 'new', 'other']);
   });
 
+  it('turns the two fixed mount drawings into the KVM mount with its choices', () => {
+    const d = (id: string, startU: number, templateId: string) => ({ id, name: id, productName: id, type: 'utility' as const, uSize: 2, startU, templateId, system: null });
+    const out = migrateData({ schemaVersion: 2, rack: { totalU: 10 }, devices: { a: d('a', 1, 'jetkvm-mount'), b: d('b', 3, 'unifi-kvm-mount') }, games: {}, components: {}, templates: {} });
+    expect(out.devices.a).toMatchObject({ templateId: 'kvm-mount', mount: { bay: 'nuc', kvm: 'jetkvm' } });
+    expect(out.devices.b).toMatchObject({ templateId: 'kvm-mount', mount: { bay: 'nuc', kvm: 'unifi' } });
+  });
+
   it('migrates the seed file to a valid rack', async () => {
     const { isValidLayout } = await import('../lib/rack-layout');
     const { seedData } = await import('./persistence');

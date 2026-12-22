@@ -100,7 +100,7 @@ export function EquipmentDrawer({ open, onClose, devices, armed, receiving, lock
                 {...handlersFor(d)}
               >
                 <div data-drawing className="pointer-events-none overflow-hidden rounded-sm [&_svg]:block [&_svg]:w-full [&_svg]:h-full" style={{ aspectRatio: `${SVG_W} / ${contentHeight(d.uSize)}` }}>
-                  <DeviceSVG name={d.name} productName={d.productName} uSize={d.uSize} templateId={d.templateId} />
+                  <DeviceSVG name={d.name} productName={d.productName} uSize={d.uSize} templateId={d.templateId} mount={d.mount} />
                 </div>
                 <span className="mt-1.5 block truncate text-[12px] font-medium text-text-primary">{d.name}</span>
                 <span className="block truncate text-[11px] text-text-muted">{d.productName} · {d.uSize}U</span>

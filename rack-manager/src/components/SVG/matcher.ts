@@ -3,6 +3,7 @@
 const patterns: [RegExp, string][] = [
   [/ac\s*infinity|cloudplate/i, 'ac-infinity-cloudplate'],
   [/udm\s*pro|udm-pro/i, 'ubiquiti-udm'],
+  [/kvm/i, 'kvm-mount'],
   [/ubiquiti|unifi|udm|usg/i, 'ubiquiti'],
   [/poe.*switch|switch.*poe/i, 'ubiquiti'],
   [/silverstone.*rm44/i, 'silverstone-rm44'],
@@ -10,7 +11,6 @@ const patterns: [RegExp, string][] = [
   [/inter.?tech|ipc.*3u|3u.*3098/i, 'intertech-3u'],
   [/4u.*rackmount|rackmount.*4u/i, 'rackmount-pc'],
   [/2u.*server|server.*2u/i, 'rackmount-pc'],
-  [/jet\s*kvm/i, 'jetkvm-mount'],
   [/apc|ups|battery|smart-ups/i, 'ups'],
   [/patch.*panel/i, 'patch-panel'],
   [/fan|cooling/i, 'fan-unit'],

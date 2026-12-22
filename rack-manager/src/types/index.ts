@@ -16,6 +16,12 @@ export interface SystemInfo {
   status: SystemStatus;
 }
 
+/** What the KVM mount holds: an id from MOUNT_BAYS and one from MOUNT_KVMS, or null for empty. */
+export interface MountChoice {
+  bay: string | null;
+  kvm: string | null;
+}
+
 export interface Device {
   id: string;
   name: string;
@@ -29,6 +35,8 @@ export interface Device {
   startU: number | null;
   /** A built-in template id, a generated template id, or null for the generic drawing. */
   templateId: string | null;
+  /** Set only while the device uses the KVM mount drawing. */
+  mount?: MountChoice;
   system: SystemInfo | null;
 }
 

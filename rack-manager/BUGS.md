@@ -318,3 +318,8 @@
 - **Problem:** The server waited on Steam with no timeout, so a request Steam never answered stayed open. `POST /api/steam-backfill` read a body of any size, and a body that was not a list threw.
 - **Fix:** Every Steam request times out after 15 seconds. The backfill body is limited to 1 MB and must be a list.
 - **Key files:** `server/index.mjs`
+
+### Two generated drawings filled from each other's patterns
+- **Problem:** Generated drawings reuse short ids such as `m` for a mesh pattern. With two such drawings on one page, `url(#m)` in the second resolved to the first drawing's pattern.
+- **Fix:** `GeneratedSVG` prefixes every id, local link and `url(#id)` with a prefix unique to that rendered drawing (`scopeSvgAttr`).
+- **Key files:** `src/components/SVG/generator.tsx`, `src/lib/svg-attr.ts`

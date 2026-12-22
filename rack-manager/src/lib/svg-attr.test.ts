@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isSafeSvgAttr } from './svg-attr';
+import { isSafeSvgAttr, scopeSvgAttr } from './svg-attr';
 
 test('keeps what a drawing needs', () => {
   for (const [name, value] of [
@@ -14,4 +14,11 @@ test('removes anything that can load from another site', () => {
     ['filter', 'url(#a) url(http://evil.example)'], ['mask', 'image-set("https://evil.example/a.png" 1x)'],
     ['style', 'fill: red'], ['href', 'https://evil.example'], ['xlink:href', 'data:image/svg+xml,x'], ['x:href', 'https://evil.example'], ['fill', 'var(--x)'],
   ]) expect(isSafeSvgAttr(name, value), `${name}=${value}`).toBe(false);
+});
+
+test('scopeSvgAttr gives ids, local links and url() references one prefix and leaves colours alone', () => {
+  expect(scopeSvgAttr('id', 'm', 'r1')).toBe('r1-m');
+  expect(scopeSvgAttr('fill', 'url(#m)', 'r1')).toBe('url(#r1-m)');
+  expect(scopeSvgAttr('xlink:href', '#m', 'r1')).toBe('#r1-m');
+  expect(scopeSvgAttr('fill', '#2d2f34', 'r1')).toBe('#2d2f34');
 });

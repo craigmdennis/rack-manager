@@ -2,12 +2,13 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '../../store/store';
 import { templateKey } from '../../store/migrate';
 import { SystemTab } from './SystemTab';
-import type { DeviceType, SystemStatus, SvgTemplate } from '../../types';
+import type { DeviceType, SystemStatus, SvgTemplate, MountChoice } from '../../types';
 import { DetailPanel } from '../DetailPanel';
 import { inputCls, selectCls, labelCls, btn, btnPrimary, btnDanger, statusClass, newId } from '../ui';
 import { fitsAt, firstFit, racked, labelU } from '../../lib/rack-layout';
 import { matchTemplate } from '../SVG/matcher';
 import { BUILT_IN_TEMPLATES } from '../SVG/templates';
+import { DEFAULT_MOUNT, KVM_MOUNT_ID, MOUNT_BAYS, MOUNT_KVMS } from '../SVG/templates/kvm-mount-options';
 import { DeviceSVG, GeneratedSVG } from '../SVG/generator';
 
 type TabId = 'device' | 'system';
@@ -49,6 +50,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
   // Front-panel drawing. Until the user picks one, a new device follows its product name.
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [templatePicked, setTemplatePicked] = useState(false);
+  const [mount, setMount] = useState<MountChoice>(DEFAULT_MOUNT); // used only by the KVM mount drawing
   const [generated, setGenerated] = useState<SvgTemplate | null>(null); // not saved until the device is
   const [generating, setGenerating] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null); // kept only in this form; the server never stores it
@@ -68,6 +70,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
         setSystemUser(dev.system?.user || '');
         setSystemStatus(dev.system?.status || 'planning');
         setTemplateId(dev.templateId);
+        setMount(dev.mount ?? DEFAULT_MOUNT);
         setTemplatePicked(true);
         setGenerated(null);
         setPhoto(null);
@@ -89,6 +92,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
       setSystemUser('');
       setSystemStatus('planning');
       setTemplateId(null);
+      setMount(DEFAULT_MOUNT);
       setTemplatePicked(false);
       setGenerated(null);
       setPhoto(null);
@@ -167,6 +171,7 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
       uSize,
       type: deviceIsSystem ? 'system' as const : deviceType,
       templateId: shownTemplateId,
+      mount: shownTemplateId === KVM_MOUNT_ID ? mount : undefined,
       system: deviceIsSystem ? { user: systemUser.trim(), status: systemStatus } : null,
     };
 
@@ -333,10 +338,10 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
               {(editing || device) && (
                 <div className="mb-4 rounded-sm overflow-hidden [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
                   {!editing && device
-                    ? <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} />
+                    ? <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} mount={device.mount} />
                     : generated && generated.id === shownTemplateId
                       ? <GeneratedSVG svg={generated.svg} name={name || generated.productName} />
-                      : <DeviceSVG name={name || 'Name'} productName={productName || name || 'Product'} uSize={uSize} templateId={shownTemplateId} />}
+                      : <DeviceSVG name={name || 'Name'} productName={productName || name || 'Product'} uSize={uSize} templateId={shownTemplateId} mount={mount} />}
                 </div>
               )}
               {editing ? (
@@ -386,6 +391,20 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                           .filter((t) => t.uSize === uSize)
                           .map((t) => <option key={t.id} value={t.id}>{t.productName}</option>)}
                       </select>
+                      {/* The KVM mount is the one drawing with parts that can be swapped. */}
+                      {shownTemplateId === KVM_MOUNT_ID && (
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                          {([['bay', 'Bay', MOUNT_BAYS], ['kvm', 'KVM', MOUNT_KVMS]] as const).map(([key, label, options]) => (
+                            <div key={key}>
+                              <label className={labelCls} htmlFor={`mount-${key}`}>{label}</label>
+                              <select id={`mount-${key}`} value={mount[key] ?? ''} onChange={(e) => setMount({ ...mount, [key]: e.target.value || null })} className={selectCls}>
+                                <option value="">Empty</option>
+                                {Object.entries(options).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       <div className="flex items-center gap-2 my-2.5 text-[10px] uppercase tracking-wide text-text-muted" aria-hidden="true">
                         <span className="h-px flex-1 bg-border-secondary" />or<span className="h-px flex-1 bg-border-secondary" />
                       </div>
@@ -432,6 +451,10 @@ export function DetailSheet({ suppressAnimation }: { suppressAnimation?: boolean
                         ['Size', `${device.uSize}U`],
                         ['Location', device.startU != null ? `Rack, U${labelU(rack.totalU, device.startU, device.uSize)}` : 'In storage'],
                         ['Type', device.type, 'text-text-primary capitalize'],
+                        ...(device.mount ? [
+                          ['Bay', MOUNT_BAYS[device.mount.bay ?? ''] ?? 'Empty'],
+                          ['KVM', MOUNT_KVMS[device.mount.kvm ?? ''] ?? 'Empty'],
+                        ] : []),
                         ...(device.system ? [
                           ['User', device.system.user || '---'],
                           ['Status', device.system.status, `capitalize ${device.system.status === 'active' ? 'text-status-green-text' : device.system.status === 'planning' ? 'text-status-amber-text' : 'text-text-muted'}`],

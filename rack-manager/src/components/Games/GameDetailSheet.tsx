@@ -276,7 +276,7 @@ export function GameDetailSheet({ suppressAnimation }: { suppressAnimation?: boo
                     {assignedSystems.map((device) => (
                       <div key={device.id} className="bg-bg-secondary rounded-lg overflow-hidden">
                         <div className="w-full [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
-                          <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} />
+                          <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} mount={device.mount} />
                         </div>
                         <div className="px-3 py-2 flex items-center justify-between">
                           <span className="text-xs font-medium text-text-primary">{device.name}</span>

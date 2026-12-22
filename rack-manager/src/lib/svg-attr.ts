@@ -16,3 +16,13 @@ export function isSafeSvgAttr(name: string, value: string): boolean {
   if (/@import/i.test(rest)) return false;
   return [...rest.matchAll(/([a-z-]+)\s*\(/gi)].every((m) => ALLOWED_FUNCTIONS.has(m[1].toLowerCase()));
 }
+
+/**
+ * The value of an attribute with every id made unique to one drawing. Generated drawings reuse short
+ * ids such as "m"; two of them on one page would otherwise fill from each other's patterns.
+ */
+export function scopeSvgAttr(name: string, value: string, scope: string): string {
+  if (name === 'id') return `${scope}-${value}`;
+  if (name === 'href' || name.endsWith(':href')) return value.replace(/^#/, `#${scope}-`);
+  return value.replace(LOCAL_URL, (url) => url.replace('#', `#${scope}-`));
+}

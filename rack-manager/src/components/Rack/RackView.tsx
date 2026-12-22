@@ -363,7 +363,7 @@ export function RackView({ search, onSearchChange }: { search: string; onSearchC
           // The short transition makes the drawing trail the pointer slightly, as if it had weight.
           style={{ width: GHOST_W_PX, height: h, transform: `translate(${ghost.cx - GHOST_W_PX / 2}px, ${ghost.cy - h / 2}px) scale(${ghost.scale}) rotate(${ghost.rotate}deg)`, transition: 'transform 160ms ease-out' }}
         >
-          <DeviceSVG name={d.name} productName={d.productName} uSize={d.uSize} templateId={d.templateId} />
+          <DeviceSVG name={d.name} productName={d.productName} uSize={d.uSize} templateId={d.templateId} mount={d.mount} />
         </div>
       );
     })()}

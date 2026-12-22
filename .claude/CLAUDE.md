@@ -56,6 +56,7 @@ Each tab has an associated detail sheet (right panel) for editing/creating.
 - `templates/index.ts` — `BUILT_IN_TEMPLATES`, the table of built-in template ids, labels and components
 - `templates/` — individual SVG components per device model
 - `generator.tsx` — `DeviceSVG` renders by `device.templateId`: built-in component, generated markup (sanitised with DOMPurify), or the fallback
+- `templates/kvm-mount.tsx` — the one drawing with swappable parts. `Device.mount` (`{ bay, kvm }`) says what it holds; the choices are listed in `templates/kvm-mount-options.ts` and picked in the device form
 - `matcher.ts` — suggests a template id from a product name; used only for the device form's default and for migrating old data
 - `server/generate-svg.mjs` — `POST /api/templates/generate` runs `claude -p` (model from `RACK_SVG_MODEL`, default `sonnet`) and validates the SVG. The request must carry a front-panel photo (`image`, base64, 5 MB at most), which goes to Claude on stdin and is not stored
 

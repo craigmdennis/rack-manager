@@ -14,7 +14,7 @@ export function RackDevice({ device, dimmed }: RackDeviceProps) {
       className={`h-full select-none [-webkit-touch-callout:none] [&_svg]:block [&_svg]:w-full [&_svg]:h-full ${isShelf ? '' : 'rounded-sm'} transition-opacity duration-200 ${dimmed ? 'opacity-40 group-hover:opacity-100 group-focus-visible:opacity-100' : ''}`}
     >
       <div className={isShelf ? 'h-full' : 'h-full overflow-hidden rounded-sm shadow-[inset_0_0_0_1px_rgba(0,0,0,0.10)]'}>
-        <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} />
+        <DeviceSVG name={device.name} productName={device.productName} uSize={device.uSize} templateId={device.templateId} mount={device.mount} />
       </div>
     </div>
   );

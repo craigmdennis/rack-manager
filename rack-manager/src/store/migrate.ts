@@ -2,6 +2,7 @@ import type { AppData, Device, Game, Component, SvgTemplate, SystemStatus } from
 import { CURRENT_SCHEMA_VERSION } from '../types';
 import { normalizeLayout, firstFit, lastUsedU, type Layout } from '../lib/rack-layout';
 import { matchTemplate } from '../components/SVG/matcher';
+import { KVM_MOUNT_ID, OLD_MOUNT_IDS } from '../components/SVG/templates/kvm-mount-options';
 
 /** Any stored shape up to and including the current one. */
 type V1Data = Omit<AppData, 'schemaVersion' | 'rack' | 'templates'> & {
@@ -203,10 +204,13 @@ export function migrateData(raw: AppData | V1Data): AppData {
 
   const devices: Record<string, Device> = {};
   for (const d of all) {
+    // The two fixed mount drawings became one drawing with choices.
+    const oldMount = d.templateId ? OLD_MOUNT_IDS[d.templateId] : undefined;
     devices[d.id] = {
       ...d,
       startU: startU.get(d.id) ?? null,
-      templateId: d.templateId !== undefined ? d.templateId : matchTemplate(d.productName),
+      templateId: oldMount ? KVM_MOUNT_ID : d.templateId !== undefined ? d.templateId : matchTemplate(d.productName),
+      ...(oldMount && { mount: oldMount }),
     };
   }
   // A generated drawing exists only while a device uses it. The store removes one when its device
